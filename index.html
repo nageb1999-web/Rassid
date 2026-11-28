@@ -19334,36 +19334,182 @@ html.rz-ui-stage1 .save-indicator.saving{border-radius:10px}
 </script>
 <!-- /RASID MOBILE STAGE 2 -->
 
-<style>#rp-modal[hidden],#rp-nav[hidden],#rp-settings-entry[hidden]{display:none!important}#rp-modal .modal{max-width:650px;max-height:90vh;overflow:auto}#rp-modal input:not([type=checkbox]),#rp-modal select{width:100%;font:inherit;color:var(--text);background:var(--card2);border:1px solid var(--border);padding:9px;border-radius:8px}#rp-modal label{display:block;margin:8px 0}#rp-modal .rp-actions{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}#rp-modal .rp-account{padding:12px;border:1px solid var(--border);border-radius:10px;margin:8px 0}#rp-msg{white-space:pre-wrap;overflow-wrap:anywhere;padding:10px;color:var(--gold)}</style>
-<div id="rp-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-label="إدارة أولياء الأمور"><div class="modal"><h3>بوابة أولياء الأمور</h3><button id="rp-close" class="btn btn-outline">إغلاق</button><p id="rp-msg" role="status"></p><h4>إعدادات المعهد</h4><label><input type="checkbox" id="rp-enabled"> تفعيل البوابة</label><label><input type="checkbox" id="rp-show_attendance"> إظهار الحضور والغياب</label><label><input type="checkbox" id="rp-show_results"> إظهار النتائج</label><label><input type="checkbox" id="rp-show_payments"> إظهار الأقساط والدفعات</label><div class="rp-actions"><button class="btn btn-success" id="rp-save-settings">حفظ الإعدادات</button><button class="btn btn-outline" id="rp-sync">مزامنة آخر نسخة سحابية</button></div><h4>إنشاء حساب جديد</h4><label>اسم ولي الأمر<input id="rp-name" maxlength="120"></label><label>اسم المستخدم (إنجليزي فريد)<input id="rp-username" dir="ltr" maxlength="40" autocomplete="off"></label><label>كلمة المرور (12 حرفاً على الأقل)<input id="rp-password" type="password" autocomplete="new-password"></label><label>الأبناء — اختر واحداً أو أكثر (Ctrl على الكمبيوتر)<select multiple size="6" id="rp-new-students"></select></label><button class="btn btn-success" id="rp-create">إنشاء حساب</button><h4 style="margin-top:18px">الحسابات الموجودة</h4><div id="rp-accounts"></div></div></div><script>
+<style>
+#rp-modal[hidden],#rp-nav[hidden],#rp-settings-entry[hidden]{display:none!important}
+#rp-modal .modal{max-width:820px;max-height:92vh;overflow:auto;padding:18px}
+#rp-modal input:not([type=checkbox]),#rp-modal select{width:100%;font:inherit;color:var(--text);background:var(--card2);border:1px solid var(--border);padding:10px 12px;border-radius:10px}
+#rp-modal label{display:block;margin:8px 0}
+#rp-modal .rp-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+#rp-modal .rp-title{font-size:28px;font-weight:900;color:var(--brand-light);margin:0}
+#rp-modal .rp-section{border:1px solid var(--border);background:rgba(255,255,255,.02);border-radius:16px;padding:14px;margin:12px 0}
+#rp-modal .rp-section h4{margin:0 0 12px;font-size:18px;color:var(--gold)}
+#rp-modal .rp-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#rp-modal .rp-checks{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px}
+#rp-modal .rp-checkline{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700}
+#rp-modal .rp-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#rp-modal .rp-msg{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px 14px;color:var(--gold);background:rgba(212,166,90,.08);border:1px solid rgba(212,166,90,.18);border-radius:12px;margin:10px 0;display:none}
+#rp-modal .rp-msg.show{display:block}
+#rp-modal .rp-picker{border:1px solid var(--border);border-radius:14px;background:var(--card2);padding:10px}
+#rp-modal .rp-picker-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+#rp-modal .rp-picker-title{font-size:13px;font-weight:800;color:var(--text-2)}
+#rp-modal .rp-picker-tools{display:flex;gap:6px;flex-wrap:wrap}
+#rp-modal .rp-chip-btn{background:transparent;border:1px solid var(--border);color:var(--text-2);padding:6px 10px;border-radius:999px;font-family:inherit;font-size:11px;font-weight:700;cursor:pointer}
+#rp-modal .rp-search{margin-bottom:8px}
+#rp-modal .rp-list{max-height:240px;overflow:auto;display:grid;gap:7px;padding-left:2px}
+#rp-modal .rp-item{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--border);border-radius:12px;padding:10px 12px;background:rgba(255,255,255,.018)}
+#rp-modal .rp-item-main{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+#rp-modal .rp-item input[type=checkbox]{width:18px;height:18px;accent-color:#c9a84c;cursor:pointer}
+#rp-modal .rp-item-name{font-size:13px;font-weight:800;color:var(--text)}
+#rp-modal .rp-item-sub{font-size:11px;color:var(--text-3)}
+#rp-modal .rp-empty{padding:14px;text-align:center;color:var(--text-3);border:1px dashed var(--border);border-radius:12px}
+#rp-modal .rp-selected{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 0}
+#rp-modal .rp-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:rgba(212,166,90,.10);border:1px solid rgba(212,166,90,.18);font-size:11px;font-weight:700;color:var(--gold)}
+#rp-modal .rp-chip.muted{background:rgba(255,255,255,.04);border-color:var(--border);color:var(--text-2)}
+#rp-modal .rp-account{padding:14px;border:1px solid var(--border);border-radius:16px;margin:10px 0;background:rgba(255,255,255,.02)}
+#rp-modal .rp-account-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+#rp-modal .rp-account-name{font-size:16px;font-weight:900;color:var(--text)}
+#rp-modal .rp-account-meta{font-size:12px;color:var(--text-3);margin-top:4px}
+#rp-modal .rp-badge{display:inline-flex;align-items:center;padding:5px 10px;border-radius:999px;font-size:11px;font-weight:800;border:1px solid var(--border)}
+#rp-modal .rp-badge.on{background:rgba(34,197,94,.12);color:#86efac;border-color:rgba(34,197,94,.22)}
+#rp-modal .rp-badge.off{background:rgba(248,113,113,.12);color:#fca5a5;border-color:rgba(248,113,113,.22)}
+#rp-modal .rp-account-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#rp-modal .rp-inline-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+#rp-modal .rp-cred{margin-top:10px;padding:12px;border-radius:12px;background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.18);color:#a7f3d0;font-size:12px;font-weight:700}
+#rp-modal .rp-account-editor{margin-top:12px;padding-top:12px;border-top:1px dashed var(--border)}
+#rp-modal .rp-subtitle{font-size:12px;color:var(--text-3);margin-bottom:8px}
+@media(max-width:760px){#rp-modal .modal{padding:14px}#rp-modal .rp-grid,#rp-modal .rp-checks{grid-template-columns:1fr}#rp-modal .rp-title{font-size:24px}}
+
+#rp-modal .modal{width:min(880px,100%)!important;max-width:880px!important;max-height:calc(100dvh - 28px)!important;padding:18px!important;overflow-y:auto;overscroll-behavior:contain}
+#rp-modal .rp-head{padding:4px 0 10px;border-bottom:1px solid var(--border);padding-inline-end:48px}
+#rp-modal .rp-title{border:0;padding:0;margin:0;font-size:21px;color:var(--brand-light)}
+#rp-modal .rp-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:5px;border:1px solid var(--border);border-radius:13px;margin:12px 0;background:var(--surface2,var(--surface))}
+#rp-modal .rp-tab{font:inherit;font-size:13px;font-weight:800;min-height:44px;padding:8px 6px;border:1px solid transparent;border-radius:9px;color:var(--text-2);background:transparent;cursor:pointer}
+#rp-modal .rp-tab[aria-selected=true]{background:var(--brand-tint,rgba(212,166,90,.13));color:var(--brand-light);border-color:var(--border)}
+#rp-modal [hidden]{display:none!important}
+#rp-modal .rp-section{margin:8px 0;padding:14px;background:var(--surface)}
+#rp-modal .rp-section h4{font-size:16px;margin:0 0 10px}
+#rp-modal .rp-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 14px}
+#rp-modal .rp-stat{padding:11px;border:1px solid var(--border);border-radius:12px;text-align:center}
+#rp-modal .rp-stat strong{display:block;font-size:23px;color:var(--brand-light);line-height:1.3}
+#rp-modal .rp-stat span{font-size:11px;color:var(--text-3)}
+#rp-modal .rp-account-head{flex-wrap:nowrap}
+#rp-modal .rp-account-name{font-size:15px}
+#rp-modal .rp-login-name{font-size:13px;color:var(--brand-light);font-weight:700;overflow-wrap:anywhere}
+#rp-modal .rp-account-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#rp-modal .rp-account-actions .btn,#rp-modal .rp-actions .btn,#rp-modal .rp-inline-tools .btn{min-height:42px;font-size:12px;white-space:normal;line-height:1.5}
+#rp-modal .rp-picker{margin:8px 0}
+#rp-modal .rp-item{cursor:pointer;margin:0!important;min-height:51px}
+#rp-modal .rp-item:has(input:checked){border-color:var(--brand-light);background:var(--brand-tint,rgba(212,166,90,.10))}
+#rp-modal .rp-item-name{overflow-wrap:anywhere}
+#rp-modal .rp-checkline{display:flex!important;align-items:center;gap:9px}
+#rp-modal .rp-msg{position:relative;white-space:normal;font-size:13px;line-height:1.6}
+#rp-modal .rp-msg[data-kind=error]{color:var(--danger,#f87171);border-color:rgba(248,113,113,.35);background:rgba(248,113,113,.08)}
+#rp-modal .rp-msg[data-kind=ok]{color:var(--success,#34d399);border-color:rgba(52,211,153,.25);background:rgba(52,211,153,.08)}
+#rp-modal .rp-cred{color:var(--text);margin:10px 0;line-height:1.7}
+#rp-modal .rp-cred b{color:var(--brand-light)}
+#rp-modal .rp-cred .rp-actions{margin:8px 0 0}
+#rp-modal .rp-cred .rp-subtitle{margin:5px 0 0}
+#rp-modal .rp-filterbar{display:grid;grid-template-columns:1fr 130px;gap:8px;margin-bottom:12px}
+#rp-modal .rp-password-editor{border-top:1px dashed var(--border);margin-top:12px;padding-top:10px}
+#rp-modal .rp-link-caption{font-size:11px;color:var(--text-3);margin:12px 0 4px}
+@media(max-width:520px){#rp-modal .modal{padding:12px!important;margin:0!important;max-height:calc(100dvh - 12px)!important}#rp-modal .rp-head{padding-inline-end:42px}#rp-modal .rp-tab{font-size:11px}#rp-modal .rp-filterbar{grid-template-columns:1fr}#rp-modal .rp-section{padding:10px}#rp-modal .rp-stats{gap:5px}#rp-modal .rp-stat{padding:8px 3px}#rp-modal .rp-account{padding:10px}#rp-modal .rp-account-actions .btn{font-size:11px;padding:6px}#rp-modal .rp-grid,#rp-modal .rp-checks{grid-template-columns:1fr}}
+</style>
+<div id="rp-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-label="إدارة أولياء الأمور"><div class="modal">
+ <header class="rp-head"><h3 class="rp-title">بوابة أولياء الأمور</h3></header>
+ <div class="rp-tabs" role="tablist" aria-label="أقسام البوابة">
+  <button class="rp-tab" type="button" role="tab" aria-selected="true" data-rp-tab="accounts">الحسابات <span id="rp-tab-count"></span></button>
+  <button class="rp-tab" type="button" role="tab" aria-selected="false" data-rp-tab="create">+ حساب جديد</button>
+  <button class="rp-tab" type="button" role="tab" aria-selected="false" data-rp-tab="settings">الإعدادات</button>
+ </div>
+ <p id="rp-msg" class="rp-msg" role="status" aria-live="polite"></p>
+ <div id="rp-last-created"></div>
+ <section id="rp-panel-accounts" class="rp-section" role="tabpanel">
+  <h4>الحسابات التي تم إنشاؤها</h4>
+  <div class="rp-stats"><div class="rp-stat"><strong id="rp-total">—</strong><span>كل الحسابات</span></div><div class="rp-stat"><strong id="rp-active">—</strong><span>مفعّلة</span></div><div class="rp-stat"><strong id="rp-inactive">—</strong><span>معطّلة</span></div></div>
+  <div class="rp-filterbar"><input id="rp-account-search" type="search" placeholder="ابحث باسم ولي الأمر أو الطالب أو اسم الدخول" aria-label="البحث في الحسابات"><select id="rp-account-filter" aria-label="حالة الحساب"><option value="all">كل الحسابات</option><option value="active">المفعّلة</option><option value="inactive">المعطّلة</option></select></div>
+  <div id="rp-accounts"></div>
+ </section>
+ <section id="rp-panel-create" class="rp-section" role="tabpanel" hidden>
+  <h4>إنشاء حساب ولي أمر</h4><div class="rp-subtitle">حدد بيانات الدخول ثم اختر الأبناء المرتبطين بهذا الحساب.</div>
+  <div class="rp-grid"><label>اسم ولي الأمر<input id="rp-name" maxlength="120" placeholder="الاسم الكامل" autocomplete="off"></label><label>اسم المستخدم (إنجليزي فريد)<input id="rp-username" dir="ltr" maxlength="40" placeholder="parent_ahmad" autocomplete="off" autocapitalize="none" spellcheck="false"></label></div>
+  <label>كلمة المرور (12 حرفًا على الأقل)<input id="rp-password" type="password" autocomplete="new-password" maxlength="72" placeholder="كلمة مرور قوية"></label>
+  <div id="rp-create-picker"></div><div id="rp-create-error" class="rp-msg" data-kind="error" role="alert"></div>
+  <div class="rp-actions"><button class="btn btn-success" id="rp-create" type="button">إنشاء الحساب</button></div>
+ </section>
+ <section id="rp-panel-settings" class="rp-section" role="tabpanel" hidden>
+  <h4>إعدادات المعهد</h4><div class="rp-subtitle">حدد البيانات التي يمكن لأولياء الأمور الاطلاع عليها.</div>
+  <div class="rp-checks"><label class="rp-checkline"><input type="checkbox" id="rp-enabled"> تفعيل البوابة</label><label class="rp-checkline"><input type="checkbox" id="rp-show_attendance"> إظهار الحضور والغياب</label><label class="rp-checkline"><input type="checkbox" id="rp-show_results"> إظهار النتائج</label><label class="rp-checkline"><input type="checkbox" id="rp-show_payments"> إظهار الأقساط والدفعات</label></div>
+  <div class="rp-actions"><button class="btn btn-success" id="rp-save-settings" type="button">حفظ الإعدادات</button><button class="btn btn-outline" id="rp-sync" type="button">مزامنة آخر نسخة سحابية</button></div>
+  <p class="rp-link-caption">رابط بوابة ولي الأمر</p><button class="btn btn-outline" id="rp-copy-link" type="button">نسخ رابط البوابة</button>
+ </section>
+ <div class="rp-actions"><button id="rp-close" class="btn btn-outline" type="button">إغلاق</button></div>
+</div></div>
+<script>
 (function(){
 'use strict';
 const el=id=>document.getElementById(id);
-let model=null,busy=false;
+const PORTAL='https://nageb1999-web.github.io/Rassid/rasid-parent.html';
+const keys=['enabled','show_attendance','show_results','show_payments'];
+let model=null,busy=false,createSelected=new Set(),tab='accounts',generation=0,openedOwner=null,credential=null,credTimer=null;
 const owner=()=>!!(currentUser?.id && _entryMode==='owner' && !_employeeEntryMode && Perms.isOwner() && !isRasidParent(currentUser) && document.getElementById('login-screen')?.classList.contains('hidden'));
-const msg=t=>{el('rp-msg').textContent=t;};
+const msg=(t,kind='')=>{const n=el('rp-msg');n.textContent=t||'';n.dataset.kind=kind;n.classList.toggle('show',!!t);};
 async function rpc(action,extra={}){
  if(!owner()||!navigator.onLine)throw Error('يلزم تسجيل دخول المالك والاتصال بالإنترنت');
  const {data:{user},error}=await _supabase.auth.getUser();
  if(error||!user||user.id!==currentUser.id||isRasidParent(user))throw Error('جلسة المالك غير صالحة');
  const r=await _supabase.functions.invoke('parent-admin',{body:{action,...extra}});
  if(r.error){let detail;try{detail=await r.error.context.json();}catch(_){}throw Error(detail?.error||'تعذر الاتصال بخدمة أولياء الأمور؛ تحقق من نشر parent-admin');}
- if(r.data?.error)throw Error(r.data.error);return r.data;
+ if(r.data?.error)throw Error(r.data.error);
+ return r.data;
 }
-function make(tag,text){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;}
-function studentOptions(select,ids=[]){select.replaceChildren();for(const s of model.students){const o=make('option',s.full_name+' — '+(s.stage||''));o.value=s.student_id;o.selected=ids.includes(s.student_id);select.append(o);}}
-function selected(sel){return [...sel.selectedOptions].map(o=>o.value);}
-async function refresh(){model=await rpc('list');for(const k of ['enabled','show_attendance','show_results','show_payments'])el('rp-'+k).checked=!!model.settings?.[k];studentOptions(el('rp-new-students'));const list=el('rp-accounts');list.replaceChildren();if(!model.parents.length)list.append(make('p','لا توجد حسابات بعد'));for(const p of model.parents){const card=make('div');card.className='rp-account';card.append(make('strong',p.display_name+' — '+(p.enabled?'مفعّل':'معطّل')));const sel=make('select');sel.multiple=true;sel.size=4;studentOptions(sel,model.links.filter(l=>l.parent_id===p.user_id).map(l=>l.student_id));card.append(sel);const bar=make('div');bar.className='rp-actions';const button=(label,fn)=>{const b=make('button',label);b.className='btn btn-outline';b.onclick=()=>run(fn);bar.append(b);};button('حفظ الربط',async()=>{await rpc('links',{parent_id:p.user_id,students:selected(sel)});await refresh();msg('تم حفظ الربط');});button(p.enabled?'تعطيل':'تفعيل',async()=>{await rpc('toggle',{parent_id:p.user_id,enabled:!p.enabled});await refresh();msg('تم تحديث الحساب');});button('تعيين كلمة مرور',async()=>{const pw=prompt('كلمة مرور جديدة (12 حرفاً على الأقل)');if(pw===null)return;await rpc('password',{parent_id:p.user_id,password:pw});msg('تم تغيير كلمة المرور');});card.append(bar);list.append(card);}}
-async function run(fn){if(busy)return;busy=true;msg('جارٍ التنفيذ…');const buttons=el('rp-modal').querySelectorAll('button');buttons.forEach(b=>{if(b.id!=='rp-close')b.disabled=true;});try{await fn();}catch(e){msg(e.message||'تعذر تنفيذ العملية');}finally{busy=false;el('rp-modal').querySelectorAll('button').forEach(b=>b.disabled=false);}}
-window.rpOpen=function(){if(!owner()){toast('هذه الميزة خاصة بمالك المعهد');return;}el('rp-modal').classList.add('open');run(async()=>{await refresh();msg('تم تحميل الحسابات');});};
+
+function make(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
+function btn(text,fn,cls='btn btn-outline'){const b=make('button',text,cls);b.type='button';b.onclick=fn;return b;}
+function norm(v){return String(v??'').toLowerCase().normalize('NFKD').replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').trim();}
+function studentMap(){return new Map((model?.students||[]).map(s=>[String(s.student_id),s]));}
+function linked(p){return (model?.links||[]).filter(l=>l.parent_id===p.user_id).map(l=>String(l.student_id));}
+function chips(ids){const w=make('div',undefined,'rp-selected'),m=studentMap();if(!ids.length)w.append(make('span','لا يوجد أبناء مرتبطون','rp-chip muted'));for(const id of ids){const s=m.get(String(id));w.append(make('span',s?(s.full_name||'طالب')+(s.stage?' — '+s.stage:''):'طالب غير متاح','rp-chip'));}return w;}
+function switchTab(name){tab=name;for(const n of el('rp-modal').querySelectorAll('[data-rp-tab]'))n.setAttribute('aria-selected',String(n.dataset.rpTab===name));for(const k of ['accounts','create','settings'])el('rp-panel-'+k).hidden=k!==name;}
+function validatePW(pw){return pw.length>=12&&new TextEncoder().encode(pw).length<=72;}
+function renderPicker(host,state,titleText){
+ host.replaceChildren();const box=make('div',undefined,'rp-picker'),top=make('div',undefined,'rp-picker-top'),title=make('div',undefined,'rp-picker-title');
+ const clear=btn('إلغاء التحديد',()=>{state.clear();for(const c of list.querySelectorAll('input[type=checkbox]'))c.checked=false;updateSummary();},'rp-chip-btn');top.append(title,clear);box.append(top);
+ const search=make('input');search.type='search';search.className='rp-search';search.placeholder='ابحث باسم الطالب أو المرحلة';search.setAttribute('aria-label','البحث عن طالب');box.append(search);
+ const list=make('div',undefined,'rp-list'),summary=make('div');box.append(list,summary);host.append(box);
+ function updateSummary(){title.textContent=titleText+' · '+state.size+' محدد';summary.replaceChildren(chips([...state]));clear.disabled=!state.size||busy;}
+ function render(){list.replaceChildren();const q=norm(search.value),students=(model?.students||[]).filter(s=>norm((s.full_name||'')+' '+(s.stage||'')).includes(q));if(!students.length){list.append(make('div',q?'لا توجد نتائج مطابقة':'لا توجد بيانات طلاب. انتقل إلى الإعدادات للمزامنة.','rp-empty'));return;}
+ for(const s of students){const id=String(s.student_id),row=make('label',undefined,'rp-item'),main=make('div',undefined,'rp-item-main'),cb=make('input'),text=make('div');cb.type='checkbox';cb.checked=state.has(id);cb.disabled=busy;text.append(make('div',s.full_name||'طالب','rp-item-name'),make('div',s.stage||'غير محدد','rp-item-sub'));main.append(cb,text);row.append(main);list.append(row);cb.onchange=()=>{if(cb.checked&&state.size>=100){cb.checked=false;msg('الحد الأقصى 100 طالب للحساب','error');return;}if(cb.checked)state.add(id);else state.delete(id);updateSummary();};}}
+ search.oninput=render;render();updateSummary();
+}
+function loginMessage(username){return 'ولي الأمر الكريم،\nيمكنك متابعة بيانات أبنائك عبر بوابة راصد.\nرابط الدخول: '+PORTAL+'\nاسم المستخدم: '+username+'\nستصلك كلمة المرور بشكل خاص.';}
+async function copyText(text){if(!owner()||openedOwner!==currentUser.id)return;try{await navigator.clipboard.writeText(text);toast('تم النسخ');}catch(e){const t=make('textarea');t.value=text;t.style.cssText='position:fixed;opacity:0;top:0;left:0';document.body.append(t);t.select();let ok=false;try{ok=document.execCommand('copy');}catch(_){}t.remove();if(ok)toast('تم النسخ');else msg('تعذر النسخ. تحقق من صلاحية الحافظة.','error');}}
+function whatsapp(username){if(!owner()||openedOwner!==currentUser.id)return;window.open('https://wa.me/?text='+encodeURIComponent(loginMessage(username)),'_blank','noopener,noreferrer');}
+function clearCredential(){if(credTimer)clearTimeout(credTimer);credTimer=null;credential=null;el('rp-last-created').replaceChildren();}
+function renderCredential(username,pw,kind){clearCredential();if(!el('rp-modal').classList.contains('open')||!owner()||openedOwner!==currentUser.id)return;credential={username,pw};const box=make('div',undefined,'rp-cred');box.append(make('strong',kind==='reset'?'تم تغيير كلمة المرور':'تم إنشاء الحساب بنجاح'));const line=make('div','اسم الدخول: '),b=make('b',username||'غير متاح');b.dir='ltr';line.append(b);box.append(line);box.append(make('div','كلمة المرور الجديدة متاحة للنسخ مؤقتًا فقط. شاركها مع ولي الأمر بشكل خاص.','rp-subtitle'));const bar=make('div',undefined,'rp-actions');if(username){bar.append(btn('نسخ بيانات الدخول',()=>{if(credential)copyText(loginMessage(credential.username));}),btn('إرسال عبر واتساب',()=>{if(credential)whatsapp(credential.username);},'btn btn-success'));}bar.append(btn('نسخ كلمة المرور',()=>{if(credential)copyText(credential.pw);}),btn('إخفاء البيانات',clearCredential));box.append(bar);el('rp-last-created').append(box);credTimer=setTimeout(clearCredential,120000);}
+function accountCard(p){const ids=linked(p),card=make('article',undefined,'rp-account'),head=make('div',undefined,'rp-account-head'),left=make('div');left.append(make('div',p.display_name||'ولي أمر','rp-account-name'));const uname=make('div',p.username?'اسم الدخول: '+p.username:'اسم الدخول غير متاح — حدّث وظيفة parent-admin','rp-login-name');left.append(uname,make('div','الأبناء المرتبطون: '+ids.length,'rp-account-meta'));head.append(left,make('span',p.enabled?'مفعّل':'معطّل','rp-badge '+(p.enabled?'on':'off')));card.append(head,chips(ids));
+ const actions=make('div',undefined,'rp-account-actions');card.append(actions);
+ const editor=make('div',undefined,'rp-account-editor');editor.hidden=true;card.append(editor);const pass=make('div',undefined,'rp-password-editor');pass.hidden=true;card.append(pass);
+ if(p.username){actions.append(btn('نسخ بيانات الدخول',()=>copyText(loginMessage(p.username))),btn('إرسال عبر واتساب',()=>whatsapp(p.username),'btn btn-success'));}
+ const edit=btn('تعديل الأبناء',()=>{if(!editor.hidden){editor.hidden=true;editor.replaceChildren();return;}pass.hidden=true;pass.replaceChildren();editor.hidden=false;editor.replaceChildren();const state=new Set(ids),host=make('div');editor.append(host);renderPicker(host,state,'اختيار الأبناء');const bar=make('div',undefined,'rp-actions');bar.append(btn('حفظ الربط',()=>run(async()=>{await rpc('links',{parent_id:p.user_id,students:[...state]});await refresh();msg('تم حفظ ربط الأبناء','ok');}),'btn btn-success'),btn('إلغاء',()=>{editor.hidden=true;editor.replaceChildren();}));editor.append(bar);});actions.append(edit);
+ actions.append(btn(p.enabled?'تعطيل الحساب':'تفعيل الحساب',()=>{if(!confirm(p.enabled?'تعطيل وصول ولي الأمر إلى البوابة؟':'إعادة تفعيل الحساب؟'))return;run(async()=>{await rpc('toggle',{parent_id:p.user_id,enabled:!p.enabled});await refresh();msg('تم تحديث حالة الحساب','ok');});}));
+ actions.append(btn('تغيير كلمة المرور',()=>{if(!pass.hidden){pass.hidden=true;pass.replaceChildren();return;}editor.hidden=true;editor.replaceChildren();pass.hidden=false;pass.replaceChildren();const label=make('label','كلمة المرور الجديدة (12 حرفًا على الأقل)'),inp=make('input');inp.type='password';inp.autocomplete='new-password';inp.maxLength=72;label.append(inp);pass.append(label);const bar=make('div',undefined,'rp-actions');bar.append(btn('حفظ كلمة المرور',()=>{const pw=inp.value;if(!validatePW(pw)){msg('كلمة المرور: 12 حرفًا على الأقل و72 بايت بحد أقصى','error');return;}run(async()=>{await rpc('password',{parent_id:p.user_id,password:pw});inp.value='';pass.hidden=true;pass.replaceChildren();renderCredential(p.username||'',pw,'reset');msg('تم تغيير كلمة المرور','ok');el('rp-last-created').scrollIntoView({block:'nearest'});});},'btn btn-success'),btn('إلغاء',()=>{inp.value='';pass.hidden=true;pass.replaceChildren();}));pass.append(bar);inp.focus();}));return card;}
+function renderAccounts(){const list=el('rp-accounts'),parents=model?.parents||[],active=parents.filter(p=>p.enabled).length;el('rp-total').textContent=parents.length;el('rp-active').textContent=active;el('rp-inactive').textContent=parents.length-active;el('rp-tab-count').textContent='('+parents.length+')';const q=norm(el('rp-account-search').value),f=el('rp-account-filter').value,m=studentMap();list.replaceChildren();const filtered=parents.filter(p=>(f==='all'||(f==='active'&&p.enabled)||(f==='inactive'&&!p.enabled))&&norm([p.display_name,p.username,...linked(p).map(id=>m.get(id)?.full_name||'')].join(' ')).includes(q));if(!filtered.length){list.append(make('div',parents.length?'لا توجد حسابات مطابقة للبحث':'لا توجد حسابات بعد. أنشئ حسابًا جديدًا من التبويب أعلاه.','rp-empty'));return;}for(const p of filtered)list.append(accountCard(p));}
+async function refresh(){const g=generation,next=await rpc('list');if(g!==generation||!owner()||openedOwner!==currentUser.id||!el('rp-modal').classList.contains('open'))return false;model=next;for(const k of keys)el('rp-'+k).checked=!!model.settings?.[k];const ids=studentMap();for(const id of createSelected)if(!ids.has(id))createSelected.delete(id);renderPicker(el('rp-create-picker'),createSelected,'اختيار الأبناء');renderAccounts();return true;}
+function lock(on){for(const n of el('rp-modal').querySelectorAll('button,input,select'))if(n.id!=='rp-close')n.disabled=on;}
+async function run(fn){if(busy)return;busy=true;const g=generation;msg('جارٍ التنفيذ…');lock(true);try{await fn();}catch(e){if(g===generation&&el('rp-modal').classList.contains('open')){msg(e.message||'تعذر تنفيذ العملية','error');if(tab==='create'){const n=el('rp-create-error');n.textContent=e.message||'تعذر تنفيذ العملية';n.classList.add('show');}}}finally{busy=false;lock(false);}}
+function reset(){generation++;clearCredential();model=null;createSelected=new Set();for(const id of ['rp-name','rp-username','rp-password','rp-account-search'])el(id).value='';el('rp-account-filter').value='all';el('rp-accounts').replaceChildren();el('rp-create-picker').replaceChildren();el('rp-create-error').classList.remove('show');for(const k of ['rp-total','rp-active','rp-inactive'])el(k).textContent='—';el('rp-tab-count').textContent='';for(const k of keys)el('rp-'+k).checked=false;msg('');openedOwner=null;}
+window.rpOpen=function(){if(!owner()){toast('هذه الميزة خاصة بمالك المعهد');return;}if(busy){toast('يرجى اكتمال العملية الحالية');return;}reset();openedOwner=currentUser.id;switchTab('accounts');el('rp-modal').classList.add('open');run(async()=>{if(await refresh())msg('تم تحميل الحسابات','ok');});};
 el('rp-close').onclick=()=>el('rp-modal').classList.remove('open');
-el('rp-save-settings').onclick=()=>run(async()=>{const extra={};for(const k of ['enabled','show_attendance','show_results','show_payments'])extra[k]=el('rp-'+k).checked;await rpc('settings',extra);await refresh();msg('تم حفظ إعدادات البوابة');});
-el('rp-sync').onclick=()=>run(async()=>{await rpc('sync');await refresh();msg('تمت مزامنة آخر نسخة سحابية بنجاح');});
-el('rp-create').onclick=()=>run(async()=>{const username=el('rp-username').value.trim().toLowerCase();const pw=el('rp-password').value;await rpc('create',{username,password:pw,name:el('rp-name').value.trim(),students:selected(el('rp-new-students'))});el('rp-password').value='';el('rp-name').value='';el('rp-username').value='';await refresh();msg('تم إنشاء الحساب. اسم الدخول: '+username+' — سلّم كلمة المرور لولي الأمر بشكل خاص.');});
-function update(){const visible=owner();for(const id of ['rp-nav','rp-settings-entry']){const n=el(id);if(n)n.hidden=!visible;}if(!visible&&el('rp-modal').classList.contains('open'))el('rp-modal').classList.remove('open');}
+new MutationObserver(()=>{if(!el('rp-modal').classList.contains('open'))reset();}).observe(el('rp-modal'),{attributes:true,attributeFilter:['class']});
+for(const n of el('rp-modal').querySelectorAll('[data-rp-tab]'))n.onclick=()=>{switchTab(n.dataset.rpTab);msg('');};
+el('rp-account-search').oninput=renderAccounts;el('rp-account-filter').onchange=renderAccounts;
+el('rp-copy-link').onclick=()=>copyText(PORTAL);
+el('rp-save-settings').onclick=()=>run(async()=>{const extra={};for(const k of keys)extra[k]=el('rp-'+k).checked;await rpc('settings',extra);if(await refresh())msg('تم حفظ إعدادات البوابة','ok');});
+el('rp-sync').onclick=()=>run(async()=>{await rpc('sync');if(await refresh())msg('تمت مزامنة آخر نسخة سحابية','ok');});
+el('rp-create').onclick=()=>{const name=el('rp-name').value.trim(),username=el('rp-username').value.trim().toLowerCase(),pw=el('rp-password').value,students=[...createSelected];const err=el('rp-create-error');err.classList.remove('show');let error='';if(!name)error='أدخل اسم ولي الأمر';else if(!/^[a-z0-9][a-z0-9._-]{2,39}$/.test(username))error='اسم الدخول: 3–40 حرفًا إنجليزيًا أو رقمًا مع . أو _ أو -';else if(!validatePW(pw))error='كلمة المرور: 12 حرفًا على الأقل و72 بايت بحد أقصى';else if(!students.length)error='اختر طالبًا واحدًا على الأقل';if(error){err.textContent=error;err.classList.add('show');return;}run(async()=>{const g=generation;await rpc('create',{username,password:pw,name,students});if(g!==generation)return;el('rp-password').value='';el('rp-name').value='';el('rp-username').value='';createSelected.clear();renderCredential(username,pw,'create');switchTab('accounts');try{if(await refresh())msg('تم إنشاء الحساب بنجاح','ok');}catch(_){msg('تم إنشاء الحساب، لكن تعذر تحديث القائمة. أعد فتح البوابة.','error');}});};
+function update(){const visible=owner();for(const id of ['rp-nav','rp-settings-entry']){const n=el(id);if(n)n.hidden=!visible;}if((!visible||openedOwner&&openedOwner!==currentUser?.id)&&el('rp-modal').classList.contains('open'))el('rp-modal').classList.remove('open');}
 setInterval(update,1000);update();
 })();
-
 </script>
 </body>
 </html>
