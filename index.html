@@ -2733,6 +2733,12 @@ html[data-theme=light] .rs-att-time-field{color-scheme:light}
 @media(max-width:420px){.rs-att-time-fields{grid-template-columns:1fr}.rs-att-time-panel{padding:17px}.rs-att-time-row{align-items:flex-start}}
 </style>
 
+<style id="rasid-payroll-leave-css-2026">
+.rs-pay-period-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:11px;margin-bottom:12px;background:var(--card2);border:1px solid var(--border);border-radius:12px}.rs-pay-period-bar label{font-weight:800;font-size:12px}.rs-pay-period-bar input{padding:9px 12px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--text);font:inherit}.rs-pay-period-bar span{font-size:10px;color:var(--muted)}
+.rs-pay-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:13px;min-width:0}.rs-pay-card-header{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}.rs-pay-card-header strong{font-size:14px;display:block}.rs-pay-card-header small{display:block;color:var(--muted);margin-top:3px}.rs-pay-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.rs-pay-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:6px}.rs-p-stat{min-width:0;display:flex;flex-direction:column;gap:5px;background:var(--card2);border-radius:8px;padding:9px 7px;text-align:center}.rs-p-stat span{font-size:10px;color:var(--muted)}.rs-p-stat b{font-size:12px;overflow-wrap:anywhere}.rs-pay-due{background:rgba(184,138,68,.10);padding:11px;border:1px solid var(--border);border-radius:10px;text-align:center;margin-top:10px;display:flex;gap:5px;flex-direction:column}.rs-pay-due span{font-size:10px;color:var(--muted)}.rs-pay-due strong{font-size:19px;color:var(--gold)}.rs-pay-due small{font-size:10px}.rs-pay-note{font-size:11px;padding:9px;border:1px solid var(--border);border-radius:9px;margin-top:8px;line-height:1.7}.rs-pay-note.warning{border-color:rgba(232,166,67,.35);color:var(--warning)}.rs-pay-note.success{border-color:rgba(52,211,153,.3);color:var(--success)}.rs-pay-history{margin-top:10px;padding-top:9px;border-top:1px solid var(--border);font-size:11px}.rs-pay-history>div{display:flex;justify-content:space-between;align-items:center;gap:7px;padding:6px 0;border-bottom:1px solid var(--border);flex-wrap:wrap}.rs-pay-history>b{display:block;margin-bottom:4px}.rs-pay-modal{max-width:640px;width:min(95vw,640px);max-height:86vh;overflow-y:auto}.rs-pay-block{padding:12px;margin:12px 0;background:var(--card2);border:1px solid var(--border);border-radius:10px}.rs-pay-block>label{font-size:12px;font-weight:700;display:block;margin-bottom:6px}.rs-pay-block>select{width:100%;padding:9px;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:8px}.rs-pay-block small{font-size:10px;color:var(--muted)}.rs-pay-days{display:grid;grid-template-columns:repeat(auto-fit,minmax(87px,1fr));gap:6px;padding:9px 0}.rs-pay-days label{font-size:11px;display:flex;gap:5px;align-items:center;background:var(--card);border-radius:6px;padding:5px}.rs-pay-check{display:flex;gap:7px;font-size:11px;align-items:center}.rs-pay-list{margin-top:13px;max-height:260px;overflow-y:auto}.rs-pay-listitem{padding:9px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;gap:8px;align-items:center}.rs-pay-listitem b{font-size:11px}.rs-pay-listitem small{display:block;color:var(--muted);font-size:10px;margin-top:3px}.rs-pay-detail h4{font-size:13px;margin:14px 0 6px}.rs-pay-detail-lines>div{padding:5px 7px;margin-bottom:4px;border-radius:6px;background:var(--card2);font-size:11px}.rs-receipt-text{width:100%;min-height:200px;max-height:44vh;resize:vertical;border:1px solid var(--border);border-radius:8px;background:var(--card2);color:var(--text);padding:12px;font-size:12px;line-height:1.7;direction:rtl;box-sizing:border-box}.rs-pay-modal .modal-footer{position:sticky;bottom:0;background:var(--card);padding-top:10px}
+@media(max-width:400px){.rs-pay-modal .form-row{display:block}.rs-pay-card{padding:10px}.rs-pay-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#rs-print-sheet{display:none}@media print{body.rs-pay-printing>*:not(#rs-payroll-extra){display:none!important}body.rs-pay-printing #rs-payroll-extra{display:block!important}body.rs-pay-printing #rs-payroll-extra>*:not(#rs-print-sheet){display:none!important}body.rs-pay-printing #rs-print-sheet{display:block!important;position:static!important;background:white!important;color:#111!important;padding:20px!important;font:14px Arial,sans-serif;direction:rtl}body.rs-pay-printing #rs-print-sheet *{color:#111!important;border-color:#ccc!important;background:white!important}body.rs-pay-printing .rs-pay-stats{grid-template-columns:repeat(4,1fr)}}
+</style>
 <body>
 
 <!-- ══ شاشة التحميل عند فحص الجلسة ══ -->
@@ -4326,6 +4332,24 @@ html[data-theme=light] .rs-att-time-field{color-scheme:light}
  </div>
 </div>
 
+
+<!-- RASID / Parent Payment Receipt — direct, user-initiated WhatsApp link -->
+<div class="modal-overlay" id="modal-rz-payment-receipt">
+ <div class="modal" style="max-width:480px">
+  <h3 style="display:flex;align-items:center;gap:9px"><span style="color:var(--success)">✓</span> وصل تسديد الدفعة</h3>
+  <p style="font-size:11px;color:var(--muted);line-height:1.8;margin-bottom:12px">تم تسجيل الدفعة. يمكنك الآن فتح رسالة الوصل في واتساب أو نسخها. فتح واتساب لا يعني إرسال الرسالة.</p>
+  <div id="rz-pay-receipt-info" style="font-size:12px;line-height:1.95;background:var(--card2);padding:12px;border:1px solid var(--border);border-radius:11px;margin-bottom:12px;white-space:pre-line"></div>
+  <div id="rz-pay-receipt-warning" style="display:none;color:var(--warning);font-size:11px;margin-bottom:10px;line-height:1.8"></div>
+  <div id="rz-pay-receipt-text" style="white-space:pre-wrap;word-break:break-word;max-height:180px;overflow:auto;font-size:11px;line-height:1.85;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:10px" aria-label="نص رسالة وصل التسديد"></div>
+  <div class="modal-footer" style="display:flex;gap:8px;flex-wrap:wrap">
+   <a id="rz-pay-receipt-wa" class="btn btn-wa" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none" href="#" target="_blank" rel="noopener noreferrer" onclick="return rzPaymentReceiptLogOpen(event)">فتح واتساب لولي الأمر</a>
+   <a id="rz-pay-receipt-wa-same" class="btn btn-outline" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none;font-size:11px" href="#" target="_self" onclick="return rzPaymentReceiptLogOpen(event)" title="بديل إن كان التطبيق يمنع فتح تبويب جديد">فتح بنفس النافذة</a>
+   <button type="button" class="btn btn-outline" onclick="rzPaymentReceiptCopy()">نسخ الوصل</button>
+   <button type="button" class="btn btn-outline" onclick="closeModal('rz-payment-receipt')">لاحقاً</button>
+  </div>
+ </div>
+</div>
+
 <!-- Modal: تسجيل دفعة اشتراك -->
 <div class="modal-overlay" id="modal-add-sub-payment">
  <div class="modal">
@@ -4572,23 +4596,47 @@ html[data-theme=light] .rs-att-time-field{color-scheme:light}
  <input type="date" id="slip-date">
  </div>
  </div>
+ <div class="form-group" id="slip-grade-row" style="display:none">
+ <label for="slip-grade">الصف الدراسي للطالب (مطلوب)</label>
+ <select id="slip-grade" onchange="rsSlipFormError('')">
+ <option value="">-- حدد الصف الابتدائي --</option>
+ <option value="الأول الابتدائي">الأول الابتدائي</option>
+ <option value="الثاني الابتدائي">الثاني الابتدائي</option>
+ <option value="الثالث الابتدائي">الثالث الابتدائي</option>
+ <option value="الرابع الابتدائي">الرابع الابتدائي</option>
+ <option value="الخامس الابتدائي">الخامس الابتدائي</option>
+ <option value="السادس الابتدائي">السادس الابتدائي</option>
+ </select>
+ <div style="font-size:10px;color:var(--text-3);margin-top:5px">يُحفظ الصف مع القصاصة ويظهر في رسالة كل مدرس، ويمكن تغييره عند إنشاء قصاصة جديدة.</div>
+ </div>
  <div class="form-group" id="slip-stage-info" style="display:none">
  <div style="padding:8px 12px;background:var(--brand-tint);border:1px solid var(--brand-border);border-radius:8px;font-size:11px;color:var(--brand-light)"></div>
  </div>
  <div class="form-group">
  <label>المواد والتحضيرات المطلوبة</label>
- <div style="font-size:10px;color:var(--text-3);margin-bottom:8px">حدد المواد المطلوبة واكتب التحضير — ستُرسل لكل مدرس/ة رسالة بمادته</div>
+ <div style="font-size:10px;color:var(--text-3);margin-bottom:8px">اكتب تحضير المادة وحدد مدرسها؛ ستظهر رسالة منفصلة لكل مدرس في قائمة الإرسال.</div>
  <div id="slip-subjects-list" style="display:grid;gap:8px"></div>
  </div>
  <div class="form-group">
  <label>ملاحظات إضافية</label>
  <textarea id="slip-note" rows="2" placeholder="أي ملاحظة إضافية..."></textarea>
  </div>
+ <div id="slip-form-error" role="alert" aria-live="polite" style="display:none;margin:8px 0 12px;padding:10px 12px;background:var(--danger-bg,rgba(239,83,80,.10));border:1px solid var(--danger-border,rgba(239,83,80,.35));border-radius:9px;color:var(--danger,#EF5350);font-size:12px"></div>
  <div class="modal-footer">
  <button class="btn btn-outline" onclick="closeModal('add-slip')">إلغاء</button>
  <button class="btn btn-gold" onclick="saveSlip()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> حفظ</button>
  <button class="btn btn-wa" onclick="saveAndSendSlip()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg> حفظ وإرسال واتساب</button>
  </div>
+ </div>
+</div>
+
+<!-- Modal: توزيع قصاصة على المدرسين — رسالة لكل مدرس يفتحها المستخدم بنفسه -->
+<div class="modal-overlay" id="modal-slip-wa-queue">
+ <div class="modal" style="max-width:580px">
+  <h3>إرسال القصاصة إلى المدرسين</h3>
+  <div style="font-size:11px;line-height:1.8;color:var(--text-2);margin:6px 0 12px">افتح واتساب لكل مدرس على حدة، ثم اضغط «إرسال» داخل واتساب. فتح المحادثة لا يعني أن الرسالة وصلت.</div>
+  <div id="slip-wa-queue-content" aria-live="polite"></div>
+  <div class="modal-footer"><button class="btn btn-outline" onclick="closeModal('slip-wa-queue')">إغلاق</button></div>
  </div>
 </div>
 
@@ -5006,7 +5054,7 @@ function defaultData() {
     students: [], teachers: [], attendance: [], teacherAttendance: [],
     results: [], fees: [], payments: [], behaviors: [], waLog: [],
     violationRecords: [], warningRecords: [], parentNotifications: [],
-    expenses: [], salaries: [], salaryPayments: [], subPayments: [], slips: [], financialAuditLog: [],
+    expenses: [], salaries: [], salaryPayments: [], teacherLeaves: [], payrollStatements: [], payrollAdjustments: [], subPayments: [], slips: [], financialAuditLog: [],
     courses: [], courseChapters: [], courseTopics: [], schedules: [],
     appUsers: [], activityLog: [], activeProfileId: null,
     settings: {
@@ -5017,7 +5065,7 @@ function defaultData() {
       warningThresholds: { 1: 'تنبيه شفهي', 2: 'إنذار أول', 3: 'إنذار ثانٍ', 4: 'إنذار نهائي', 5: 'تحويل للإدارة' }
     },
     nextId: { student: 1, teacher: 1, attendance: 1, teacherAtt: 1, result: 1, fee: 1,
-      payment: 1, behavior: 1, waLog: 1, expense: 1, salary: 1, salaryPayment: 1, financialAuditLog: 1, violationRecord: 1, warningRecord: 1, parentNotification: 1,
+      payment: 1, behavior: 1, waLog: 1, expense: 1, salary: 1, salaryPayment: 1, teacherLeave: 1, payrollStatement: 1, payrollAdjustment: 1, financialAuditLog: 1, violationRecord: 1, warningRecord: 1, parentNotification: 1,
       course: 1, courseChapter: 1, courseTopic: 1, schedule: 1, appUser: 1, activity: 1 }
   };
 }
@@ -5041,6 +5089,9 @@ function migrateData(d) {
   d.nextId.subPayment = d.nextId.subPayment || 1;
   d.salaries = d.salaries || [];
   d.salaryPayments = d.salaryPayments || [];
+  d.teacherLeaves = d.teacherLeaves || [];
+  d.payrollStatements = d.payrollStatements || [];
+  d.payrollAdjustments = d.payrollAdjustments || [];
   d.settings = d.settings || { instName: 'راصد', instAddr: '', instPhone: '', taskTypes: ['واجب', 'امتحان', 'مراجعة', 'إعادة'], templates: { result: '', absent: '', fees: '' } };
   d.settings.violationTypes = d.settings.violationTypes || ['التأخر المتكرر', 'الغياب بدون عذر', 'إزعاج داخل الصف', 'عدم الالتزام بالتعليمات', 'إساءة لزميل', 'إساءة للمدرس', 'استخدام الهاتف أثناء الدرس', 'التخريب المتعمد', 'مخالفة أخرى'];
   d.settings.warningThresholds = d.settings.warningThresholds || { 1: 'تنبيه شفهي', 2: 'إنذار أول', 3: 'إنذار ثانٍ', 4: 'إنذار نهائي', 5: 'تحويل للإدارة' };
@@ -5052,6 +5103,9 @@ function migrateData(d) {
   d.nextId.expense = d.nextId.expense || 1;
   d.nextId.salary = d.nextId.salary || 1;
   d.nextId.salaryPayment = d.nextId.salaryPayment || 1;
+  d.nextId.teacherLeave = d.nextId.teacherLeave || (Math.max.apply(null,[0].concat(d.teacherLeaves.map(function(x){return Number(x.id)||0;})))+1);
+  d.nextId.payrollStatement = d.nextId.payrollStatement || (Math.max.apply(null,[0].concat(d.payrollStatements.map(function(x){return Number(x.id)||0;})))+1);
+  d.nextId.payrollAdjustment = d.nextId.payrollAdjustment || (Math.max.apply(null,[0].concat(d.payrollAdjustments.map(function(x){return Number(x.id)||0;})))+1);
   d.nextId.financialAuditLog = d.nextId.financialAuditLog || 1;
   // Courses migration
   d.courses = d.courses || [];
@@ -5588,157 +5642,298 @@ function populateResultModal() {
 // SLIPS — القصاصات
 // ══════════════════════════════════════════════
 var currentSlipId = 0;
+var rsSlipWAQueue = {slipId: 0, studentId: 0, rows: [], missing: []};
+var RS_SLIP_GRADES = ['الأول الابتدائي', 'الثاني الابتدائي', 'الثالث الابتدائي', 'الرابع الابتدائي', 'الخامس الابتدائي', 'السادس الابتدائي'];
+function rsSlipValidGrade(value) { return RS_SLIP_GRADES.indexOf(String(value || '')) !== -1; }
+function rsSlipTeacherMatches(teacher, subject) {
+  var target = cleanSubjectName(String(subject || '')).trim();
+  return String(teacher && teacher.subject || '').split(/[،,؛;]+/).some(function(x) {
+    return cleanSubjectName(x).trim() === target;
+  });
+}
+function rsSlipTeacherOptions(subject) {
+  var teachers = data.teachers || [];
+  var matches = teachers.filter(function(t){return rsSlipTeacherMatches(t, subject);});
+  var other = teachers.filter(function(t){return !rsSlipTeacherMatches(t, subject);});
+  function opt(t, selected) {
+    return '<option value="' + Number(t.id) + '"' + (selected ? ' selected' : '') + '>' +
+      rbacEsc((t.fname || '') + ' ' + (t.lname || '')) + (t.phone ? '' : ' (لا يوجد رقم هاتف)') + '</option>';
+  }
+  return '<select class="rs-slip-teacher" aria-label="المدرس المسؤول عن مادة ' + rbacEsc(subject) + '" ' +
+    'style="width:100%;margin-top:8px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:9px;color:var(--text);font-family:inherit;font-size:11px">' +
+    '<option value="">-- اختر المدرس المسؤول --</option>' +
+    (matches.length ? '<optgroup label="مدرسو المادة">' + matches.map(function(t){return opt(t, matches.length === 1);}).join('') + '</optgroup>' : '') +
+    (other.length ? '<optgroup label="مدرسون آخرون">' + other.map(function(t){return opt(t, false);}).join('') + '</optgroup>' : '') +
+    '</select>';
+}
 
+// قصاصات التحضيرات: المرحلة الابتدائية فقط — مع دعم تسميات البيانات القديمة.
+function rsSlipIsPrimary(student) {
+  if (!student) return false;
+  var stage = String(student.stage || 'ابتدائي').trim();
+  return stage === 'ابتدائي' || stage === 'الابتدائي' || stage === 'ابتدائية' || stage === 'الابتدائية';
+}
+function rsSlipFormError(message) {
+  var el = document.getElementById('slip-form-error');
+  if (el) {el.textContent = message || '';el.style.display = message ? 'block' : 'none';}
+  if (message && typeof toast === 'function') toast(message);
+}
+function rsSlipHomeworkChanged(input) {
+  var card = input && input.closest ? input.closest('.rs-slip-subject') : null;
+  if (!card) return;
+  var cb = card.querySelector('.rs-slip-check');
+  if (cb && input.value.trim()) cb.checked = true;
+  if (input.value.trim()) rsSlipFormError('');
+}
 function openAddSlipModal() {
-  // تعبئة الطلبة الابتدائيين فقط
-  var students = data.students.filter(function (s) {return (s.stage || 'ابتدائي') === 'ابتدائي';});
+  if (!rsAllow('attendance.manage')) return;
+  // لا تعرض للمدرس طلاباً خارج نطاق صلاحياته.
+  var students = (data.students || []).filter(rsSlipIsPrimary);
+  if (typeof Perms !== 'undefined' && Perms.isScoped()) students = Perms.scopeStudents(students);
   var sel = document.getElementById('slip-student');
   sel.innerHTML = '<option value="">-- اختر الطالب --</option>' +
-  students.map(function (s) {return '<option value="' + s.id + '">' + s.fname + ' ' + s.lname + '</option>';}).join('');
+    students.map(function(s) {return '<option value="' + s.id + '">' + rbacEsc(s.fname || '') + ' ' + rbacEsc(s.lname || '') + '</option>';}).join('');
   document.getElementById('slip-date').value = today();
   document.getElementById('slip-subjects-list').innerHTML = '';
   document.getElementById('slip-note').value = '';
   document.getElementById('slip-stage-info').style.display = 'none';
+  document.getElementById('slip-grade-row').style.display = 'none';
+  document.getElementById('slip-grade').value = '';
+  rsSlipFormError('');
+  if (!students.length) rsSlipFormError('لا يوجد طلبة في المرحلة الابتدائية ضمن صلاحيات هذا الحساب.');
   document.getElementById('modal-add-slip').classList.add('open');
 }
-
 function loadSlipSubjects() {
-  var sid = parseInt(gVal('slip-student'));
+  rsSlipFormError('');
+  var sid = Number(gVal('slip-student'));
   var s = gS(sid);
-  if (!s) {document.getElementById('slip-subjects-list').innerHTML = '';return;}
-  var subjects = (SUBJECTS[s.stage || 'ابتدائي'] || SUBJECTS['ابتدائي']).map(function (x) {return cleanSubjectName(x);});
+  var target = document.getElementById('slip-subjects-list');
   var infoEl = document.getElementById('slip-stage-info');
+  if (!s || !rsSlipIsPrimary(s) || !rsAllowStudent(sid)) {
+    target.innerHTML = '';
+    infoEl.style.display = 'none';
+    document.getElementById('slip-grade-row').style.display = 'none';
+    document.getElementById('slip-grade').value = '';
+    return;
+  }
+  var gradeSel = document.getElementById('slip-grade');
+  var latestGrade = (data.slips || []).filter(function(sl){return Number(sl.studentId) === sid && rsSlipValidGrade(sl.grade);}).slice(-1)[0];
+  var proposedGrade = (latestGrade && latestGrade.grade) || s.grade || '';
+  gradeSel.value = rsSlipValidGrade(proposedGrade) ? proposedGrade : '';
+  document.getElementById('slip-grade-row').style.display = 'block';
+  var subjects = SUBJECTS['ابتدائي'].map(function(x){return cleanSubjectName(x);});
   infoEl.style.display = 'block';
-  infoEl.querySelector('div').textContent = s.fname + ' ' + s.lname + ' — المرحلة ' + (s.stage || 'ابتدائي');
-  document.getElementById('slip-subjects-list').innerHTML = subjects.map(function (subj) {
-    // البحث عن المدرس المسؤول عن هذه المادة
-    var teacher = data.teachers.find(function (t) {
-      return t.subject && t.subject.indexOf(subj) !== -1;
-    });
-    var teacherLabel = teacher ?
-    '<span style="font-size:9px;padding:2px 8px;background:var(--success-bg);border:1px solid var(--success-border);color:var(--success);border-radius:10px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/></svg> ' + teacher.fname + ' ' + teacher.lname + '</span>' :
-    '<span style="font-size:9px;padding:2px 8px;background:var(--warning-bg);border:1px solid var(--warning-border);color:var(--warning);border-radius:10px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> لا يوجد مدرس</span>';
-    return '<div style="background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:12px">' +
-    '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">' +
-    '<div style="display:flex;align-items:center;gap:8px">' +
-    '<input type="checkbox" id="slip-cb-' + subj + '" style="width:18px;height:18px;cursor:pointer">' +
-    '<label style="font-size:12px;font-weight:700;color:var(--text)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg> ' + subj + '</label>' +
-    '</div>' +
-    teacherLabel +
-    '</div>' +
-    '<input type="text" id="slip-hw-' + subj + '" placeholder="التحضير المطلوب..." ' +
-    'style="width:100%;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 10px;color:var(--text);font-family:inherit;font-size:11px;outline:none">' +
-    '</div>';
+  infoEl.querySelector('div').textContent = (s.fname || '') + ' ' + (s.lname || '') + ' — المرحلة الابتدائية';
+  target.innerHTML = subjects.map(function(subj) {
+    var matchedTeachers = (data.teachers || []).filter(function(t){return rsSlipTeacherMatches(t, subj);});
+    var teacherLabel = matchedTeachers.length === 1 ?
+      '<span style="font-size:9px;color:var(--success)">مدرس مطابق</span>' :
+      matchedTeachers.length > 1 ? '<span style="font-size:9px;color:var(--warning)">اختر واحداً من المدرسين</span>' :
+      '<span style="font-size:9px;color:var(--warning)">حدد المدرس يدوياً</span>';
+    return '<div class="rs-slip-subject" data-subject="' + rbacEsc(subj) + '" style="background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:12px">' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">' +
+      '<label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--text);cursor:pointer">' +
+      '<input type="checkbox" class="rs-slip-check" style="width:18px;height:18px;cursor:pointer">' + rbacEsc(subj) + '</label>' +
+      teacherLabel + '</div>' +
+      '<input type="text" class="rs-slip-homework" oninput="rsSlipHomeworkChanged(this)" placeholder="اكتب التحضير هنا ليتم تحديد المادة تلقائياً..." ' +
+      'style="width:100%;box-sizing:border-box;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px;color:var(--text);font-family:inherit;font-size:13px;outline:none">' +
+      rsSlipTeacherOptions(subj) + '</div>';
   }).join('');
 }
-
 function collectSlipData() {
-  var sid = parseInt(gVal('slip-student'));
+  var sid = Number(gVal('slip-student'));
   var s = gS(sid);
-  if (!s) return null;
-  var subjects = (SUBJECTS[s.stage || 'ابتدائي'] || SUBJECTS['ابتدائي']).map(function (x) {return cleanSubjectName(x);});
+  if (!s || !rsSlipIsPrimary(s)) return null;
+  if (!rsAllowStudent(sid)) return null;
   var items = [];
-  subjects.forEach(function (subj) {
-    var cb = document.getElementById('slip-cb-' + subj);
-    var hw = document.getElementById('slip-hw-' + subj);
+  document.querySelectorAll('#slip-subjects-list .rs-slip-subject').forEach(function(card) {
+    var cb = card.querySelector('.rs-slip-check');
+    var hw = card.querySelector('.rs-slip-homework');
     if (cb && cb.checked && hw && hw.value.trim()) {
-      items.push({ subject: cleanSubjectName(subj), homework: hw.value.trim() });
+      var teacherSelect = card.querySelector('.rs-slip-teacher');
+      items.push({ subject: cleanSubjectName(card.getAttribute('data-subject')), homework: hw.value.trim(),
+        teacherId: teacherSelect ? (Number(teacherSelect.value) || 0) : 0 });
     }
   });
-  return {
-    studentId: sid,
-    date: gVal('slip-date') || today(),
-    items: items,
-    note: gVal('slip-note'),
-    createdAt: today()
-  };
+  return { studentId: sid, date: gVal('slip-date') || today(), grade: gVal('slip-grade'), items: items,
+    note: gVal('slip-note'), createdAt: today() };
 }
-
-function saveSlip() {
-  if (!(rsAllow('attendance.manage'))) return;
+function rsSaveSlipCore(sendAfterSaving) {
+  if (!rsAllow('attendance.manage')) return;
+  var sid = Number(gVal('slip-student'));
+  var s = gS(sid);
+  if (!s) {rsSlipFormError('اختر طالباً من المرحلة الابتدائية أولاً.');return;}
+  if (!rsSlipIsPrimary(s)) {rsSlipFormError('القصاصات مخصصة لطلبة المرحلة الابتدائية فقط.');return;}
+  if (!rsAllowStudent(sid)) {rsSlipFormError('لا تملك صلاحية الوصول إلى هذا الطالب.');return;}
+  if (!rsSlipValidGrade(gVal('slip-grade'))) {rsSlipFormError('حدد الصف الابتدائي للطالب من الأول إلى السادس قبل الحفظ.');return;}
   var slip = collectSlipData();
-  if (!slip) {toast('اختر الطالب أولاً');return;}
-  if (!slip.items.length) {toast('حدد مادة واحدة على الأقل مع التحضير');return;}
-  if (!data.slips) data.slips = [];
-  if (!data.nextId.slip) data.nextId.slip = 1;
-  slip.id = data.nextId.slip++;
+  if (!slip || !slip.items.length) {rsSlipFormError('حدد مادة واكتب التحضير المطلوب لها قبل الحفظ.');return;}
+  if (!Array.isArray(data.slips)) data.slips = [];
+  if (!data.nextId) data.nextId = {};
+  var oldNextId = data.nextId.slip;
+  var next = Number(oldNextId) || 1;
+  while (data.slips.some(function(x){return Number(x.id)===next;})) next++;
+  slip.id = next;
+  data.nextId.slip = next + 1;
   data.slips.push(slip);
-  save();
-  closeModal('add-slip');
-  renderSlips();
-  toast('تم حفظ القصاصة');
-}
-
-function saveAndSendSlip() {
-  var slip = collectSlipData();
-  if (!slip) {toast('اختر الطالب أولاً');return;}
-  if (!slip.items.length) {toast('حدد مادة واحدة على الأقل مع التحضير');return;}
-  if (!data.slips) data.slips = [];
-  if (!data.nextId.slip) data.nextId.slip = 1;
-  slip.id = data.nextId.slip++;
-  data.slips.push(slip);
-  save();
-  closeModal('add-slip');
-  renderSlips();
-  sendSlipWA(slip.id);
-}
-
-function sendSlipWA(slipId) {
-  var slip = (data.slips || []).find(function (x) {return x.id === slipId;});
-  if (!slip) return;
-  var s = gS(slip.studentId);
-  if (!s) {toast('الطالب غير موجود');return;}
-  if (!slip.items.length) {toast('لا توجد تحضيرات في هذه القصاصة');return;}
-
-  var nl = '\n';
-  var byTeacher = {};
-  var noTeacher = [];
-
-  slip.items.forEach(function (item) {
-    var teacher = data.teachers.find(function (t) {
-      if (!t.subject) return false;
-      var tSubjects = t.subject.split('، ').map(function (x) {return cleanSubjectName(x);});
-      return tSubjects.indexOf(cleanSubjectName(item.subject)) !== -1;
-    });
-    if (teacher && teacher.phone) {
-      if (!byTeacher[teacher.id]) byTeacher[teacher.id] = [];
-      byTeacher[teacher.id].push(item);
-    } else {
-      noTeacher.push(item);
+  try {
+    // عند رفض الحفظ (مثلاً بسبب صلاحيات حساب المدرس) لا نغلق النافذة ولا ندّعي النجاح.
+    if (save() === false) {
+      // أحياناً يعيد فحص الصلاحيات البيانات تلقائياً؛ نتأكد أيضاً من التراجع محلياً.
+      data.slips = (data.slips || []).filter(function(x){return x !== slip && Number(x.id)!==slip.id;});
+      if (!data.nextId) data.nextId = {};
+      if (oldNextId === undefined) delete data.nextId.slip;
+      else data.nextId.slip = oldNextId;
+      _invalidateCache();
+      rsSlipFormError('تعذر حفظ القصاصة. تحقق من صلاحيات الحساب والطالب المحدد.');
+      return;
     }
-  });
-
-  var sentCount = 0;
-  var delay = 0;
-
-  Object.keys(byTeacher).forEach(function (tid) {
-    var t = gT(parseInt(tid));
-    var items = byTeacher[tid];
-    if (!t || !t.phone) return;
-    setTimeout(function () {
-      var msg = 'السلام عليكم استاذ ' + t.fname + ' ' + t.lname + nl;
-      msg += 'قصاصة الطالب: ' + s.fname + ' ' + s.lname + nl;
-      msg += 'المرحلة: ' + (s.stage || 'ابتدائي') + nl;
-      msg += 'التاريخ: ' + slip.date + nl + nl;
-      msg += 'التحضيرات المطلوبة لمادتكم:' + nl;
-      items.forEach(function (item) {
-        msg += 'درس ' + item.subject + ': ' + item.homework + nl;
-      });
-      if (slip.note) msg += nl + 'ملاحظة: ' + slip.note;
-      msg += nl + nl + 'مع تحيات ' + (data.settings.instName || 'راصد');
-      openWhatsAppAndLog({ teacherId: t.id, studentId: s.id, phone: t.phone, message: msg, type: 'قصاصة-مدرس', source: 'قصاصة', relatedId: slip.id, silent: true });
-    }, delay);
-    delay += 1800;
-    sentCount++;
-  });
-
-  if (noTeacher.length) {
-    var subNames = noTeacher.map(function (x) {return x.subject;}).join('، ');
-    setTimeout(function () {toast('لا يوجد مدرس بهاتف لـ: ' + subNames);}, delay);
+  } catch (e) {
+    data.slips = (data.slips || []).filter(function(x){return x !== slip && Number(x.id)!==slip.id;});
+    if (oldNextId === undefined) delete data.nextId.slip;
+    else data.nextId.slip = oldNextId;
+    rsSlipFormError('حدث خطأ أثناء الحفظ. لم تُسجل القصاصة؛ حاول مجدداً.');
+    console.error('[Rasid slips] save failed', e);
+    return;
   }
+  rsSlipFormError('');
+  closeModal('add-slip');
+  // امسح بيانات النموذج بعد الحفظ لمنع التسجيل المكرر عند الضغط السريع.
+  document.getElementById('slip-student').value = '';
+  document.getElementById('slip-subjects-list').innerHTML = '';
+  renderSlips();
+  toast('تم حفظ القصاصة بنجاح');
+  if (sendAfterSaving) sendSlipWA(slip.id);
+}
+function saveSlip() {rsSaveSlipCore(false);}
+function saveAndSendSlip() {rsSaveSlipCore(true);}
 
-  toast(sentCount > 0 ? 'جاري إرسال ' + sentCount + ' رسالة للمدرسين...' : 'لا يوجد مدرسون بأرقام للمواد المحددة');
+function rsSlipBuildTeacherQueue(slip, student) {
+  var grouped = {};
+  var missing = [];
+  var teachers = data.teachers || [];
+  (slip.items || []).forEach(function(item, itemIndex) {
+    var teacher = null;
+    if (item.teacherId) teacher = teachers.find(function(t){return Number(t.id) === Number(item.teacherId);}) || null;
+    if (!teacher && !item.teacherId) {
+      // Legacy slips without teacher assignment: match only when unambiguous.
+      var matching = teachers.filter(function(t){return rsSlipTeacherMatches(t, item.subject);});
+      if (matching.length === 1) teacher = matching[0];
+    }
+    if (!teacher || !waPhone(teacher.phone || '')) {
+      missing.push({itemIndex:itemIndex, subject:item.subject,
+        reason:teacher ? 'رقم المدرس غير متوفر' : 'لم يُحدد مدرس واحد لهذه المادة'});
+      return;
+    }
+    if (!grouped[teacher.id]) grouped[teacher.id] = {teacher:teacher, items:[]};
+    grouped[teacher.id].items.push(item);
+  });
+  var gradeText = rsSlipValidGrade(slip.grade) ? slip.grade : 'غير محدد (قصاصة قديمة)';
+  var nl = '\n';
+  var rows = Object.keys(grouped).map(function(tid) {
+    var t = grouped[tid].teacher, items = grouped[tid].items;
+    var msg = 'السلام عليكم أستاذ/ة ' + (t.fname || '') + ' ' + (t.lname || '') + nl;
+    msg += 'قصاصة تحضيرات الطالب: ' + (student.fname || '') + ' ' + (student.lname || '') + nl;
+    msg += 'الصف: ' + gradeText + nl;
+    msg += 'التاريخ: ' + slip.date + nl + nl;
+    msg += 'التحضيرات المطلوبة لموادكم:' + nl;
+    items.forEach(function(item){msg += '- ' + item.subject + ': ' + item.homework + nl;});
+    if (slip.note) msg += nl + 'ملاحظة: ' + slip.note;
+    msg += nl + nl + 'مع تحيات ' + ((data.settings && data.settings.instName) || 'راصد');
+    return {teacherId:t.id, teacherName:(t.fname || '') + ' ' + (t.lname || ''),
+      phone:t.phone, subjects:items.map(function(it){return it.subject;}).join('، '), message:msg, opened:false};
+  });
+  return {slipId:slip.id, studentId:student.id, rows:rows, missing:missing};
+}
+function sendSlipWA(slipId) {
+  if (!rsAllow('attendance.manage')) return;
+  var slip = (data.slips || []).find(function(x){return Number(x.id) === Number(slipId);});
+  if (!slip) {toast('القصاصة غير موجودة');return;}
+  var s = gS(slip.studentId);
+  if (!s || !rsAllowStudent(s.id)) {toast('لا يمكنك الوصول إلى هذا الطالب');return;}
+  if (!rsSlipIsPrimary(s)) {toast('القصاصات مخصصة للمرحلة الابتدائية');return;}
+  if (!(slip.items || []).length) {toast('لا توجد تحضيرات في القصاصة');return;}
+  var previous = rsSlipWAQueue;
+  rsSlipWAQueue = rsSlipBuildTeacherQueue(slip, s);
+  // Retain "opened" indicators when assigning a missing subject inside an existing queue.
+  if (previous && Number(previous.slipId) === Number(slip.id)) {
+    rsSlipWAQueue.rows.forEach(function(row) {
+      var old = previous.rows.find(function(p){return Number(p.teacherId)===Number(row.teacherId);});
+      if (old && old.opened) row.opened = true;
+    });
+  }
   closeModal('view-slip');
+  renderSlipWAQueue();
+  document.getElementById('modal-slip-wa-queue').classList.add('open');
+}
+function renderSlipWAQueue() {
+  var el = document.getElementById('slip-wa-queue-content');
+  if (!el) return;
+  var q = rsSlipWAQueue;
+  var opened = q.rows.filter(function(r){return r.opened;}).length;
+  var html = '<div style="padding:10px 12px;border-radius:10px;background:var(--surface-2);border:1px solid var(--border);font-size:12px;margin-bottom:12px">' +
+    'المدرسون ذوو الرسائل الجاهزة: <strong>' + q.rows.length + '</strong> | المحادثات المفتوحة: <strong>' + opened + '</strong></div>';
+  html += q.rows.map(function(row, i) {
+    return '<div style="border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:10px;background:var(--surface-2)">' +
+      '<div style="display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap">' +
+      '<strong style="font-size:13px">' + rbacEsc(row.teacherName) + '</strong>' +
+      '<span style="font-size:10px;color:' + (row.opened ? 'var(--success)' : 'var(--text-3)') + '">' +
+      (row.opened ? 'فُتحت المحادثة — تأكد من الإرسال' : 'لم تُفتح المحادثة بعد') + '</span></div>' +
+      '<div style="color:var(--text-2);font-size:11px;margin:7px 0">' + rbacEsc(row.subjects) + '</div>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:8px">' +
+      '<button class="btn btn-wa btn-sm" onclick="rsSlipOpenTeacherWA(' + i + ')">فتح واتساب</button>' +
+      '<button class="btn btn-outline btn-sm" onclick="rsSlipCopyTeacherWA(' + i + ')">نسخ الرسالة</button></div></div>';
+  }).join('');
+  if (q.missing.length) {
+    html += '<div style="padding:12px;border:1px solid var(--warning-border);border-radius:12px;background:var(--warning-bg);margin-top:10px">' +
+      '<div style="font-size:12px;font-weight:700;color:var(--warning);margin-bottom:10px">مواد تحتاج إلى تحديد مدرس لديه رقم هاتف:</div>';
+    html += q.missing.map(function(m) {
+      var teachers = (data.teachers || []).filter(function(t){return !!waPhone(t.phone || '');});
+      return '<div style="margin:8px 0;font-size:11px"><div style="margin-bottom:5px">' + rbacEsc(m.subject) + ' — ' + rbacEsc(m.reason) + '</div>' +
+        '<select aria-label="تعيين المدرس لمادة ' + rbacEsc(m.subject) + '" onchange="rsSlipAssignTeacher(' + m.itemIndex + ',this.value)" ' +
+        'style="width:100%;padding:8px;background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:inherit">' +
+        '<option value="">-- اختر مدرساً لديه رقم --</option>' +
+        teachers.map(function(t){return '<option value="' + Number(t.id) + '">' + rbacEsc((t.fname || '') + ' ' + (t.lname || '') + ' — ' + (t.subject || 'غير محدد')) + '</option>';}).join('') +
+        '</select></div>';
+    }).join('');
+    html += '</div>';
+  }
+  if (!q.rows.length && !q.missing.length) html += '<div class="empty">لا توجد رسائل جاهزة</div>';
+  el.innerHTML = html;
+}
+function rsSlipOpenTeacherWA(index) {
+  var q = rsSlipWAQueue, row = q.rows[index];
+  if (!row || !rsAllow('attendance.manage') || !rsAllowStudent(q.studentId)) return;
+  // A single direct user click opens ONE conversation. Avoid blocked timed popup bursts.
+  var ok = openWhatsAppAndLog({teacherId:row.teacherId, studentId:q.studentId,
+    phone:row.phone, message:row.message, type:'قصاصة-مدرس', source:'قصاصة', relatedId:q.slipId,
+    toastMsg:'تم فتح محادثة واتساب؛ اضغط إرسال داخل واتساب'});
+  if (ok) {row.opened = true;renderSlipWAQueue();}
+}
+function rsSlipCopyTeacherWA(index) {
+  var q = rsSlipWAQueue, row = q.rows[index];
+  if (!row || !rsAllow('attendance.manage') || !rsAllowStudent(q.studentId)) return;
+  function fallback() {window.prompt('انسخ الرسالة:', row.message);}
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(row.message).then(function(){toast('تم نسخ رسالة المدرس');}).catch(fallback);
+  } else fallback();
+}
+function rsSlipAssignTeacher(itemIndex, teacherId) {
+  var q = rsSlipWAQueue, tid = Number(teacherId);
+  if (!tid || !rsAllow('attendance.manage') || !rsAllowStudent(q.studentId)) return;
+  var slip = (data.slips || []).find(function(s){return Number(s.id)===Number(q.slipId);});
+  var teacher = (data.teachers || []).find(function(t){return Number(t.id)===tid;});
+  if (!slip || !slip.items || !slip.items[itemIndex] || !teacher || !waPhone(teacher.phone || '')) return;
+  var prev = slip.items[itemIndex].teacherId;
+  slip.items[itemIndex].teacherId = tid;
+  try {
+    if (save() === false) {
+      if ((data.slips || []).indexOf(slip) >= 0) slip.items[itemIndex].teacherId = prev;
+      toast('تعذر حفظ تعيين المدرس');return;
+    }
+  } catch (e) {slip.items[itemIndex].teacherId = prev;toast('تعذر حفظ تعيين المدرس');return;}
+  sendSlipWA(q.slipId);
+  toast('تم تحديد المدرس لهذه المادة');
 }
 
 function viewSlip(slipId) {
@@ -5755,7 +5950,7 @@ function viewSlip(slipId) {
   '<div><div style="font-size:9px;color:var(--text-3);margin-bottom:4px">التاريخ</div>' +
   '<div style="font-size:14px;font-weight:700">' + slip.date + '</div></div>' +
   '<div><div style="font-size:9px;color:var(--text-3);margin-bottom:4px">المرحلة</div>' +
-  '<div style="font-size:13px;font-weight:600">' + (s ? s.stage || 'ابتدائي' : '—') + '</div></div>' +
+  '<div style="font-size:13px;font-weight:600">' + rbacEsc(rsSlipValidGrade(slip.grade) ? slip.grade : (s ? s.stage || 'ابتدائي' : '—')) + '</div></div>' +
   '<div><div style="font-size:9px;color:var(--text-3);margin-bottom:4px">عدد المواد</div>' +
   '<div style="font-size:13px;font-weight:600">' + slip.items.length + ' مادة</div></div>' +
   '</div>' +
@@ -5838,7 +6033,7 @@ function renderSlips() {
     '<div class="avatar avatar-gold">' + s.fname[0] + '</div>' +
     '<div>' +
     '<div class="item-name">' + s.fname + ' ' + s.lname + '</div>' +
-    '<div class="item-sub"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg> ' + (s.stage || 'ابتدائي') + ' | ' + slip.date + (slip.done ? ' | <span style="color:var(--success)">مكتملة</span>' : '') + '</div>' +
+    '<div class="item-sub"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg> ' + rbacEsc(rsSlipValidGrade(slip.grade) ? slip.grade : (s.stage || 'ابتدائي')) + ' | ' + slip.date + (slip.done ? ' | <span style="color:var(--success)">مكتملة</span>' : '') + '</div>' +
     '</div>' +
     '</div>' +
     '<div class="item-card-actions">' + (
@@ -6154,6 +6349,7 @@ var RBAC_PERMS = [
 ['المدرسون', 'teachers.manage', 'إدارة المدرسين'],
 ['التقارير', 'reports.view', 'عرض التقارير'],
 ['التقارير', 'reports.finance', 'التقارير المالية'],
+['الرواتب', 'finance.manage', 'إدارة الرواتب والإجازات'],
 ['النظام', 'users.manage', 'إدارة المستخدمين'],
 ['النظام', 'settings.edit', 'تعديل الإعدادات'],
 ['النظام', 'subscription.manage', 'إدارة الاشتراك'],
@@ -6644,6 +6840,9 @@ function rsSecurityValidate() {
       ['expenses','finance.manage','finance.manage','finance.manage',null],
       ['salaries','finance.manage','finance.manage','finance.manage',null],
       ['salaryPayments','finance.manage','finance.manage','finance.manage',null],
+      ['teacherLeaves','finance.manage','finance.manage','finance.manage',null],
+      ['payrollStatements','finance.manage','finance.manage','finance.manage',null],
+      ['payrollAdjustments','finance.manage','finance.manage','finance.manage',null],
       ['financialAuditLog','payments.add','finance.manage','finance.manage',null],
       ['behaviors','behavior.manage','behavior.manage','behavior.manage','student'],
       ['violationRecords','behavior.manage','behavior.manage','behavior.manage','student'],
@@ -6694,7 +6893,7 @@ function rsModalPermission(name) {
   var access={
     'add-student':'students.add','edit-student':'students.edit','add-teacher':'teachers.manage','edit-teacher':'teachers.manage',
     'add-result':'results.manage','add-fee':'payments.add','add-payment':'payments.add','add-sub-payment':'payments.add',
-    'add-expense':'finance.manage','set-salary':'finance.manage','pay-salary':'finance.manage',
+    'add-expense':'finance.manage','set-salary':'finance.manage','pay-salary':'finance.manage','rs-leaves':'finance.manage','rs-adjustments':'finance.manage','rs-detail':'finance.manage','rs-receipt':'finance.manage',
     'course-form':'courses.manage','chapter-form':'courses.manage','topic-form':'courses.manage',
     'course-students':'courses.enroll','topic-dates':'courses.progress','add-schedule':'courses.manage',
     'backup':'settings.edit','behavior':'behavior.manage','add-slip':'attendance.manage'
@@ -6714,7 +6913,8 @@ function rsUiPermission(onclick) {
     [/saveSettings|saveTemplates|addTaskType|removeTaskType|addViolationType|removeViolationType/,'settings.edit'],
     [/openRbac|rbac(?!CopyInstCode|Toast|NormCode)/,'users.manage'],
     [/addFee|addPayment|addSubPayment|quickSubPayment/,'payments.add'],
-    [/openFeeDetail/,'fees.view'],[/addExpense|saveSalary|paySalary|openSetSalary|openPaySalary/,'finance.manage'],
+    [/openFeeDetail/,'fees.view'],[/addExpense|saveSalary|paySalary|openSetSalary|openPaySalary|rsApprovePayroll|rsOpenAdjustments|rsAddAdjustment|rsDeleteAdjustment|rsCancelSalaryPay/,'finance.manage'],
+    [/rsAddLeave|rsOpenLeaves/,'finance.manage'],[/rsDecideLeave/,'finance.manage'],
     [/saveCourseForm|openAddCourseModal|openEditCourseModal|deleteCourse|openAddChapterModal|openEditChapterModal|deleteChapter|moveChapter|openAddTopicModal|openEditTopicModal|deleteTopic|moveTopic/,'courses.manage'],
     [/openCourseStudentsModal|saveCourseStudents/,'courses.enroll'],
     [/cycleTopicStatus|saveTopicDates|openTopicDatesModal/,'courses.progress'],
@@ -7267,6 +7467,22 @@ function rzSpark(vals, color) {
   '<polyline points="' + line + '" fill="none" stroke="' + color + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>' +
   '</svg>';
 }
+
+function rsUnmatchedSalaryTotal(){
+  var expenses=data.expenses||[],used={};
+  return (data.salaryPayments||[]).reduce(function(sum,p){
+    var idx=expenses.findIndex(function(ex,j){
+      if(used[j]||ex.cat!=='رواتب')return false;
+      if(ex.salaryPaymentId!=null&&String(ex.salaryPaymentId)===String(p.id))return true;
+      if(p.expenseId!=null&&String(ex.id)===String(p.expenseId))return true;
+      if(p.expenseId!=null||ex.salaryPaymentId!=null)return false;
+      return ex.date===p.date&&Number(ex.amount)===Number(p.amount)&&String(ex.desc||'').indexOf('راتب')===0;
+    });
+    if(idx>=0){used[idx]=true;return sum;}
+    return sum+(Number(p.amount)||0);
+  },0);
+}
+
 function renderDashboard() {
   var td = today();
   var todayAtt = data.attendance.filter(function (a) {return a.date === td;});
@@ -7278,7 +7494,7 @@ function renderDashboard() {
   var allSubPrice = data.students.reduce(function (a, s) {return a + (s.subPrice || 0);}, 0);
   var allSubPaid = data.students.reduce(function (a, s) {return a + (s.subPaid || 0);}, 0);
   var allExpenses = (data.expenses || []).reduce(function (a, e) {return a + e.amount;}, 0);
-  var allSalaries = (data.salaryPayments || []).reduce(function (a, p) {return a + p.amount;}, 0);
+  var allSalaries = rsUnmatchedSalaryTotal();
   var netProfit = allSubPaid - allExpenses - allSalaries;
 
   // ── التحية وتاريخ اليوم ──
@@ -9507,6 +9723,95 @@ function delResult(id) {
 // FEES
 // ══════════════════════════════════════════════
 
+// ═══ RASID — receipt of a recorded payment (subscriptions + general fees) ═══
+var rzCurrentPaymentReceipt = null;
+function rzPaymentReceiptOpen(kind, id) {
+  if (!rsCan('fees.view') && !rsCan('payments.add')) {toast('لا توجد صلاحية لعرض الدفعات');return false;}
+  var isSub = kind === 'sub', records = isSub ? (data.subPayments || []) : (data.payments || []);
+  var p = records.find(function (x) {return String(x.id) === String(id);});
+  if (!p) {toast('لم يتم العثور على الدفعة المسجلة');return false;}
+  var s = gS(Number(p.studentId));
+  if (!s) {toast('لم يتم العثور على الطالب');return false;}
+  if (typeof rsAllowStudent === 'function' && !rsAllowStudent(s.id))return false;
+  var fee = isSub ? null : (data.fees || []).find(function (f) {return String(f.id) === String(p.feeId) && String(f.studentId) === String(s.id);});
+  if (!isSub && !fee) {toast('لم يتم العثور على الرسوم المرتبطة بالدفعة');return false;}
+  var historical = p.totalAtPayment == null || p.paidAfter == null || p.remainingAfter == null;
+  var total = Number(p.totalAtPayment), after = Number(p.paidAfter);
+  if (p.totalAtPayment == null || !Number.isFinite(total))total = isSub ? Number(s.subPrice)||0 : Number(fee.amount)||0;
+  if (p.paidAfter == null || !Number.isFinite(after)) {
+    // Historic payments: estimate the running balance from currently recorded sums.
+    var currentPaid = isSub ? Number(s.subPaid)||0 : records.filter(function(x){return String(x.feeId)===String(p.feeId);}).reduce(function(n,x){return n+(Number(x.amount)||0);},0);
+    var newer = records.filter(function(x){return (isSub ? String(x.studentId)===String(s.id) : String(x.feeId)===String(p.feeId)) && Number(x.id)>Number(p.id);})
+      .reduce(function(n,x){return n+(Number(x.amount)||0);},0);
+    after = Math.max(0,currentPaid-newer);
+  }
+  var remaining = p.remainingAfter != null && Number.isFinite(Number(p.remainingAfter)) ? Number(p.remainingAfter) : Math.max(0,total-after);
+  var amount = Number(p.amount)||0;
+  var name = ((s.fname||'')+' '+(s.lname||'')).trim();
+  var desc = isSub ? 'دفعة اشتراك' : 'دفعة رسوم: '+(p.feeDesc||fee.desc||'رسوم دراسية');
+  var inst = (data.settings && data.settings.instName) || 'المعهد';
+  var msg = 'السلام عليكم ولي أمر الطالب '+name+'\n\n' +
+    'تأكيد استلام دفعة مالية من '+inst+'\n' +
+    'البيان: '+desc+'\n' +
+    'المبلغ المستلم: '+fmt(amount)+'\n' +
+    'تاريخ التسديد: '+(p.date||today())+'\n' +
+    'إجمالي الرسوم: '+fmt(total)+'\n' +
+    'إجمالي المسدد: '+fmt(after)+'\n' +
+    'المتبقي: '+fmt(remaining)+'\n' +
+    (p.note ? 'ملاحظة: '+p.note+'\n' : '') +
+    (historical ? 'تنويه: بيانات الرصيد محسوبة من السجل الحالي؛ يُرجى التأكد منها قبل الإرسال.\n' : '') +
+    '\nمع تحيات '+inst;
+  var warning = document.getElementById('rz-pay-receipt-warning');
+  var link = document.getElementById('rz-pay-receipt-wa');
+  var sameLink = document.getElementById('rz-pay-receipt-wa-same');
+  var phone = waPhone(s.parentPhone || '');
+  var phoneOk = /^9647\d{9}$/.test(phone);
+  rzCurrentPaymentReceipt = {kind:kind,id:p.id,studentId:s.id,phone:s.parentPhone||'',message:msg};
+  document.getElementById('rz-pay-receipt-info').textContent = name+'\n'+desc+' | '+fmt(amount)+'\nالتاريخ: '+(p.date||today())+' | المتبقي: '+fmt(remaining);
+  document.getElementById('rz-pay-receipt-text').textContent = msg;
+  var notices = [];
+  if (!phoneOk) notices.push('رقم ولي الأمر غير موجود أو غير صالح كرقم عراقي. يمكنك نسخ الوصل، ثم تصحيح الرقم في ملف الطالب لإرساله عبر واتساب.');
+  if (historical) notices.push('هذه دفعة قديمة: أرقام الرصيد مستنتجة من السجل الحالي وقد لا تعكس الرصيد وقت التسديد. راجعها قبل إرسال الوصل.');
+  warning.style.display = notices.length ? 'block' : 'none';
+  warning.textContent = notices.join(' ');
+  link.style.display = phoneOk ? 'inline-flex' : 'none';
+  link.href = phoneOk ? 'https://wa.me/'+phone+'?text='+encodeURIComponent(msg) : '#';
+  sameLink.style.display = phoneOk ? 'inline-flex' : 'none';
+  sameLink.href = link.href;
+  // Avoid stacking behind an already-open fee details window on desktop/mobile.
+  var detailsModal = document.getElementById('modal-fee-detail');
+  if (detailsModal && detailsModal.classList.contains('open')) closeModal('fee-detail');
+  document.getElementById('modal-rz-payment-receipt').classList.add('open');
+  return true;
+}
+function rzPaymentReceiptLogOpen(event) {
+  var r = rzCurrentPaymentReceipt;
+  if (!r || !/^9647\d{9}$/.test(waPhone(r.phone))) {
+    if(event)event.preventDefault();
+    toast('أضف رقم ولي أمر صالحاً قبل فتح واتساب');
+    return false;
+  }
+  // A normal anchor navigates directly on a real click. No delayed popups are used.
+  // We record the attempt, not delivery or confirmation by WhatsApp.
+  try {
+    data.waLog = data.waLog || [];
+    data.nextId.waLog = data.nextId.waLog || 1;
+    var u = typeof Perms !== 'undefined' && Perms.activeUser ? Perms.activeUser() : null;
+    data.waLog.push({id:data.nextId.waLog++,studentId:r.studentId,type:'وصل تسديد',source:'دفعات',relatedId:r.id,
+      phone:r.phone,msg:r.message,date:today(),sentAt:new Date().toISOString(),sentBy:u && u.name || 'المالك'});
+    save();
+  } catch(e) {console.warn('Payment receipt log:',e);}
+  toast('تم فتح رابط واتساب؛ يرجى الضغط على إرسال داخل المحادثة');
+  return true;
+}
+function rzPaymentReceiptCopy() {
+  if (!rzCurrentPaymentReceipt)return;
+  var msg = rzCurrentPaymentReceipt.message;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(msg).then(function(){toast('تم نسخ رسالة الوصل');},function(){prompt('انسخ رسالة الوصل:',msg);});
+  } else {prompt('انسخ رسالة الوصل:',msg);}
+}
+
 // ══ SUBSCRIPTION PAYMENTS ══
 function loadSubPayInfo() {
   var sid = parseInt(gVal('sub-pay-student'));
@@ -9551,7 +9856,8 @@ async function addSubPayment() {
   var price = s.subPrice || 0;
   var paid = s.subPaid || 0;
   var rem = price - paid;
-  if (amount > rem && rem > 0) {toast('المبلغ أكبر من المتبقي!');return;}
+  if (price <= 0) {toast('يرجى تحديد سعر الاشتراك للطالب أولاً');return;}
+  if (amount > rem) {toast('المبلغ أكبر من المتبقي!');return;}
   // اقتطاع من مبلغ الاشتراك
   var beforeData = { student: cloneFinancialData(s), subPayments: cloneFinancialData((data.subPayments || []).filter(function (p) {return p.studentId === sid;})) };
   var idx = data.students.findIndex(function (x) {return x.id === sid;});
@@ -9559,13 +9865,15 @@ async function addSubPayment() {
   // حفظ في سجل الدفعات
   if (!data.subPayments) data.subPayments = [];
   if (!data.nextId.subPayment) data.nextId.subPayment = 1;
-  data.subPayments.push({ id: data.nextId.subPayment++, studentId: sid, amount: amount, date: date, note: note });
+  var rzSubPayment = { id: data.nextId.subPayment++, studentId: sid, amount: amount, date: date, note: note, totalAtPayment: price, paidAfter: paid+amount, remainingAfter: Math.max(0,price-paid-amount) };
+  data.subPayments.push(rzSubPayment);
   await logFinancialAudit('subscription_payment_add', financialAuditActor(), beforeData, { student: cloneFinancialData(data.students[idx]), payment: cloneFinancialData(data.subPayments[data.subPayments.length - 1]) });
-  save();
+  if (save() === false) return;
   closeModal('add-sub-payment');
   renderFees();
   renderStudents();
   toast('تم تسجيل الدفعة وتحديث اشتراك الطالب');
+  rzPaymentReceiptOpen('sub',rzSubPayment.id);
 }
 
 function renderFees() {
@@ -9611,12 +9919,12 @@ function renderFees() {
     '<div class="item-stat"><div class="item-stat-val" style="color:' + (rem > 0 ? 'var(--danger)' : 'var(--success)') + ';font-size:11px">' + fmt(rem) + '</div><div class="item-stat-lbl">' + (rem <= 0 ? 'مكتمل' : 'متبقي') + '</div></div>' +
     '</div>' + (
     payments.length ?
-    '<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border2)">' +
+    '<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border2);max-height:210px;overflow-y:auto">' +
     '<div style="font-size:9px;color:var(--muted);margin-bottom:5px;font-weight:700">سجل الدفعات:</div>' +
-    payments.slice(-3).reverse().map(function (p) {
+    payments.slice().reverse().map(function (p) {
       return '<div style="display:flex;justify-content:space-between;font-size:10px;padding:3px 0">' +
       '<span style="color:var(--success);font-weight:600">+' + fmt(p.amount) + '</span>' +
-      '<span style="color:var(--muted)">' + p.date + (p.note ? ' — ' + p.note : '') + '</span>' +
+      '<span style="color:var(--muted)">' + p.date + (p.note ? ' — ' + p.note : '') + ' <button type="button" class="btn btn-wa btn-sm" style="padding:3px 8px;font-size:10px" onclick="rzPaymentReceiptOpen(\'sub\',' + Number(p.id) + ')">وصل / واتساب</button></span>' +
       '</div>';
     }).join('') +
     '</div>' : '') :
@@ -9646,7 +9954,7 @@ function openFeeDetail(sid) {
       fr > 0 ? 'var(--danger)' : 'var(--success)') + ";font-weight:700\">" + fmt(fr) + "</div><div style=\"font-size:9px;color:var(--muted)\">" + (fr > 0 ? 'متبقي' : ' مكتمل') + "</div></div>\n </div>\n " + (
 
       pmts.length ? "<div style=\"font-size:9px;color:var(--muted);margin-bottom:5px;font-weight:700\">سجل الدفعات:</div>\n " +
-      pmts.map(function (p) {return "<div class=\"inst-item\"><div><div style=\"font-size:11px;font-weight:600;color:var(--success)\">+" + fmt(p.amount) + "</div><div style=\"font-size:9px;color:var(--muted)\">" + (p.note || '') + "</div></div><div style=\"font-size:10px;color:var(--muted)\">" + p.date + "</div></div>";}).join('') : '<div style="font-size:10px;color:var(--muted)">لا يوجد دفعات بعد</div>') + "\n </div>";
+      pmts.map(function (p) {return "<div class=\"inst-item\"><div><div style=\"font-size:11px;font-weight:600;color:var(--success)\">+" + fmt(p.amount) + "</div><div style=\"font-size:9px;color:var(--muted)\">" + (p.note || '') + "</div></div><div style=\"font-size:10px;color:var(--muted)\">" + p.date + "</div><button type=\"button\" class=\"btn btn-wa btn-sm\" style=\"padding:3px 8px;font-size:10px\" onclick=\"rzPaymentReceiptOpen(\'fee\'," + Number(p.id) + ")\">وصل / واتساب</button></div>";}).join('') : '<div style="font-size:10px;color:var(--muted)">لا يوجد دفعات بعد</div>') + "\n </div>";
 
     });
     html += "<div style=\"display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px\">\n <div class=\"item-stat\"><div class=\"item-stat-val\" style=\"color:var(--gold);font-size:12px\">" +
@@ -9691,11 +9999,14 @@ async function addPayment() {
   var paid = data.payments.filter(function (p) {return p.feeId === feeId;}).reduce(function (a, p) {return a + p.amount;}, 0);
   if (paid + amount > fee.amount) {toast('المبلغ أكبر من المتبقي!');return;}
   var beforeData = { fee: cloneFinancialData(fee), payments: cloneFinancialData(data.payments.filter(function (p) {return p.feeId === feeId;})) };
-  data.payments.push({ id: data.nextId.payment++, feeId: feeId, studentId: sid, amount: amount, date: date, note: note });
+  var rzFeePayment = { id: data.nextId.payment++, feeId: feeId, studentId: sid, amount: amount, date: date, note: note, totalAtPayment: Number(fee.amount), paidAfter: paid+amount, remainingAfter: Math.max(0,Number(fee.amount)-paid-amount), feeDesc: fee.desc };
+  data.payments.push(rzFeePayment);
   await logFinancialAudit('payment_add', financialAuditActor(), beforeData, { fee: cloneFinancialData(fee), payment: cloneFinancialData(data.payments[data.payments.length - 1]) });
-  save();closeModal('add-payment');renderFees();
+  if (save() === false) return;
+  closeModal('add-payment');renderFees();
   document.getElementById('pay-amount').value = '';document.getElementById('pay-note').value = '';
   toast('تم تسجيل الدفعة');
+  rzPaymentReceiptOpen('fee',rzFeePayment.id);
 }
 
 // ══════════════════════════════════════════════
@@ -11873,7 +12184,8 @@ function renderExpenses() {
   // Financial summary
   var totalIncome = data.payments.reduce(function (a, p) {return a + p.amount;}, 0);
   var totalExp = data.expenses.reduce(function (a, e) {return a + e.amount;}, 0);
-  var totalSalariesPaid = data.salaryPayments.reduce(function (a, p) {return a + p.amount;}, 0);
+  var totalSalariesPaid = rsUnmatchedSalaryTotal();
+  // Salaries included in expenses are not added a second time.
   var totalExpAll = totalExp + totalSalariesPaid;
   var netProfit = totalIncome - totalExpAll;
   document.getElementById('fin-summary').innerHTML = "\n <div class=\"fee-sum-card\"><div class=\"fee-sum-val\" style=\"color:var(--success);font-size:16px\">" +
@@ -19510,6 +19822,202 @@ el('rp-create').onclick=()=>{const name=el('rp-name').value.trim(),username=el('
 function update(){const visible=owner();for(const id of ['rp-nav','rp-settings-entry']){const n=el(id);if(n)n.hidden=!visible;}if((!visible||openedOwner&&openedOwner!==currentUser?.id)&&el('rp-modal').classList.contains('open'))el('rp-modal').classList.remove('open');}
 setInterval(update,1000);update();
 })();
+</script>
+<script id="rasid-payroll-leave-js-2026">
+/* RAṢID Payroll + Leave Manager — December 2026, extension; no external library required. */
+(function () {
+'use strict';
+var e = function (id) { return document.getElementById(id); };
+var esc = function (s) {return String(s===null||s===undefined?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');};
+var money = function (n) {return Math.round(Number(n)||0).toLocaleString('en-US');};
+var nId = function (v) {return Number(v)||0;};
+var owns = function (tid) {return gT(nId(tid));};
+var ymd = function(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');};
+var nowMonth = function () {return ymd(new Date()).substring(0,7);};
+var validMonth=function(s){return /^\d{4}-(0[1-9]|1[0-2])$/.test(s||'');};
+var validDate=function(s){return /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(s||'') && !isNaN(new Date(s+'T12:00:00').getTime()) && ymd(new Date(s+'T12:00:00'))===s;};
+var safeS=function(fn){try {return fn();}catch(err){console.error('[Payroll]',err);toast('تعذر إتمام العملية؛ تحقق من البيانات');return false;}};
+var _weekNames=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+var allDates=function(month){if(!validMonth(month))return[];var parts=month.split('-').map(Number), count=new Date(parts[0],parts[1],0).getDate();var arr=[];for(var k=1;k<=count;k++){arr.push(month+'-'+String(k).padStart(2,'0'));}return arr;};
+var weekday=function(date){return new Date(date+'T12:00:00').getDay();};
+var daysFor=function(sal){return Array.isArray(sal.weekdays) ? sal.weekdays.map(Number).filter(function(x){return x>=0&&x<=6;}) : null;};
+function getStmt(tid,month){return (data.payrollStatements||[]).find(function(x){return Number(x.teacherId)===Number(tid)&&x.month===month&&x.status==='approved';})||null;}
+function leaveDates(lv){var all=[];if(!validDate(lv.startDate)||!validDate(lv.endDate))return all;var start=new Date(lv.startDate+'T12:00:00'),end=new Date(lv.endDate+'T12:00:00');for(var dt=new Date(start),count=0;dt<=end&&count<370;dt.setDate(dt.getDate()+1),count++){all.push(ymd(dt));}return all;}
+function activeLeaves(tid,month){return(data.teacherLeaves||[]).filter(function(l){return Number(l.teacherId)===Number(tid)&&l.status==='approved'&&l.startDate<=month+'-31'&&l.endDate>=month+'-01';});}
+function anyPendingLeave(tid,month){return (data.teacherLeaves||[]).some(function(l){return Number(l.teacherId)===Number(tid)&&l.status==='pending'&&l.startDate<=month+'-31'&&l.endDate>=month+'-01';});}
+function leaveAt(tid,date,all){return (all||activeLeaves(tid,date.slice(0,7))).find(function(l){return l.startDate<=date&&l.endDate>=date;})||null;}
+function calc(tid,month){
+  var stored=getStmt(tid,month);if(stored)return JSON.parse(JSON.stringify(stored.calc));
+  var sal=(data.salaries||[]).find(function(x){return Number(x.teacherId)===Number(tid);});
+  var empty={due:0,fixedSalary:0,dailyRate:0,workDays:0,presentDays:0,paidLeaves:[],unpaidLeaves:[],absences:[],unrecorded:[],upcoming:[],restDays:[],restPaidDays:0,scheduledDays:[],grossEarned:0,absenceDeduction:0,unpaidLeaveDeduction:0,extraDeductions:0,bonuses:0,adjustments:[],fridayPaid:true,fridayDays:0,hasPendingLeaves:false,approved:false,period:month,mode:'fixed'};
+  if(!sal||!validMonth(month))return empty;
+  var ret=empty, dates=allDates(month), scheduled=daysFor(sal), useSchedule=sal.calcMode==='schedule'&&scheduled!==null;
+  ret.fixedSalary=Number(sal.amount)||0;ret.mode=useSchedule?'schedule':'fixed';ret.fridayPaid=sal.fridayPaid!==false;
+  var attendance={};(data.teacherAttendance||[]).forEach(function(a){if(Number(a.teacherId)===Number(tid)&&a.date&&a.date.startsWith(month))attendance[a.date]=a;});
+  var leaves=activeLeaves(tid,month), working=0, unpaidRest=0, todayStr=today();
+  dates.forEach(function(date){var isWork=useSchedule?scheduled.indexOf(weekday(date))!==-1:(ret.fridayPaid||weekday(date)!==5);var offPay=useSchedule&&!isWork&&!!sal.paidRest;
+    if(!isWork){ret.restDays.push(date);if(offPay)ret.restPaidDays++;return;}
+    working++;ret.scheduledDays.push(date);
+    var leave=leaveAt(tid,date,leaves),att=attendance[date];
+    if(leave){var rec={date:date,leaveId:leave.id,reason:leave.reason||'',type:leave.type==='paid'?'مدفوعة':'غير مدفوعة'};
+      if(leave.type==='paid')ret.paidLeaves.push(rec);else ret.unpaidLeaves.push(rec);
+    }else if(att&&att.status==='present')ret.presentDays++;
+    else if(att&&att.status==='absent')ret.absences.push(date);
+    else if(useSchedule&&date>todayStr)ret.upcoming.push(date);
+    else if(useSchedule)ret.unrecorded.push(date);
+  });
+  if(!useSchedule){
+    // Old contracts specify a numerical denominator, not necessarily explicit working weekdays.
+    ret.workDays=Math.max(1,Number(sal.workDays)||30);
+    var accounted=ret.presentDays+ret.paidLeaves.length+ret.unpaidLeaves.length+ret.absences.length;
+    var remaining=Math.max(0,ret.workDays-accounted);
+    for(var i=0;i<remaining;i++)ret.unrecorded.push('غير مسجل '+(i+1));
+  }else ret.workDays=working+(sal.paidRest?ret.restPaidDays:0);
+  ret.dailyRate=ret.workDays>0?ret.fixedSalary/ret.workDays:0;
+  ret.fridayDays=(data.teacherAttendance||[]).filter(function(a){return Number(a.teacherId)===Number(tid)&&a.status==='present'&&a.date&&a.date.startsWith(month)&&weekday(a.date)===5;}).length;
+  ret.absenceDeduction=Math.round(ret.dailyRate*ret.absences.length);
+  ret.unpaidLeaveDeduction=Math.round(ret.dailyRate*ret.unpaidLeaves.length);
+  ret.grossEarned=Math.min(ret.fixedSalary,Math.round(ret.dailyRate*(ret.presentDays+ret.paidLeaves.length+ret.restPaidDays)));
+  ret.adjustments=(data.payrollAdjustments||[]).filter(function(a){return Number(a.teacherId)===Number(tid)&&a.month===month;}).map(function(a){return {id:a.id,type:a.type,amount:Number(a.amount)||0,reason:a.reason||'',date:a.date};});
+  ret.extraDeductions=ret.adjustments.filter(function(a){return a.type==='deduction'||a.type==='advance';}).reduce(function(sum,a){return sum+a.amount;},0);
+  ret.bonuses=ret.adjustments.filter(function(a){return a.type==='bonus';}).reduce(function(sum,a){return sum+a.amount;},0);
+  ret.due=Math.max(0,Math.round(ret.grossEarned+ret.bonuses-ret.extraDeductions));
+  ret.hasPendingLeaves=anyPendingLeave(tid,month);
+  return ret;
+}
+window.calcDueSalary=calc;
+window.getTeacherPresentDays=function(tid,month){return calc(tid,month).presentDays;};
+function amountPaid(tid,month){return (data.salaryPayments||[]).filter(function(x){return Number(x.teacherId)===Number(tid)&&x.month===month;}).reduce(function(sum,x){return sum+Number(x.amount||0);},0);}
+window.getPaidForMonth=amountPaid;
+function blocked(tid,month){return !!getStmt(tid,month);}
+function saveOrRollback(prev){var ok=save();if(ok===false){data=prev;return false;}return true;}
+function payrollActor(){try{var u=(data.appUsers||[]).find(function(x){return Number(x.id)===Number(data.activeProfileId);});return u?u.name:'مالك المعهد';}catch(ex){return 'الإدارة';}}
+function activity(detail){try{logActivity(detail,'الرواتب والإجازات');}catch(e){}}
+function previewCard(tid,month){var c=calc(tid,month), paid=amountPaid(tid,month), remain=Math.max(0,c.due-paid);return {c:c,paid:paid,remain:remain,locked:blocked(tid,month)};}
+window.rsPayrollMonth=function(){var v=e('rs-pay-period');return v&&validMonth(v.value)?v.value:nowMonth();};
+function payStatus(c){if(c.hasPendingLeaves)return 'توجد إجازات بانتظار الموافقة';if(c.unrecorded.length)return 'أيام عمل غير مسجلة: '+c.unrecorded.length;if(c.upcoming.length)return 'أيام العمل القادمة: '+c.upcoming.length;return '';}
+function pill(k,v,color){return '<div class="rs-p-stat"><span>'+esc(k)+'</span><b style="color:'+ (color||'var(--text)') +'">'+esc(v)+'</b></div>';}
+window.renderSalariesCards=function(){
+ var target=e('salaries-cards');if(!target)return;var month=window.rsPayrollMonth();
+ if(!data.teachers.length){target.innerHTML='<p style="padding:20px;text-align:center">لا يوجد مدرسون بعد</p>';return;}
+ target.innerHTML=data.teachers.map(function(t){var id=t.id,sal=(data.salaries||[]).find(function(s){return Number(s.teacherId)===Number(id);}),r=previewCard(id,month),c=r.c;
+  var pending=payStatus(c), hasSal=!!sal, addr=esc(t.fname+' '+t.lname);var history=(data.salaryPayments||[]).filter(function(p){return Number(p.teacherId)===Number(id)&&p.month===month;}).slice().reverse();
+  return '<article class="rs-pay-card"><div class="rs-pay-card-header"><div><strong>'+addr+'</strong><small>'+esc(t.subject||'')+'</small></div><div class="rs-pay-actions">'+
+   '<button class="btn btn-info btn-sm" onclick="openSetSalary('+id+')">'+(hasSal?'إعدادات الراتب':'تحديد الراتب')+'</button>'+ 
+   '<button class="btn btn-outline btn-sm" onclick="rsOpenLeaves('+id+')">الإجازات</button></div></div>'+
+   (hasSal?'<div class="rs-pay-stats">'+pill('الراتب الأساسي',money(c.fixedSalary)+' د.ع')+pill('أيام العمل',c.workDays)+pill('حضور',c.presentDays)+pill('إجازات مدفوعة',c.paidLeaves.length,'var(--success)')+pill('غياب',c.absences.length,'var(--danger)')+pill('إجازات بلا أجر',c.unpaidLeaves.length,'var(--danger)')+pill('الاستقطاعات',money(c.absenceDeduction+c.unpaidLeaveDeduction+c.extraDeductions)+' د.ع','var(--danger)')+pill('المدفوع',money(r.paid)+' د.ع','var(--success)')+'</div>'+ 
+   '<div class="rs-pay-due"><span>المستحق لهذا الشهر</span><strong>'+money(c.due)+' د.ع</strong><small>المتبقي '+money(r.remain)+' د.ع</small></div>'+ 
+   (r.locked?'<div class="rs-pay-note success">✓ كشف شهر '+month+' معتمد ومقفل</div>':pending?'<div class="rs-pay-note warning">⚠ '+esc(pending)+'؛ لا يمكن اعتماد الكشف حتى استكمال البيانات</div>':'<div class="rs-pay-note">الكشف جاهز للمراجعة والاعتماد</div>')+
+   '<div class="rs-pay-actions" style="margin-top:10px"><button class="btn btn-outline btn-sm" onclick="rsOpenPayrollDetail('+id+',\''+month+'\')">تفاصيل وكشف</button>'+
+   (!r.locked?'<button class="btn btn-info btn-sm" onclick="rsOpenAdjustments('+id+',\''+month+'\')">المكافآت والخصومات</button><button class="btn btn-gold btn-sm" onclick="rsApprovePayroll('+id+',\''+month+'\')">اعتماد الكشف</button>':'')+
+   '<button class="btn btn-success btn-sm" '+(!r.locked||!r.remain?'disabled title="اعتمد الكشف أولاً" ':'')+'onclick="openPaySalary('+id+')">تسليم راتب</button>'+
+   '<button class="btn btn-outline btn-sm" onclick="rsPayrollPrint('+id+',\''+month+'\')">طباعة الكشف</button></div>'+
+   (history.length?'<div class="rs-pay-history"><b>دفعات '+esc(month)+'</b>'+history.map(function(p){return '<div><span>'+esc(p.date||'')+' — '+money(p.amount)+' د.ع</span><span><button class="btn btn-success btn-xs" onclick="rsShowPayReceipt('+p.id+')">واتساب / وصل</button> <button class="btn btn-danger btn-xs" onclick="rsCancelSalaryPay('+p.id+')">إلغاء الدفعة</button></span></div>';}).join('')+'</div>':'')
+   :'<div class="rs-pay-note">حدد راتب المدرس وجدول دوامه للبدء</div>')+'</article>';
+ }).join('');
+};
+function setPayModals(){
+  if(!e('rs-pay-period')){var wrap=document.createElement('div');wrap.className='rs-pay-period-bar';wrap.innerHTML='<label for="rs-pay-period">شهر احتساب الرواتب</label><input id="rs-pay-period" type="month" onchange="renderSalariesCards()"> <span>اختر الشهر لعرض الاستحقاق والدفعات والكشوف</span>';e('salaries-cards').parentNode.insertBefore(wrap,e('salaries-cards'));e('rs-pay-period').value=nowMonth();}
+  if(!e('rs-payroll-extra')){var container=document.createElement('div');container.id='rs-payroll-extra';container.innerHTML='<div class="modal-overlay" id="modal-rs-leaves"><div class="modal rs-pay-modal"><h3>إجازات المدرس</h3><div id="rs-leave-context"></div><input type="hidden" id="rs-leave-teacher"><input type="hidden" id="rs-leave-edit"><div class="form-row"><div class="form-group"><label>من تاريخ</label><input id="rs-leave-from" type="date"></div><div class="form-group"><label>إلى تاريخ</label><input id="rs-leave-to" type="date"></div></div><div class="form-row"><div class="form-group"><label>نوع الإجازة (إجباري)</label><select id="rs-leave-type"><option value="">— اختر نوع الإجازة —</option><option value="paid">مدفوعة الأجر</option><option value="unpaid">غير مدفوعة الأجر</option></select></div><div class="form-group"><label>الملاحظة الداخلية (اختياري)</label><input id="rs-leave-reason" maxlength="200" placeholder="سبب مختصر للإدارة"></div></div><div id="rs-leave-list" class="rs-pay-list"></div><div class="modal-footer"><button class="btn btn-outline" onclick="rsClosePayModal(\'rs-leaves\')">إغلاق</button><button class="btn btn-gold" onclick="rsAddLeave()">تسجيل طلب الإجازة</button></div></div></div>'+
+ '<div class="modal-overlay" id="modal-rs-adjustments"><div class="modal rs-pay-modal"><h3>مكافآت واستقطاعات الراتب</h3><div id="rs-adj-context"></div><input type="hidden" id="rs-adj-teacher"><input type="hidden" id="rs-adj-month"><div class="form-row"><div class="form-group"><label>نوع التعديل</label><select id="rs-adj-type"><option value="bonus">مكافأة إضافية</option><option value="deduction">خصم يدوي</option><option value="advance">صرف سلفة وخصمها من الراتب</option></select></div><div class="form-group"><label>المبلغ (د.ع)</label><input id="rs-adj-amount" type="number" min="1" placeholder="المبلغ"></div></div><div class="form-group"><label>السبب (إجباري)</label><input id="rs-adj-reason" maxlength="200" placeholder="مثال: مكافأة أداء / سلفة"></div><div id="rs-adj-list" class="rs-pay-list"></div><div class="modal-footer"><button class="btn btn-outline" onclick="rsClosePayModal(\'rs-adjustments\')">إغلاق</button><button class="btn btn-gold" onclick="rsAddAdjustment()">إضافة التعديل</button></div></div></div>'+
+ '<div class="modal-overlay" id="modal-rs-detail"><div class="modal rs-pay-modal"><h3>كشف راتب المدرس</h3><div id="rs-payroll-detail"></div><div class="modal-footer"><button class="btn btn-outline" onclick="rsClosePayModal(\'rs-detail\')">إغلاق</button><button class="btn btn-info" onclick="rsPrintCurrentDetail()">طباعة</button></div></div></div>'+
+ '<div class="modal-overlay" id="modal-rs-receipt"><div class="modal rs-pay-modal"><h3>وصل تسليم الراتب</h3><div id="rs-pay-receipt"></div><div class="modal-footer" style="flex-wrap:wrap"><button class="btn btn-outline" onclick="rsClosePayModal(\'rs-receipt\')">إغلاق</button><button class="btn btn-outline" onclick="rsCopySalaryMessage()">نسخ الرسالة</button><button class="btn btn-info" onclick="rsOpenSalaryWA(false)">فتح واتساب هنا</button><button class="btn btn-success" onclick="rsOpenSalaryWA(true)">فتح واتساب</button></div></div></div>'+
+ '<div id="rs-print-sheet"></div>';document.body.appendChild(container);}
+  if(!e('sal-calc-mode')){var target=e('sal-preview');var div=document.createElement('div');div.innerHTML='<div class="rs-pay-block"><label>طريقة حساب أيام العمل</label><select id="sal-calc-mode" onchange="rsSalaryModeChanged();updateSalPreview()"><option value="schedule">جدول أسبوعي حسب أيام الدوام</option><option value="fixed">أيام ثابتة (للعقود القديمة)</option></select><div id="sal-weekdays-group"><div class="rs-pay-days">'+_weekNames.map(function(x,i){return '<label><input type="checkbox" class="rs-sal-day" value="'+i+'" onchange="updateSalPreview()"> '+x+'</label>';}).join('')+'</div><label class="rs-pay-check"><input type="checkbox" id="sal-paid-rest" onchange="updateSalPreview()"> أيام الراحة الأسبوعية مدفوعة ضمن الراتب الشهري</label></div><small>تُحتسب الإجازات المدفوعة فقط إذا اعتمدتها الإدارة، ولا يُخصم اليوم غير المسجل بوصفه غياباً تلقائياً.</small></div>';target.parentNode.insertBefore(div,target);}
+  var btn=e('psal-pay-note');if(!btn){var msg=document.createElement('div');msg.id='psal-pay-note';msg.className='rs-pay-note';var foot=e('psal-info');foot.parentNode.insertBefore(msg,foot.nextSibling);}
+}
+window.rsSalaryModeChanged=function(){var mode=e('sal-calc-mode').value;e('sal-weekdays-group').style.display=mode==='schedule'?'block':'none';e('sal-workdays').closest('.form-group').style.display=mode==='fixed'?'block':'none';};
+window.openSetSalary=function(tid){if(!rsAllow('finance.manage'))return;setPayModals();var t=owns(tid),sal=(data.salaries||[]).find(function(x){return Number(x.teacherId)===Number(tid);});if(!t)return;
+ e('sal-teacher-id').value=tid;e('sal-teacher-name').textContent=t.fname+' '+t.lname+' — '+(t.subject||'');e('sal-amount').value=sal?sal.amount:'';e('sal-workdays').value=sal?sal.workDays:26;
+ e('sal-friday-paid').checked=sal?sal.fridayPaid!==false:true;e('sal-friday-unpaid').checked=sal?sal.fridayPaid===false:false;
+ e('sal-calc-mode').value=sal?(sal.calcMode==='schedule'?'schedule':'fixed'):'schedule';var chosen=sal&&Array.isArray(sal.weekdays)?sal.weekdays:[0,1,2,3,4,6];document.querySelectorAll('.rs-sal-day').forEach(function(input){input.checked=chosen.indexOf(Number(input.value))>=0;});e('sal-paid-rest').checked=!!(sal&&sal.paidRest);
+ window.rsSalaryModeChanged();updateSalPreview();e('modal-set-salary').classList.add('open');};
+window.updateSalPreview=function(){var tid=nId(e('sal-teacher-id').value),amount=Number(e('sal-amount').value)||0,days=Number(e('sal-workdays').value)||26,mode=e('sal-calc-mode')?e('sal-calc-mode').value:'fixed';var weekdays=Array.from(document.querySelectorAll('.rs-sal-day:checked')).map(function(x){return nId(x.value);});var v=e('sal-preview');if(!v)return;v.style.display='block';if(!amount){v.textContent='أدخل الراتب لمعاينة الحساب';return;}
+ var month=window.rsPayrollMonth(),sched=allDates(month).filter(function(x){return weekdays.indexOf(weekday(x))>=0;}).length,denom=mode==='schedule'?(sched+((e('sal-paid-rest')&&e('sal-paid-rest').checked)?allDates(month).length-sched:0)):days;
+ v.innerHTML='<div>قيمة اليوم بحسب '+esc(month)+': <b>'+money(denom?amount/denom:0)+' د.ع</b> — الأيام المعتمدة: '+denom+'</div><small>التقدير الأولي فقط؛ الحساب النهائي يعرض الحضور والإجازات والغياب لكل تاريخ.</small>';};
+window.saveSalary=function(){if(!rsAllow('finance.manage'))return;var tid=nId(e('sal-teacher-id').value),amount=Number(e('sal-amount').value),workDays=Number(e('sal-workdays').value),mode=e('sal-calc-mode').value,weekdays=Array.from(document.querySelectorAll('.rs-sal-day:checked')).map(function(x){return nId(x.value);});
+ if(!owns(tid)||!Number.isFinite(amount)||amount<=0||!Number.isSafeInteger(Math.round(amount))){toast('أدخل راتباً صحيحاً');return;}
+ if(mode==='fixed'&&(!Number.isInteger(workDays)||workDays<1||workDays>31)){toast('أدخل أيام العمل بين 1 و31');return;}
+ if(mode==='schedule'&&!weekdays.length){toast('اختر يوم دوام واحداً على الأقل');return;}
+ var before=JSON.parse(JSON.stringify(data));var record=(data.salaries||[]).find(function(x){return Number(x.teacherId)===tid;});var fields={teacherId:tid,amount:amount,workDays:workDays||26,fridayPaid:e('sal-friday-paid').checked,type:'fixed',calcMode:mode,weekdays:weekdays,paidRest:!!e('sal-paid-rest').checked};
+ if(record)Object.assign(record,fields);else{fields.id=data.nextId.salary++;data.salaries.push(fields);}if(!saveOrRollback(before))return;
+ closeModal('set-salary');renderSalariesCards();activity('تعديل إعدادات راتب المدرس '+tid);toast('تم حفظ إعدادات الراتب؛ الكشوف المعتمدة سابقاً لا تتغيّر');};
+function openP(name){e('modal-'+name).classList.add('open');}
+window.rsClosePayModal=function(name){var el=e('modal-'+name);if(el)el.classList.remove('open');};
+window.rsOpenLeaves=function(tid){if(!rsAllow('finance.manage'))return;setPayModals();var t=owns(tid);if(!t)return;e('rs-leave-teacher').value=tid;e('rs-leave-from').value=today();e('rs-leave-to').value=today();e('rs-leave-type').value='';e('rs-leave-reason').value='';e('rs-leave-context').textContent=t.fname+' '+t.lname;e('rs-leave-list').innerHTML=leaveListHTML(tid);openP('rs-leaves');};
+function leaveListHTML(tid){var arr=(data.teacherLeaves||[]).filter(function(x){return Number(x.teacherId)===Number(tid);}).slice().sort(function(a,b){return b.startDate.localeCompare(a.startDate);});if(!arr.length)return '<p style="color:var(--muted)">لم تُسجّل إجازات بعد</p>';return arr.map(function(l){return '<div class="rs-pay-listitem"><div><b>'+esc(l.startDate)+(l.startDate===l.endDate?'':' — '+esc(l.endDate))+'</b><small>'+ (l.type==='paid'?'مدفوعة':'غير مدفوعة')+' | '+(l.status==='pending'?'بانتظار الموافقة':l.status==='approved'?'معتمدة':l.status==='rejected'?'مرفوضة':'ملغاة')+'</small><small>'+esc(l.reason||'بدون ملاحظة')+'</small></div><div class="rs-pay-actions">'+ (rsCan('finance.manage')&&l.status==='pending'?'<button class="btn btn-success btn-xs" onclick="rsDecideLeave('+l.id+',\'approved\')">اعتماد</button><button class="btn btn-danger btn-xs" onclick="rsDecideLeave('+l.id+',\'rejected\')">رفض</button>':'')+(rsCan('finance.manage')&&l.status==='approved'?'<button class="btn btn-outline btn-xs" onclick="rsDecideLeave('+l.id+',\'cancelled\')">إلغاء</button>':'')+'</div></div>';}).join('');}
+window.rsAddLeave=function(){if(!rsAllow('finance.manage'))return;var tid=nId(e('rs-leave-teacher').value),from=e('rs-leave-from').value,to=e('rs-leave-to').value,type=e('rs-leave-type').value,reason=e('rs-leave-reason').value.trim();
+ if(!owns(tid)||!validDate(from)||!validDate(to)||from>to||leaveDates({startDate:from,endDate:to}).length>366){toast('تحقق من تواريخ الإجازة ومدتها');return;}
+ if(type!=='paid'&&type!=='unpaid'){toast('يجب اختيار مدفوعة أو غير مدفوعة بشكل صريح');return;}
+ var conflicts=allDates(from.slice(0,7)); // explicit intersection checked across all requests below
+ if((data.teacherLeaves||[]).some(function(l){return Number(l.teacherId)===tid&&l.status!=='rejected'&&l.status!=='cancelled'&&l.startDate<=to&&l.endDate>=from;})){toast('هناك إجازة مسجّلة تتداخل مع هذه الفترة');return;}
+ if((data.payrollStatements||[]).some(function(s){return Number(s.teacherId)===tid&&s.status==='approved'&&s.month>=from.slice(0,7)&&s.month<=to.slice(0,7)})){toast('الفترة مرتبطة بكشف راتب معتمد؛ استخدم تسوية موثقة');return;}
+ var before=JSON.parse(JSON.stringify(data));var lv={id:data.nextId.teacherLeave++,teacherId:tid,startDate:from,endDate:to,type:type,reason:reason,status:'pending',createdAt:new Date().toISOString(),createdBy:payrollActor()};data.teacherLeaves.push(lv);
+ if(!saveOrRollback(before))return;activity('طلب إجازة '+from+' إلى '+to+' للمدرس '+tid);e('rs-leave-type').value='';e('rs-leave-list').innerHTML=leaveListHTML(tid);renderSalariesCards();toast('تم تسجيل الإجازة بانتظار اعتماد الإدارة');};
+window.rsDecideLeave=function(id,state){if(!rsAllow('finance.manage'))return;var lv=(data.teacherLeaves||[]).find(function(l){return Number(l.id)===Number(id);});if(!lv)return;if(state==='approved'&&lv.status!=='pending')return;if(state==='rejected'&&lv.status!=='pending')return;if(state==='cancelled'&&lv.status!=='approved')return;
+ if((data.payrollStatements||[]).some(function(s){return Number(s.teacherId)===Number(lv.teacherId)&&s.status==='approved'&&s.month>=lv.startDate.slice(0,7)&&s.month<=lv.endDate.slice(0,7)})){toast('لا يمكن تغيير إجازة في شهر مغلق');return;}
+ if(state==='approved'){var days=leaveDates(lv);var collision=days.some(function(date){var a=(data.teacherAttendance||[]).find(function(a){return Number(a.teacherId)===Number(lv.teacherId)&&a.date===date;});return a&&a.status==='present';});if(collision){toast('يوجد حضور مسجل خلال الإجازة؛ صحح الحضور أولاً');return;}}
+ var before=JSON.parse(JSON.stringify(data));lv.status=state;lv.decidedAt=new Date().toISOString();lv.decidedBy=payrollActor();if(!saveOrRollback(before))return;
+ activity((state==='approved'?'اعتماد':state==='rejected'?'رفض':'إلغاء')+' إجازة '+id);e('rs-leave-list').innerHTML=leaveListHTML(lv.teacherId);renderSalariesCards();toast('تم تحديث حالة الإجازة');};
+window.rsOpenAdjustments=function(tid,month){if(!rsAllow('finance.manage'))return;if(blocked(tid,month)){toast('الكشف معتمد ولا يمكن تعديل الاستحقاق');return;}setPayModals();e('rs-adj-teacher').value=tid;e('rs-adj-month').value=month;e('rs-adj-context').textContent=(owns(tid)||{}).fname+' — '+month;e('rs-adj-list').innerHTML=adjList(tid,month);e('rs-adj-amount').value='';e('rs-adj-reason').value='';openP('rs-adjustments');};
+function adjList(tid,month){var ls=(data.payrollAdjustments||[]).filter(function(x){return Number(x.teacherId)===Number(tid)&&x.month===month;});return ls.length?ls.map(function(x){return '<div class="rs-pay-listitem"><span>'+(x.type==='bonus'?'مكافأة':x.type==='advance'?'سلفة مصروفة':'استقطاع')+' — '+money(x.amount)+' د.ع<br><small>'+esc(x.reason)+'</small></span><button class="btn btn-danger btn-xs" onclick="rsDeleteAdjustment('+x.id+')">حذف</button></div>';}).join(''):'<p>لا توجد مكافآت أو استقطاعات إضافية</p>';}
+window.rsAddAdjustment=function(){if(!rsAllow('finance.manage'))return;var tid=nId(e('rs-adj-teacher').value),month=e('rs-adj-month').value,type=e('rs-adj-type').value,amount=Number(e('rs-adj-amount').value),reason=e('rs-adj-reason').value.trim();if(blocked(tid,month)){toast('الكشف مغلق');return;}if(!validMonth(month)||!owns(tid)||!['bonus','deduction','advance'].includes(type)||!Number.isFinite(amount)||amount<=0||!reason){toast('أدخل النوع والمبلغ والسبب');return;}
+ var before=JSON.parse(JSON.stringify(data));var aid=data.nextId.payrollAdjustment++,expid=type==='advance'?data.nextId.expense++:null;data.payrollAdjustments.push({id:aid,teacherId:tid,month:month,type:type,amount:amount,reason:reason,date:today(),expenseId:expid,by:payrollActor()});if(expid){var t=owns(tid);data.expenses.push({id:expid,desc:'سلفة راتب '+t.fname+' '+t.lname,amount:amount,cat:'سلف',date:today(),note:month+' — '+reason,teacherId:tid,payrollAdjustmentId:aid});}if(!saveOrRollback(before))return;activity('تعديل راتب '+month+': '+type+' '+amount+' '+reason);if(type==='advance')renderExpenses();e('rs-adj-list').innerHTML=adjList(tid,month);e('rs-adj-amount').value='';e('rs-adj-reason').value='';renderSalariesCards();toast('تم تسجيل التعديل');};
+window.rsDeleteAdjustment=function(id){if(!rsAllow('finance.manage'))return;var a=(data.payrollAdjustments||[]).find(function(x){return x.id===id;});if(!a||blocked(a.teacherId,a.month))return;showConfirm({title:'حذف التعديل المالي',msg:'حذف استقطاع أو مكافأة: '+money(a.amount)+' د.ع؟',confirmText:'حذف'},function(){if(!rsAllow('finance.manage')||blocked(a.teacherId,a.month))return;var before=JSON.parse(JSON.stringify(data));data.payrollAdjustments=data.payrollAdjustments.filter(function(x){return x.id!==id;});if(a.type==='advance')data.expenses=data.expenses.filter(function(x){return x.payrollAdjustmentId!==id&&!(a.expenseId&&x.id===a.expenseId);});if(!saveOrRollback(before))return;activity('حذف تعديل راتب '+a.month+' للمدرس '+a.teacherId);if(a.type==='advance')renderExpenses();e('rs-adj-list').innerHTML=adjList(a.teacherId,a.month);renderSalariesCards();toast('تم حذف التعديل');});};
+window.rsApprovePayroll=function(tid,month){if(!rsAllow('finance.manage'))return;if(blocked(tid,month)){toast('الكشف معتمد مسبقاً');return;}var c=calc(tid,month),reason=payStatus(c);if(!c.fixedSalary||!c.workDays){toast('حدد الراتب وجدول العمل أولاً');return;}if(reason){toast('لا يمكن اعتماد الكشف: '+reason);return;}
+ showConfirm({title:'اعتماد كشف الراتب',msg:'سيتم قفل حساب شهر '+month+' للمدرس '+(owns(tid)?owns(tid).fname:'')+'، ولن تتغير قيمته بعد ذلك. المستحق: '+money(c.due)+' د.ع. هل تعتمد الكشف؟',confirmText:'اعتماد وإقفال'},function(){if(!rsAllow('finance.manage')||blocked(tid,month))return;var fresh=calc(tid,month);if(payStatus(fresh))return toast('تغيّرت بيانات الدوام؛ أعد المراجعة');var before=JSON.parse(JSON.stringify(data));fresh.approved=true;data.payrollStatements.push({id:data.nextId.payrollStatement++,teacherId:tid,month:month,status:'approved',calc:fresh,approvedAt:new Date().toISOString(),approvedBy:payrollActor()});if(!saveOrRollback(before))return;activity('اعتماد كشف راتب '+month+' للمدرس '+tid);renderSalariesCards();toast('تم اعتماد كشف الراتب وإقفاله');});};
+function payrollDetailHTML(tid,month){var r=previewCard(tid,month),c=r.c,t=owns(tid);if(!t)return '<p>لا يوجد مدرس</p>';var entries=[];
+ c.paidLeaves.forEach(function(x){entries.push({date:x.date,type:'إجازة مدفوعة',amount:0});});c.unpaidLeaves.forEach(function(x){entries.push({date:x.date,type:'إجازة غير مدفوعة',amount:c.dailyRate});});c.absences.forEach(function(date){entries.push({date:date,type:'غياب',amount:c.dailyRate});});entries.sort(function(a,b){return a.date.localeCompare(b.date);});
+ return '<div class="rs-pay-detail"><h4>'+esc(t.fname+' '+t.lname)+'</h4><small>شهر '+esc(month)+' — '+(r.locked?'كشف معتمد':'معاينة غير معتمدة')+'</small><div class="rs-pay-stats">'+pill('الراتب الأساسي',money(c.fixedSalary)+' د.ع')+pill('أيام الاستحقاق',c.workDays)+pill('الحضور',c.presentDays)+pill('الإجازات المدفوعة',c.paidLeaves.length)+pill('الغيابات',c.absences.length)+pill('الإجازات غير المدفوعة',c.unpaidLeaves.length)+pill('العطلة الأسبوعية المدفوعة',c.restPaidDays)+pill('استقطاع الغياب',money(c.absenceDeduction)+' د.ع')+pill('استقطاع الإجازات',money(c.unpaidLeaveDeduction)+' د.ع')+pill('الخصومات الإضافية',money(c.extraDeductions)+' د.ع')+pill('المكافآت',money(c.bonuses)+' د.ع')+pill('المسدد',money(r.paid)+' د.ع')+'</div><div class="rs-pay-due"><span>صافي الراتب: </span><strong>'+money(c.due)+' د.ع</strong><small>المتبقي: '+money(r.remain)+' د.ع</small></div>'+
+ (payStatus(c)?'<div class="rs-pay-note warning">'+esc(payStatus(c))+'</div>':'')+
+ '<h4>سجل الإجازات والغياب بالتاريخ</h4>'+(entries.length?'<div class="rs-pay-detail-lines">'+entries.map(function(x){return '<div>'+esc(x.date)+' — '+esc(x.type)+(x.amount?' — استقطاع '+money(x.amount)+' د.ع':'')+'</div>';}).join('')+'</div>':'<small>لا توجد إجازات أو غيابات مسجلة</small>')+
+ (c.adjustments.length?'<h4>تعديلات مالية</h4><div>'+c.adjustments.map(function(x){return '<div>'+esc(x.reason)+' — '+(x.type==='bonus'?'+':'−')+money(x.amount)+' د.ع</div>';}).join('')+'</div>':'')+'</div>';}
+var _currentDetail={tid:0,month:''};
+window.rsOpenPayrollDetail=function(tid,month){if(!rsAllow('finance.manage'))return;setPayModals();_currentDetail={tid:tid,month:month};e('rs-payroll-detail').innerHTML=payrollDetailHTML(tid,month);openP('rs-detail');};
+window.rsPrintCurrentDetail=function(){rsPayrollPrint(_currentDetail.tid,_currentDetail.month);};
+window.rsPayrollPrint=function(tid,month){if(!rsAllow('finance.manage'))return;setPayModals();if(!owns(tid)||!validMonth(month))return;var el=e('rs-print-sheet');el.innerHTML='<h2>كشف رواتب — '+esc(data.settings&&data.settings.instName||'راصد')+'</h2>'+payrollDetailHTML(tid,month)+'<p>صادر من نظام راصد — نسخة للعرض والمراجعة</p>';document.body.classList.add('rs-pay-printing');window.print();setTimeout(function(){document.body.classList.remove('rs-pay-printing');},1000);};
+window.openPaySalary=function(tid){if(!rsAllow('finance.manage'))return;setPayModals();var t=owns(tid);if(!t){toast('المدرس غير موجود');return;}e('psal-teacher-id').value=tid;e('psal-teacher-name').textContent=t.fname+' '+t.lname;e('psal-month').value=window.rsPayrollMonth();e('psal-note').value='';calcSalaryForMonth();e('modal-pay-salary').classList.add('open');};
+window.calcSalaryForMonth=function(){var tid=nId(e('psal-teacher-id').value),month=e('psal-month').value;if(!validMonth(month))return;var r=previewCard(tid,month),c=r.c;var msg=!r.locked?'⚠ يجب اعتماد كشف الشهر أولاً':r.remain<=0?'تم تسديد كامل المستحق':'كشف معتمد وجاهز للتسديد';e('psal-info').innerHTML='<div class="rs-pay-stats">'+pill('الحضور',c.presentDays)+pill('إجازة مدفوعة',c.paidLeaves.length)+pill('غياب',c.absences.length)+pill('إجازة بلا أجر',c.unpaidLeaves.length)+pill('استقطاعات',money(c.absenceDeduction+c.unpaidLeaveDeduction+c.extraDeductions)+' د.ع')+pill('صافي الراتب',money(c.due)+' د.ع')+pill('المدفوع سابقاً',money(r.paid)+' د.ع')+pill('المتبقي',money(r.remain)+' د.ع')+'</div>';e('psal-pay-note').textContent=msg;e('psal-amount').value=r.locked&&r.remain>0?r.remain:'';};
+function recordPayment(tid,month,amount,note,date){var r=previewCard(tid,month),t=owns(tid);if(!r.locked||!t)return null;if(!Number.isFinite(amount)||amount<=0||amount>r.remain)return null;var stmt=getStmt(tid,month);var before=JSON.parse(JSON.stringify(data));var pid=data.nextId.salaryPayment++,eid=data.nextId.expense++;var p={id:pid,teacherId:tid,month:month,amount:amount,note:note||'',date:date||today(),statementId:stmt.id,expenseId:eid,paidThrough:r.paid+amount,remainingAfter:Math.max(0,r.remain-amount),createdAt:new Date().toISOString()};data.salaryPayments.push(p);data.expenses.push({id:eid,desc:'راتب '+t.fname+' '+t.lname,amount:amount,cat:'رواتب',date:p.date,note:month+(note?' — '+note:''),salaryPaymentId:pid,teacherId:tid});if(!saveOrRollback(before))return null;activity('تسليم راتب '+t.fname+' '+t.lname+' شهر '+month+' مبلغ '+money(amount));return pid;}
+window.paySalary=function(){if(!rsAllow('finance.manage'))return;var tid=nId(e('psal-teacher-id').value),month=e('psal-month').value,amount=Number(e('psal-amount').value),note=e('psal-note').value.trim();var r=previewCard(tid,month);if(!r.locked){toast('يجب اعتماد كشف الشهر بعد تسجيل الحضور والإجازات أولاً');return;}if(!Number.isFinite(amount)||amount<=0||amount>r.remain){toast('المبلغ المدخل غير صالح أو أكبر من المتبقي');return;}var pid=recordPayment(tid,month,amount,note,today());if(!pid)return toast('تعذر حفظ الدفعة');closeModal('pay-salary');renderExpenses();rsShowPayReceipt(pid);toast('تم حفظ الدفعة — يمكنك إرسال الوصل للمدرس');};
+function payrollMessage(p){var stmt=getStmt(p.teacherId,p.month),c=stmt&&stmt.calc||calc(p.teacherId,p.month),t=owns(p.teacherId)||{fname:'',lname:''};var paid=p.paidThrough!==undefined?p.paidThrough:amountPaid(p.teacherId,p.month),left=p.remainingAfter!==undefined?p.remainingAfter:Math.max(0,c.due-paid);var out=['الأستاذ/ة '+t.fname+' '+t.lname+' المحترم/ة،','تحية طيبة من '+(data.settings&&data.settings.instName||'إدارة المعهد')+'.','','إشعار تسجيل دفعة راتب شهر '+p.month,'الراتب الأساسي: '+money(c.fixedSalary)+' د.ع','أيام العمل: '+c.workDays,'الحضور: '+c.presentDays,'الإجازات المدفوعة: '+c.paidLeaves.length,'الإجازات غير المدفوعة: '+c.unpaidLeaves.length,'الغيابات: '+c.absences.length];
+ if(c.paidLeaves.length){out.push('تواريخ الإجازات المدفوعة:');c.paidLeaves.forEach(function(x){out.push('• '+x.date+' — مدفوعة');});}
+ if(c.unpaidLeaves.length){out.push('تواريخ الإجازات غير المدفوعة:');c.unpaidLeaves.forEach(function(x){out.push('• '+x.date+' — استقطاع '+money(c.dailyRate)+' د.ع');});}
+ if(c.absences.length){out.push('تواريخ الغياب:');c.absences.forEach(function(x){out.push('• '+x+' — استقطاع '+money(c.dailyRate)+' د.ع');});}
+ if(c.adjustments.length){out.push('التعديلات المالية:');c.adjustments.forEach(function(a){out.push('• '+(a.type==='advance'?'سلفة بتاريخ '+a.date+' — ':'')+a.reason+': '+(a.type==='bonus'?'+':'−')+money(a.amount)+' د.ع');});}
+ out.push('إجمالي الخصومات: '+money(c.absenceDeduction+c.unpaidLeaveDeduction+c.extraDeductions)+' د.ع','المكافآت: '+money(c.bonuses)+' د.ع','صافي الراتب المستحق: '+money(c.due)+' د.ع','','مبلغ هذه الدفعة: '+money(p.amount)+' د.ع','تاريخها: '+p.date,'مجموع ما تم تسليمه للشهر: '+money(paid)+' د.ع','المتبقي من الراتب: '+money(left)+' د.ع','','مع التقدير، إدارة المعهد.');return out.join('\n');}
+var _receiptPaymentId=null;
+window.rsShowPayReceipt=function(pid){if(!rsAllow('finance.manage'))return;setPayModals();var p=(data.salaryPayments||[]).find(function(x){return Number(x.id)===Number(pid);});if(!p){toast('الدفعة غير موجودة');return;}_receiptPaymentId=p.id;var t=owns(p.teacherId),phone=t&&t.phone||'';e('rs-pay-receipt').innerHTML='<div class="rs-pay-note">المدرس: <b>'+esc(t?t.fname+' '+t.lname:'—')+'</b> | '+esc(p.month)+'<br>المبلغ المسجل: <b>'+money(p.amount)+' د.ع</b> | '+esc(p.date)+'<br>'+(phone?'رقم واتساب: '+esc(phone):'⚠ لا يوجد رقم هاتف مسجل للمدرس؛ يمكن نسخ الرسالة فقط')+'</div><textarea readonly class="rs-receipt-text">'+esc(payrollMessage(p))+'</textarea><small>فتح واتساب لا يعني إرسال الرسالة تلقائياً. يجب الضغط على إرسال داخل واتساب.</small>';openP('rs-receipt');};
+window.rsCopySalaryMessage=function(){if(!rsAllow('finance.manage'))return;var p=(data.salaryPayments||[]).find(function(x){return Number(x.id)===Number(_receiptPaymentId);});if(!p)return;var msg=payrollMessage(p);if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(msg).then(function(){toast('تم نسخ الوصل');}).catch(function(){fallback();});}else fallback();function fallback(){var ta=e('rs-pay-receipt').querySelector('textarea');if(ta){ta.select();try{document.execCommand('copy');toast('تم نسخ الوصل');}catch(ex){toast('انسخ النص من مربع الرسالة');}}}};
+window.rsOpenSalaryWA=function(newTab){if(!rsAllow('finance.manage'))return;var p=(data.salaryPayments||[]).find(function(x){return Number(x.id)===Number(_receiptPaymentId);});if(!p)return;var t=owns(p.teacherId),phone=t&&waPhone(t.phone||'');if(!phone||!/^9647\d{9}$/.test(phone)){toast('رقم هاتف المدرس غير متاح أو غير صالح');return;}var url='https://wa.me/'+phone+'?text='+encodeURIComponent(payrollMessage(p));if(newTab){var w=window.open(url,'_blank');if(!w){toast('المتصفح منع نافذة واتساب؛ استخدم «فتح واتساب هنا» أو نسخ الرسالة');return;}}else window.location.href=url;toast('تم فتح واتساب؛ أكد الإرسال داخل المحادثة');};
+window.rsCancelSalaryPay=function(pid){if(!rsAllow('finance.manage'))return;var p=(data.salaryPayments||[]).find(function(x){return x.id===pid;});if(!p)return;showConfirm({title:'إلغاء دفعة راتب',msg:'سيتم إلغاء الدفعة '+money(p.amount)+' د.ع وحذف المصروف المرتبط بها، مع توثيق الإلغاء. هل تريد المتابعة؟',confirmText:'إلغاء الدفعة'},function(){if(!rsAllow('finance.manage'))return;var exist=(data.salaryPayments||[]).find(function(x){return x.id===pid;});if(!exist)return;var before=JSON.parse(JSON.stringify(data));data.salaryPayments=data.salaryPayments.filter(function(x){return x.id!==pid;});data.expenses=data.expenses.filter(function(ex){return !(ex.salaryPaymentId===pid||(exist.expenseId&&ex.id===exist.expenseId&&ex.cat==='رواتب'));});if(!saveOrRollback(before))return;activity('إلغاء دفعة راتب رقم '+pid+' للمدرس '+exist.teacherId+' شهر '+exist.month+' مبلغ '+money(exist.amount));renderExpenses();toast('تم إلغاء الدفعة والمصروف المرتبط بها');});};
+// Salary expense entries must be created through the centralized approved-payroll path.
+var prevAddExpense=window.addExpense;
+window.addExpense=function(){var cat=e('exp-cat')&&e('exp-cat').value;if(cat==='رواتب'){if(!rsAllow('finance.manage'))return;var tid=nId(e('exp-teacher').value);if(!owns(tid)){toast('اختر المدرس');return;}closeModal('add-expense');openPaySalary(tid);toast('تُسجل الرواتب حصراً من كشف الراتب المعتمد');return;}return prevAddExpense.apply(this,arguments);};
+var prevDelExpense=window.delExpense;
+window.delExpense=function(id){var record=(data.expenses||[]).find(function(x){return x.id===id;});if(record&&record.cat==='سلف'&&record.payrollAdjustmentId){toast('لحذف السلفة استخدم شاشة المكافآت والخصومات المرتبطة بالمدرس');return;}if(record&&record.cat==='رواتب'){var related=(data.salaryPayments||[]).find(function(p){return p.expenseId===id||record.salaryPaymentId===p.id;});if(related){toast('لإلغاء مصروف الراتب، استخدم «إلغاء الدفعة» من كشف المدرس');return;}toast('مصروف راتب قديم؛ لا يمكن حذفه من دون مطابقة سجله. راجع دفعات المدرس أولاً');return;}return prevDelExpense.apply(this,arguments);};
+var prevRenderExpenses=window.renderExpenses;
+window.renderExpenses=function(){prevRenderExpenses.apply(this,arguments);var summary=e('fin-summary');if(!summary)return;var income=(data.payments||[]).reduce(function(a,p){return a+Number(p.amount||0);},0);var expenses=(data.expenses||[]).reduce(function(a,x){return a+Number(x.amount||0);},0);var standalone=typeof rsUnmatchedSalaryTotal==='function'?rsUnmatchedSalaryTotal():0;
+ var outgoing=expenses+standalone;var cards=summary.querySelectorAll('.fee-sum-val');if(cards.length>=3){cards[1].textContent=money(outgoing);cards[2].textContent=money(income-outgoing);cards[2].style.color=income-outgoing>=0?'var(--success)':'var(--danger)';}
+};
+var prevSaveTAtt=window.saveTAttendance;
+window.saveTAttendance=function(){if(!rsAllow('teachers.manage'))return;var date=e('tatt-date')&&e('tatt-date').value;if(!validDate(date))return toast('حدد التاريخ الصحيح');var blockedTeachers=(data.teachers||[]).filter(function(t){return blocked(t.id,date.slice(0,7));});if(blockedTeachers.length===(data.teachers||[]).length&&blockedTeachers.length){toast('كل كشوف هذا الشهر مقفلة؛ لا يمكن تعديل الحضور');return;}
+ // Keep leave approval as the authoritative status; do not overwrite it with a default absent.
+ var leaves=(data.teachers||[]).filter(function(t){return !!leaveAt(t.id,date);});leaves.forEach(function(t){if(tattState[t.id]==='present'){toast('إجازة معتمدة للمدرس '+t.fname+'؛ لا يمكن تسجيل حضور إلا بعد إلغاء الإجازة');}});
+ var before=JSON.parse(JSON.stringify(data));(data.teachers||[]).forEach(function(t){if(blocked(t.id,date.slice(0,7))||leaveAt(t.id,date))return;var st=tattState[t.id]||'absent',tm=tattTimes[t.id]||{};var idx=data.teacherAttendance.findIndex(function(a){return Number(a.teacherId)===Number(t.id)&&a.date===date;});var record={teacherId:t.id,date:date,status:st,time:st==='present'?(tm.in||''):'',timeOut:st==='present'?(tm.out||''):''};if(idx>=0)Object.assign(data.teacherAttendance[idx],record);else{record.id=data.nextId.teacherAtt++;data.teacherAttendance.push(record);}});
+ if(!saveOrRollback(before))return;window.tattState={};window.tattTimes={};renderTAttGrid();toast(blockedTeachers.length?'تم حفظ حضور المدرسين غير المقفلين فقط':'تم حفظ الحضور، مع احترام الإجازات المعتمدة');};
+var prevToggleT=window.toggleTAtt;
+window.toggleTAtt=function(tid){var date=e('tatt-date')&&e('tatt-date').value;if(blocked(tid,date&&date.slice(0,7))){toast('الشهر مقفل بكشف راتب معتمد');return;}if(leaveAt(tid,date)){toast('إجازة معتمدة في هذا اليوم؛ ألغِ الإجازة أولاً');return;}return prevToggleT.apply(this,arguments);};
+var prevRenderT=window.renderTAttGrid;
+window.renderTAttGrid=function(){prevRenderT.apply(this,arguments);var date=e('tatt-date')&&e('tatt-date').value, grid=e('tatt-grid');if(!date||!grid)return;var cards=grid.querySelectorAll('.att-card');(data.teachers||[]).forEach(function(t,idx){var card=cards[idx];if(!card)return;var lv=leaveAt(t.id,date);if(!lv)return;var b=card.querySelector('button[onclick^="toggleTAtt"]');if(b){b.textContent=lv.type==='paid'?'إجازة مدفوعة':'إجازة غير مدفوعة';b.disabled=true;b.style.opacity='0.65';}card.style.borderColor='var(--gold)';});};
+var prevTimeCorrection=window.rsSaveAttendanceTimeCorrection;
+window.rsSaveAttendanceTimeCorrection=function(){try{var x=window._rsTimeEditorContext;if(x&&x.type==='teacher'&&blocked(x.id,String(x.date||'').slice(0,7))){toast('شهر هذا المدرس مقفل بكشف راتب معتمد');return false;}}catch(ex){}return prevTimeCorrection.apply(this,arguments);};
+var prevDelTeacher=window.delTeacher;
+window.delTeacher=function(tid){if((data.payrollStatements||[]).some(function(x){return Number(x.teacherId)===Number(tid);})||(data.salaryPayments||[]).some(function(x){return Number(x.teacherId)===Number(tid);})||(data.teacherLeaves||[]).some(function(x){return Number(x.teacherId)===Number(tid);})){toast('لا يمكن حذف مدرس له كشف راتب أو دفعات مالية؛ احتفظ بسجلاته للأرشفة');return;}return prevDelTeacher.apply(this,arguments);};
+function init(){try{setPayModals();if(e('salaries-cards'))renderSalariesCards();}catch(ex){console.error('Payroll init',ex);}}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
+
 </script>
 </body>
 </html>
