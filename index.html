@@ -5540,6 +5540,66 @@ function initTheme() {
 // ══════════════════════════════════════════════
 // MODALS
 // ══════════════════════════════════════════════
+// ═══ إصلاح قسم النتائج — استعادة قائمة المواد وتهيئة نموذج الإضافة ═══
+// تُستخدم أسماء المواد الأصلية نفسها حتى تظل النتائج القديمة قابلة للبحث والعرض.
+var SUBJECTS = {
+  'ابتدائي': ['اللغة العربية','الرياضيات','العلوم','اللغة الانكليزية','التربية الاسلامية','الاجتماعيات'],
+  'متوسط': ['التربية الاسلامية_م','اللغة العربية_م','اللغة الانكليزية_م','الرياضيات_م','الفيزياء','الكيمياء','الاحياء','الاجتماعيات_م'],
+  'اعدادي': ['اللغة العربية_ع','التربية الاسلامية_ع','اللغة الانكليزية_ع','علم الاحياء','الفيزياء_ع','الكيمياء_ع','الرياضيات_ع']
+};
+function getSubjects(studentId) {
+  var student=gS(Number(studentId));
+  var stage=String(student && student.stage || 'ابتدائي').trim();
+  if(stage==='إعدادي'||stage==='الاعدادي'||stage==='الإعدادي') stage='اعدادي';
+  if(stage==='الابتدائي'||stage==='ابتدائية') stage='ابتدائي';
+  if(stage==='المتوسط'||stage==='متوسطة') stage='متوسط';
+  return (SUBJECTS[stage]||SUBJECTS['ابتدائي']).slice();
+}
+function cleanSubjectName(subject) {
+  return subject ? String(subject).replace(/_[معا]$/,'') : subject;
+}
+function onResultStudentChange() {
+  var studentId=Number(gVal('r-student'));
+  var subjectSelect=document.getElementById('r-subject');
+  if(!subjectSelect)return;
+  var subjects=studentId&&gS(studentId)?getSubjects(studentId):[];
+  var profile=(typeof Perms!=='undefined'&&Perms.isScoped()&&Perms.activeUser)?Perms.activeUser():null;
+  var assigned=profile&&profile.assign&&Array.isArray(profile.assign.subjects)?profile.assign.subjects:[];
+  if(assigned.length){
+    subjects=subjects.filter(function(subject){
+      return assigned.some(function(item){return cleanSubjectName(item)===cleanSubjectName(subject);});
+    });
+  }
+  subjectSelect.innerHTML=subjects.length?subjects.map(function(subject){
+    return '<option value="'+rbacEsc(subject)+'">'+rbacEsc(cleanSubjectName(subject))+'</option>';
+  }).join(''):'<option value="">-- لا توجد مواد متاحة --</option>';
+  var attempt=document.getElementById('attempt-info');
+  if(attempt)attempt.style.display='none';
+  if(subjects.length)updateAttempt();
+}
+function populateResultModal() {
+  var select=document.getElementById('r-student');
+  var typeSelect=document.getElementById('r-type');
+  var teacherSelect=document.getElementById('r-teacher');
+  if(!select||!typeSelect)return;
+  var students=(data.students||[]);
+  if(typeof Perms!=='undefined'&&Perms.isScoped())students=Perms.scopeStudents(students);
+  select.innerHTML=students.length?students.map(function(student){
+    return '<option value="'+Number(student.id)+'">'+rbacEsc((student.fname||'')+' '+(student.lname||'')+' ('+(student.stage||'ابتدائي')+')')+'</option>';
+  }).join(''):'<option value="">-- لا يوجد طلبة ضمن صلاحياتك --</option>';
+  var types=data.settings&&Array.isArray(data.settings.taskTypes)&&data.settings.taskTypes.length?
+    data.settings.taskTypes:['واجب','امتحان','مراجعة','إعادة'];
+  typeSelect.innerHTML=types.map(function(type){return '<option value="'+rbacEsc(type)+'">'+rbacEsc(type)+'</option>';}).join('');
+  if(teacherSelect){
+    var teachers=data.teachers||[];
+    teacherSelect.innerHTML='<option value="">-- اختياري --</option>'+teachers.map(function(t){
+      return '<option value="'+Number(t.id)+'">'+rbacEsc((t.fname||'')+' '+(t.lname||'')+' — '+(t.subject||''))+'</option>';
+    }).join('');
+  }
+  var attempt=document.getElementById('attempt-info');if(attempt)attempt.style.display='none';
+  onResultStudentChange();
+}
+
 function openModal(name) {
   var _needed=rsModalPermission(name);if(_needed && !rsAllow(_needed))return;
   if (name === 'add-slip') {openAddSlipModal();return;}
@@ -9823,11 +9883,11 @@ function addResult() {
   var teacherId = parseInt(document.getElementById('r-teacher').value) || 0;
   if (Perms.isScoped()) {
     var _ru=Perms.activeUser(), _subjects=(_ru.assign && _ru.assign.subjects)||[];
-    if(_subjects.length && _subjects.indexOf(subject)===-1){rbacToast('المادة غير مخصصة لحسابك','err');return;}
+    if(_subjects.length && !_subjects.some(function(item){return cleanSubjectName(item)===cleanSubjectName(subject);})) {rbacToast('المادة غير مخصصة لحسابك','err');return;}
     if(_ru.teacherId) teacherId = _ru.teacherId;
   }
   var nr = { id: data.nextId.result++, studentId: studentId, type: type, subject: subject, grade: grade, max: max, note: note, teacherId: teacherId, date: today() };
-  data.results.push(nr);save();closeModal('add-result');renderResults();
+  data.results.push(nr);if(save()===false)return;closeModal('add-result');renderResults();
   ['r-grade', 'r-note'].forEach(function (id) {return document.getElementById(id).value = '';});
   document.getElementById('attempt-info').style.display = 'none';
   if (sendWA) sendResultWA(nr.id);else toast('تمت إضافة النتيجة');
