@@ -5102,7 +5102,7 @@ function migrateData(d) {
   if (d.nextId) {d.nextId.appUser = d.nextId.appUser || 1;d.nextId.activity = d.nextId.activity || 1;}
   d.slips = d.slips || [];
   d.nextId.slip = d.nextId.slip || 1;
-  d.nextId.subPayment = d.nextId.subPayment || 1;
+  d.nextId.subPayment = Math.max(Number(d.nextId.subPayment) || 1, (d.subPayments || []).reduce(function(max,p) {return Math.max(max,Number(p.id) || 0);},0) + 1);
   d.salaries = d.salaries || [];
   d.salaryPayments = d.salaryPayments || [];
   d.teacherLeaves = d.teacherLeaves || [];
@@ -7931,16 +7931,48 @@ function addStudent() {
   var stage = document.getElementById('s-stage').value;
   var subStart = gVal('s-sub-start');
   var subEnd = gVal('s-sub-end');
-  var subPrice = parseFloat(gVal('s-sub-price')) || 0;
-  var subPaid = parseFloat(gVal('s-sub-paid')) || 0;
-  data.students.push({ id: data.nextId.student++, fname: fname, lname: lname, stage: stage,
+  var priceInput = gVal('s-sub-price').trim(),paidInput = gVal('s-sub-paid').trim();
+  var subPrice = priceInput === '' ? 0 : Number(priceInput);
+  var subPaid = paidInput === '' ? 0 : Number(paidInput);
+  if (!Number.isFinite(subPrice) || !Number.isFinite(subPaid) || subPrice < 0 || subPaid < 0) {
+    toast('يرجى إدخال مبالغ صحيحة وغير سالبة');return;
+  }
+  if (subPaid > subPrice || (subPaid > 0 && subPrice <= 0)) {
+    toast('المبلغ المسدد لا يجوز أن يتجاوز سعر الاشتراك');return;
+  }
+  // An initial paid amount is a real payment transaction, not just a student balance.
+  // Registrars may create a student without collecting money, but recording payment
+  // requires the payments.add permission used by all other subscription payments.
+  if (subPaid > 0 && !rsAllow('payments.add')) return;
+  var student = { id: data.nextId.student++, fname: fname, lname: lname, stage: stage,
     phone: normalizeLocalPhone(document.getElementById('s-phone').value),
     parentPhone: normalizeLocalPhone(document.getElementById('s-pphone').value),
-    parentName: '', subStart: subStart, subEnd: subEnd, subPrice: subPrice, subPaid: subPaid });
-  save();closeModal('add-student');renderStudents();
+    parentName: '', subStart: subStart, subEnd: subEnd, subPrice: subPrice, subPaid: subPaid };
+  data.students.push(student);
+  var initialPayment = null;
+  if (subPaid > 0) {
+    data.subPayments = data.subPayments || [];
+    data.nextId.subPayment = data.nextId.subPayment || 1;
+    initialPayment = {
+      id: data.nextId.subPayment++, studentId: student.id, amount: subPaid,
+      date: today(), note: 'دفعة أولى عند تسجيل الطالب',
+      totalAtPayment: subPrice, paidAfter: subPaid,
+      remainingAfter: Math.max(0, subPrice - subPaid),
+      source: 'student_registration'
+    };
+    data.subPayments.push(initialPayment);
+    // Audit the receipt without adding the amount a second time to the balance.
+    logFinancialAudit('subscription_payment_at_registration', financialAuditActor(),
+      {student: null, subPayments: []},
+      {student: cloneFinancialData(student), payment: cloneFinancialData(initialPayment)});
+  }
+  if (save() === false) return;
+  closeModal('add-student');renderStudents();
+  if (typeof renderFees === 'function') renderFees();
   ['s-fname', 's-lname', 's-phone', 's-pphone', 's-sub-start', 's-sub-end', 's-sub-price', 's-sub-paid'].forEach(function (id) {document.getElementById(id).value = '';});
   document.getElementById('s-stage').value = 'ابتدائي';
-  toast('تمت إضافة الطالب');
+  toast(initialPayment ? 'تمت إضافة الطالب وتسجيل دفعة الاشتراك' : 'تمت إضافة الطالب');
+  if (initialPayment) rzPaymentReceiptOpen('sub', initialPayment.id);
 }
 
 function openEditStudent(id) {
@@ -9797,13 +9829,31 @@ function delResult(id) {
 // ══════════════════════════════════════════════
 
 // ═══ RASID — receipt of a recorded payment (subscriptions + general fees) ═══
+// Amount already marked paid on old student records but lacking a payment entry.
+// Display a balance statement only: never manufacture an old financial transaction
+// or claim to know its historical date.
+function rsSubUnloggedAmount(student) {
+  if (!student) return 0;
+  var registered = (data.subPayments || []).filter(function (p) {
+    return String(p.studentId) === String(student.id);
+  }).reduce(function (sum,p) {return sum + (Number(p.amount) || 0);},0);
+  return Math.max(0,(Number(student.subPaid) || 0) - registered);
+}
 var rzCurrentPaymentReceipt = null;
 function rzPaymentReceiptOpen(kind, id) {
   if (!rsCan('fees.view') && !rsCan('payments.add')) {toast('لا توجد صلاحية لعرض الدفعات');return false;}
-  var isSub = kind === 'sub', records = isSub ? (data.subPayments || []) : (data.payments || []);
-  var p = records.find(function (x) {return String(x.id) === String(id);});
-  if (!p) {toast('لم يتم العثور على الدفعة المسجلة');return false;}
-  var s = gS(Number(p.studentId));
+  var isUnlogged = kind === 'sub-unlogged';
+  var isSub = kind === 'sub' || isUnlogged;
+  var records = isSub ? (data.subPayments || []) : (data.payments || []);
+  var s = isUnlogged ? gS(Number(id)) : null;
+  var missing = isUnlogged ? rsSubUnloggedAmount(s) : 0;
+  var p = isUnlogged && s && missing > 0 ? {
+    id: 'unlogged-'+s.id,studentId:s.id,amount:missing,date:'',
+    totalAtPayment:Number(s.subPrice)||0,paidAfter:Number(s.subPaid)||0,
+    remainingAfter:Math.max(0,(Number(s.subPrice)||0)-(Number(s.subPaid)||0))
+  } : records.find(function (x) {return String(x.id) === String(id);});
+  if (!p) {toast(isUnlogged ? 'لا توجد مبالغ غير موثقة في سجل الدفعات' : 'لم يتم العثور على الدفعة المسجلة');return false;}
+  if (!s) s = gS(Number(p.studentId));
   if (!s) {toast('لم يتم العثور على الطالب');return false;}
   if (typeof rsAllowStudent === 'function' && !rsAllowStudent(s.id))return false;
   var fee = isSub ? null : (data.fees || []).find(function (f) {return String(f.id) === String(p.feeId) && String(f.studentId) === String(s.id);});
@@ -9821,9 +9871,18 @@ function rzPaymentReceiptOpen(kind, id) {
   var remaining = p.remainingAfter != null && Number.isFinite(Number(p.remainingAfter)) ? Number(p.remainingAfter) : Math.max(0,total-after);
   var amount = Number(p.amount)||0;
   var name = ((s.fname||'')+' '+(s.lname||'')).trim();
-  var desc = isSub ? 'دفعة اشتراك' : 'دفعة رسوم: '+(p.feeDesc||fee.desc||'رسوم دراسية');
+  var desc = isUnlogged ? 'بيان رصيد الاشتراك المسدد سابقاً' : (isSub ? 'دفعة اشتراك' : 'دفعة رسوم: '+(p.feeDesc||fee.desc||'رسوم دراسية'));
   var inst = (data.settings && data.settings.instName) || 'المعهد';
-  var msg = 'السلام عليكم ولي أمر الطالب '+name+'\n\n' +
+  var msg = isUnlogged ?
+    'السلام عليكم ولي أمر الطالب '+name+'\n\n' +
+    'بيان رصيد الاشتراك المسجل في '+inst+'\n' +
+    'المبلغ المسدد دون حركة دفع مستقلة: '+fmt(amount)+'\n' +
+    'إجمالي الاشتراك: '+fmt(total)+'\n' +
+    'إجمالي المسدد حالياً: '+fmt(after)+'\n' +
+    'المتبقي حالياً: '+fmt(remaining)+'\n' +
+    'تنويه: تاريخ تسديد هذا الرصيد غير موثق في سجل الدفعات. هذا بيان بالرصيد المسجل وليس وصلاً لدفعة جديدة.\n' +
+    '\nمع تحيات '+inst :
+    'السلام عليكم ولي أمر الطالب '+name+'\n\n' +
     'تأكيد استلام دفعة مالية من '+inst+'\n' +
     'البيان: '+desc+'\n' +
     'المبلغ المستلم: '+fmt(amount)+'\n' +
@@ -9840,10 +9899,11 @@ function rzPaymentReceiptOpen(kind, id) {
   var phone = waPhone(s.parentPhone || '');
   var phoneOk = /^9647\d{9}$/.test(phone);
   rzCurrentPaymentReceipt = {kind:kind,id:p.id,studentId:s.id,phone:s.parentPhone||'',message:msg};
-  document.getElementById('rz-pay-receipt-info').textContent = name+'\n'+desc+' | '+fmt(amount)+'\nالتاريخ: '+(p.date||today())+' | المتبقي: '+fmt(remaining);
+  document.getElementById('rz-pay-receipt-info').textContent = name+'\n'+desc+' | '+fmt(amount)+'\n'+(isUnlogged ? 'تاريخ التسديد: غير موثق' : 'التاريخ: '+(p.date||today()))+' | المتبقي: '+fmt(remaining);
   document.getElementById('rz-pay-receipt-text').textContent = msg;
   var notices = [];
   if (!phoneOk) notices.push('رقم ولي الأمر غير موجود أو غير صالح كرقم عراقي. يمكنك نسخ الوصل، ثم تصحيح الرقم في ملف الطالب لإرساله عبر واتساب.');
+  if (isUnlogged) notices.push('هذا بيان رصيد قديم بلا تاريخ تسديد موثق، وليس إيصالاً بدفعة مالية جديدة. لا يُنشئ أي حركة دفع إضافية.');
   if (historical) notices.push('هذه دفعة قديمة: أرقام الرصيد مستنتجة من السجل الحالي وقد لا تعكس الرصيد وقت التسديد. راجعها قبل إرسال الوصل.');
   warning.style.display = notices.length ? 'block' : 'none';
   warning.textContent = notices.join(' ');
@@ -9870,7 +9930,7 @@ function rzPaymentReceiptLogOpen(event) {
     data.waLog = data.waLog || [];
     data.nextId.waLog = data.nextId.waLog || 1;
     var u = typeof Perms !== 'undefined' && Perms.activeUser ? Perms.activeUser() : null;
-    data.waLog.push({id:data.nextId.waLog++,studentId:r.studentId,type:'وصل تسديد',source:'دفعات',relatedId:r.id,
+    data.waLog.push({id:data.nextId.waLog++,studentId:r.studentId,type:r.kind==='sub-unlogged'?'بيان مسدد':'وصل تسديد',source:'دفعات',relatedId:r.id,
       phone:r.phone,msg:r.message,date:today(),sentAt:new Date().toISOString(),sentBy:u && u.name || 'المالك'});
     save();
   } catch(e) {console.warn('Payment receipt log:',e);}
@@ -9968,7 +10028,8 @@ function renderFees() {
     var paid = s.subPaid || 0;
     var rem = price - paid;
     var pct = price > 0 ? Math.round(paid / price * 100) : 0;
-    var payments = data.subPayments ? data.subPayments.filter(function (p) {return p.studentId === s.id;}) : [];
+    var payments = data.subPayments ? data.subPayments.filter(function (p) {return String(p.studentId) === String(s.id);}) : [];
+    var unlogged = rsSubUnloggedAmount(s);
     return '<div class="item-card">' +
     '<div class="item-card-header">' +
     '<div class="item-card-info">' +
@@ -10000,6 +10061,11 @@ function renderFees() {
       '<span style="color:var(--muted)">' + p.date + (p.note ? ' — ' + p.note : '') + ' <button type="button" class="btn btn-wa btn-sm" style="padding:3px 8px;font-size:10px" onclick="rzPaymentReceiptOpen(\'sub\',' + Number(p.id) + ')">وصل / واتساب</button></span>' +
       '</div>';
     }).join('') +
+    '</div>' : '') +
+    (unlogged > 0 ?
+    '<div style="margin-top:8px;padding:9px;background:rgba(184,138,68,.08);border:1px solid var(--border);border-radius:9px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">' +
+    '<span style="font-size:10px;color:var(--muted)">مسدد سابقاً بلا سجل دفعة مستقل: <b style="color:var(--gold)">' + fmt(unlogged) + '</b></span>' +
+    '<button type="button" class="btn btn-wa btn-sm" style="font-size:10px;padding:5px 9px" onclick="rzPaymentReceiptOpen(\'sub-unlogged\',' + Number(s.id) + ')">بيان المسدد / واتساب</button>' +
     '</div>' : '') :
     '<div style="text-align:center;padding:8px;font-size:11px;color:var(--muted)">اضغط تعديل الطالب لإضافة سعر الاشتراك</div>') +
     '</div>';
@@ -20134,6 +20200,36 @@ var RS_LOCAL_SETTINGS=['_localSavedAt','_lastCloudBackup','_ownerUserId','_owner
 var RS_SYNC_KEY='rasid_sync_v2_';
 var rsV2=null,rsV2Busy=false,rsV2Booting=false,rsV2Timer=null,rsV2Interval=null,rsV2Realtime=null,rsV2Notice='',rsV2Err='';
 var rsV2ClientId='';
+// Stability guard: changes are accepted into data immediately, but we never
+// replace the active editor DOM while the person is using a form.
+var rsV2DeferredRender=false,rsV2RenderTimer=null,rsV2PullTimer=null,rsV2LastPull=0;
+function rsV2Editing(){
+ var ae=document.activeElement;
+ if(ae && ae.matches && ae.matches('input,textarea,select,[contenteditable="true"]') &&
+    ae.closest && ae.closest('#app,.modal-overlay,#rbac-overlay,#rp-modal'))return true;
+ return !!document.querySelector('.modal-overlay.open,#rbac-overlay.open,#rp-modal.open,#rs-sync-v2-modal');
+}
+function rsV2RefreshSafe(){
+ if(document.visibilityState==='hidden'||rsV2Editing()){rsV2DeferredRender=true;return;}
+ rsV2DeferredRender=false;
+ try{renderCurrentPage();rsUiQueue();}catch(e){console.warn('[Rasid stability] render',e);}
+}
+function rsV2TryRefresh(){
+ if(!rsV2DeferredRender||document.visibilityState==='hidden'||rsV2Editing())return;
+ if(rsV2RenderTimer)clearTimeout(rsV2RenderTimer);
+ rsV2RenderTimer=setTimeout(function(){rsV2RenderTimer=null;rsV2RefreshSafe();},160);
+}
+function rsV2PullSoon(delay){
+ if(!rsV2 || rsV2.bootstrapPending || !rsCanCloud() || document.visibilityState==='hidden')return;
+ if(rsV2PullTimer)clearTimeout(rsV2PullTimer);
+ rsV2PullTimer=setTimeout(function(){
+  rsV2PullTimer=null;
+  // Multiple focus/visibility/realtime events often arrive together.
+  if(Date.now()-rsV2LastPull<1200)return;
+  rsSyncPull();
+ },delay===undefined?750:delay);
+}
+
 try{rsV2ClientId=localStorage.getItem('rasid_sync_device_id')||'';}catch(e){}
 function rsUuid(){
  try{if(window.crypto && crypto.randomUUID)return crypto.randomUUID();}catch(e){}
@@ -20289,7 +20385,7 @@ function rsAdoptRemote(raw){
  data=migrateData(combined);data.nextId=lastNext;data.activeProfileId=lastActive;
  rsIdRange();_invalidateCache();rsLocalPersist();
  rsV2.shadow=rsClone(data);rsStoreState();rsPaint();
- if(!rsSame(before,rsClean(data))){try{renderCurrentPage();rsUiQueue();}catch(e){}}
+ if(!rsSame(before,rsClean(data)))rsV2RefreshSafe();
 }
 function rsSchedule(delay){
  if(!rsV2||rsV2.bootstrapPending)return;
@@ -20304,8 +20400,17 @@ async function rsRpc(method,args){
 async function rsSyncPull(){
  if(!rsV2||rsV2Busy||rsV2.bootstrapPending||!rsCanCloud())return;
  rsV2Busy=true;
- try{var r=await rsRpc('rasid_sync_pull',rsArgs());
-  rsAdoptRemote(r);rsV2Err='';rsV2Notice='تم استلام التحديثات من الأجهزة الأخرى';
+ try{
+  rsV2LastPull=Date.now();
+  var r=await rsRpc('rasid_sync_pull',rsArgs());
+  // The RPC returns the whole institute document. If the server revision did
+  // not advance, avoid expensive cloning, migration, localStorage/IndexedDB
+  // writes and UI rendering. Local unsynced edits are already in the queue.
+  if(Number(r&&r.revision)!==Number(rsV2.revision)){
+   rsAdoptRemote(r);
+   rsV2Notice='تم استلام التحديثات من الأجهزة الأخرى';
+  }
+  rsV2Err='';
  }catch(e){rsV2Err=e.message;}
  rsV2Busy=false;rsPaint();
 }
@@ -20378,13 +20483,13 @@ async function rsSyncBoot(){
   if(rsV2.queue.some(function(x){return !x.conflict;}))rsSchedule(700);
   // Poll on old clients if Realtime is unavailable; one source of truth remains the RPC.
   if(rsV2Interval)clearInterval(rsV2Interval);
-  rsV2Interval=setInterval(function(){if(document.visibilityState==='visible')rsSyncPull();},12000);
+  rsV2Interval=setInterval(function(){if(document.visibilityState==='visible')rsV2PullSoon(600);},45000);
   // Realtime provides fast refresh, not required for correctness.
   try{
    if(_supabase && _supabase.channel){
     if(rsV2Realtime)try{_supabase.removeChannel(rsV2Realtime);}catch(e){}
     rsV2Realtime=_supabase.channel('rasid-v2-'+rsOwnerId().slice(0,28))
-      .on('postgres_changes',{event:'UPDATE',schema:'public',table:'app_backups',filter:'user_id=eq.'+rsOwnerId()},function(){if(rsV2&&!rsV2Busy)rsSyncPull();})
+      .on('postgres_changes',{event:'UPDATE',schema:'public',table:'app_backups',filter:'user_id=eq.'+rsOwnerId()},function(){rsV2PullSoon(1100);})
       .subscribe();
    }
   }catch(e){}
@@ -20486,15 +20591,35 @@ window.employeeExitToLogin=function(){
  if(rsV2Interval){clearInterval(rsV2Interval);rsV2Interval=null;}
  rsV2=null;return rsOldEmployeeExit.apply(this,arguments);
 };
-window.addEventListener('online',function(){if(!rsV2)rsSyncBoot();else rsSyncFlush();});
-window.addEventListener('focus',function(){if(rsV2)rsSyncFlush();});
+function rsV2Resume(){
+ rsV2TryRefresh();
+ if(!rsV2){rsSyncBoot();return;}
+ if(rsV2.bootstrapPending)return;
+ // Only push on resume if there are pending operations. Otherwise request a
+ // debounced pull. Never start two large RPCs on focus+visibilitychange.
+ if(rsV2.queue && rsV2.queue.some(function(o){return !o.conflict;}))rsSchedule(250);
+ else rsV2PullSoon(650);
+}
+window.addEventListener('online',rsV2Resume);
+window.addEventListener('focus',rsV2Resume);
 document.addEventListener('visibilitychange',function(){
- if(document.visibilityState==='hidden'){
-  // Queue already persisted in IndexedDB; a final attempt may be suspended by the browser.
-  if(rsV2&&!rsV2.bootstrapPending)rsSyncFlush();
- }else if(!rsV2)rsSyncBoot();else rsSyncFlush();
+ // The pending queue was persisted at mutation time. Starting RPCs while a
+ // mobile browser is suspending the tab can leave callbacks stalled.
+ if(document.visibilityState==='visible')rsV2Resume();
 });
-window.addEventListener('beforeunload',function(){rsStoreState();});
+document.addEventListener('focusout',function(){if(rsV2DeferredRender)setTimeout(rsV2TryRefresh,250);});
+// Also handle modal components that close themselves without calling closeModal.
+document.addEventListener('click',function(){if(rsV2DeferredRender)setTimeout(rsV2TryRefresh,240);},true);
+// Safety net for modals closed without the shared closeModal function.
+var rsV2OldCloseModal=window.closeModal;
+if(typeof rsV2OldCloseModal==='function')window.closeModal=function(){
+ var result=rsV2OldCloseModal.apply(this,arguments);
+ if(rsV2DeferredRender)setTimeout(rsV2TryRefresh,250);
+ return result;
+};
+// Pending queue is persisted at every change. Avoid heavy JSON writes during
+// beforeunload/pagehide which can make a tab appear to hang.
+
 setTimeout(rsPaint,0);
 })();
 
