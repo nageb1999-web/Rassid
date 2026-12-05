@@ -4629,13 +4629,13 @@ html[data-theme=light] .rs-att-time-field{color-scheme:light}
  <div style="padding:8px 12px;background:var(--brand-tint);border:1px solid var(--brand-border);border-radius:8px;font-size:11px;color:var(--brand-light)"></div>
  </div>
  <div class="form-group">
- <label>المواد والتحضيرات المطلوبة</label>
- <div style="font-size:10px;color:var(--text-3);margin-bottom:8px">اكتب تحضير المادة وحدد مدرسها؛ ستظهر رسالة منفصلة لكل مدرس في قائمة الإرسال.</div>
+ <label>المواد المطلوبة (اختر مادة واحدة على الأقل)</label>
+ <div style="font-size:10px;color:var(--text-3);margin-bottom:8px">حدد المواد المطلوبة للطالب؛ كتابة التحضير أو وصف المادة اختيارية. يمكنك اختيار المدرس لإرسال قصاصته عبر واتساب.</div>
  <div id="slip-subjects-list" style="display:grid;gap:8px"></div>
  </div>
  <div class="form-group">
- <label>ملاحظات إضافية</label>
- <textarea id="slip-note" rows="2" placeholder="أي ملاحظة إضافية..."></textarea>
+ <label for="slip-note">ملاحظات إضافية (اختياري)</label>
+ <textarea id="slip-note" rows="2" placeholder="يمكن ترك الملاحظات فارغة..."></textarea>
  </div>
  <div id="slip-form-error" role="alert" aria-live="polite" style="display:none;margin:8px 0 12px;padding:10px 12px;background:var(--danger-bg,rgba(239,83,80,.10));border:1px solid var(--danger-border,rgba(239,83,80,.35));border-radius:9px;color:var(--danger,#EF5350);font-size:12px"></div>
  <div class="modal-footer">
@@ -5715,10 +5715,30 @@ var currentSlipId = 0;
 var rsSlipWAQueue = {slipId: 0, studentId: 0, rows: [], missing: []};
 var RS_SLIP_GRADES = ['الأول الابتدائي', 'الثاني الابتدائي', 'الثالث الابتدائي', 'الرابع الابتدائي', 'الخامس الابتدائي', 'السادس الابتدائي'];
 function rsSlipValidGrade(value) { return RS_SLIP_GRADES.indexOf(String(value || '')) !== -1; }
+// اسماء المواد الأساسية معتمدة على قائمة الدورات/الصفوف المتاحة في راصد.
+// نستخدم دوال محلية للقسم حتى لا يعتمد عرض المواد على متغيرات محذوفة من نسخة سابقة.
+function rsSlipCleanSubject(value) { return String(value == null ? '' : value).trim().replace(/\s+/g, ' '); }
+function rsSlipSubjectKey(value) {
+  return rsSlipCleanSubject(value).toLowerCase().replace(/[\u064b-\u065f\u0670\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+    .replace(/\s+/g, '');
+}
+function rsSlipPrimarySubjects() {
+  var base = (typeof CF_SUBJECTS !== 'undefined' && CF_SUBJECTS && Array.isArray(CF_SUBJECTS['ابتدائي']))
+    ? CF_SUBJECTS['ابتدائي']
+    : ['اللغة العربية', 'الرياضيات', 'العلوم', 'اللغة الانكليزية', 'التربية الاسلامية', 'الاجتماعيات'];
+  var seen = {};
+  return base.map(rsSlipCleanSubject).filter(function(subject) {
+    var key = rsSlipSubjectKey(subject);
+    if (!key || seen[key]) return false;
+    seen[key] = true;
+    return true;
+  });
+}
 function rsSlipTeacherMatches(teacher, subject) {
-  var target = cleanSubjectName(String(subject || '')).trim();
-  return String(teacher && teacher.subject || '').split(/[،,؛;]+/).some(function(x) {
-    return cleanSubjectName(x).trim() === target;
+  var target = rsSlipSubjectKey(subject);
+  return !!target && String(teacher && teacher.subject || '').split(/[،,؛;\n]+/).some(function(x) {
+    return rsSlipSubjectKey(x) === target;
   });
 }
 function rsSlipTeacherOptions(subject) {
@@ -5764,7 +5784,7 @@ function openAddSlipModal() {
   sel.innerHTML = '<option value="">-- اختر الطالب --</option>' +
     students.map(function(s) {return '<option value="' + s.id + '">' + rbacEsc(s.fname || '') + ' ' + rbacEsc(s.lname || '') + '</option>';}).join('');
   document.getElementById('slip-date').value = today();
-  document.getElementById('slip-subjects-list').innerHTML = '';
+  document.getElementById('slip-subjects-list').innerHTML = '<div style="font-size:11px;color:var(--text-3);padding:9px">اختر طالباً من المرحلة الابتدائية لعرض قائمة المواد.</div>';
   document.getElementById('slip-note').value = '';
   document.getElementById('slip-stage-info').style.display = 'none';
   document.getElementById('slip-grade-row').style.display = 'none';
@@ -5780,7 +5800,7 @@ function loadSlipSubjects() {
   var target = document.getElementById('slip-subjects-list');
   var infoEl = document.getElementById('slip-stage-info');
   if (!s || !rsSlipIsPrimary(s) || !rsAllowStudent(sid)) {
-    target.innerHTML = '';
+    target.innerHTML = '<div style="font-size:11px;color:var(--text-3);padding:9px">اختر طالباً من المرحلة الابتدائية لعرض قائمة المواد.</div>';
     infoEl.style.display = 'none';
     document.getElementById('slip-grade-row').style.display = 'none';
     document.getElementById('slip-grade').value = '';
@@ -5791,7 +5811,7 @@ function loadSlipSubjects() {
   var proposedGrade = (latestGrade && latestGrade.grade) || s.grade || '';
   gradeSel.value = rsSlipValidGrade(proposedGrade) ? proposedGrade : '';
   document.getElementById('slip-grade-row').style.display = 'block';
-  var subjects = SUBJECTS['ابتدائي'].map(function(x){return cleanSubjectName(x);});
+  var subjects = rsSlipPrimarySubjects();
   infoEl.style.display = 'block';
   infoEl.querySelector('div').textContent = (s.fname || '') + ' ' + (s.lname || '') + ' — المرحلة الابتدائية';
   target.innerHTML = subjects.map(function(subj) {
@@ -5805,7 +5825,7 @@ function loadSlipSubjects() {
       '<label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--text);cursor:pointer">' +
       '<input type="checkbox" class="rs-slip-check" style="width:18px;height:18px;cursor:pointer">' + rbacEsc(subj) + '</label>' +
       teacherLabel + '</div>' +
-      '<input type="text" class="rs-slip-homework" oninput="rsSlipHomeworkChanged(this)" placeholder="اكتب التحضير هنا ليتم تحديد المادة تلقائياً..." ' +
+      '<input type="text" class="rs-slip-homework" oninput="rsSlipHomeworkChanged(this)" placeholder="وصف المادة أو التحضير (اختياري)..." ' +
       'style="width:100%;box-sizing:border-box;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px;color:var(--text);font-family:inherit;font-size:13px;outline:none">' +
       rsSlipTeacherOptions(subj) + '</div>';
   }).join('');
@@ -5819,9 +5839,9 @@ function collectSlipData() {
   document.querySelectorAll('#slip-subjects-list .rs-slip-subject').forEach(function(card) {
     var cb = card.querySelector('.rs-slip-check');
     var hw = card.querySelector('.rs-slip-homework');
-    if (cb && cb.checked && hw && hw.value.trim()) {
+    if (cb && cb.checked) {
       var teacherSelect = card.querySelector('.rs-slip-teacher');
-      items.push({ subject: cleanSubjectName(card.getAttribute('data-subject')), homework: hw.value.trim(),
+      items.push({ subject: rsSlipCleanSubject(card.getAttribute('data-subject')), homework: hw ? hw.value.trim() : '',
         teacherId: teacherSelect ? (Number(teacherSelect.value) || 0) : 0 });
     }
   });
@@ -5837,7 +5857,7 @@ function rsSaveSlipCore(sendAfterSaving) {
   if (!rsAllowStudent(sid)) {rsSlipFormError('لا تملك صلاحية الوصول إلى هذا الطالب.');return;}
   if (!rsSlipValidGrade(gVal('slip-grade'))) {rsSlipFormError('حدد الصف الابتدائي للطالب من الأول إلى السادس قبل الحفظ.');return;}
   var slip = collectSlipData();
-  if (!slip || !slip.items.length) {rsSlipFormError('حدد مادة واكتب التحضير المطلوب لها قبل الحفظ.');return;}
+  if (!slip || !slip.items.length) {rsSlipFormError('اختر مادة واحدة على الأقل قبل حفظ القصاصة.');return;}
   if (!Array.isArray(data.slips)) data.slips = [];
   if (!data.nextId) data.nextId = {};
   var oldNextId = data.nextId.slip;
@@ -5907,7 +5927,7 @@ function rsSlipBuildTeacherQueue(slip, student) {
     msg += 'الصف: ' + gradeText + nl;
     msg += 'التاريخ: ' + slip.date + nl + nl;
     msg += 'التحضيرات المطلوبة لموادكم:' + nl;
-    items.forEach(function(item){msg += '- ' + item.subject + ': ' + item.homework + nl;});
+    items.forEach(function(item){msg += '- ' + item.subject + (item.homework ? ': ' + item.homework : '') + nl;});
     if (slip.note) msg += nl + 'ملاحظة: ' + slip.note;
     msg += nl + nl + 'مع تحيات ' + ((data.settings && data.settings.instName) || 'راصد');
     return {teacherId:t.id, teacherName:(t.fname || '') + ' ' + (t.lname || ''),
@@ -6030,7 +6050,7 @@ function viewSlip(slipId) {
     return '<div style="display:flex;gap:10px;padding:10px 12px;background:var(--surface);border:1px solid var(--border);border-radius:10px;margin-bottom:8px">' +
     '<span style="display:inline-flex;align-items:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span>' +
     '<div><div style="font-size:12px;font-weight:700;color:var(--brand-light)">' + item.subject + '</div>' +
-    '<div style="font-size:11px;color:var(--text-2);margin-top:3px">' + item.homework + '</div></div>' +
+    (item.homework ? '<div style="font-size:11px;color:var(--text-2);margin-top:3px">' + rbacEsc(item.homework) + '</div>' : '') + '</div>' +
     '</div>';
   }).join('') + (
   slip.note ? '<div style="margin-top:10px;padding:10px;background:var(--warning-bg);border:1px solid var(--warning-border);border-radius:10px;font-size:11px;color:var(--warning)"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/></svg> ' + slip.note + '</div>' : '') + (
@@ -6063,7 +6083,7 @@ function markSlipDone(slipId) {
     msg += 'التاريخ: ' + slip.date + nl + nl;
     msg += 'المواد التي تم تحضيرها:' + nl;
     slip.items.forEach(function (item) {
-      msg += 'درس ' + item.subject + ': ' + item.homework + nl;
+      msg += 'درس ' + item.subject + (item.homework ? ': ' + item.homework : '') + nl;
     });
     msg += nl + 'مع تحيات ' + (data.settings.instName || 'راصد');
     openWhatsAppAndLog({ studentId: s.id, phone: s.parentPhone, message: msg, type: 'قصاصة-إتمام', source: 'قصاصة', relatedId: slip.id, delay: 500, toastMsg: 'تم فتح واتساب لإرسال رسالة الإتمام' });
