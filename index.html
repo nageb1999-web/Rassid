@@ -4350,6 +4350,22 @@ html[data-theme=light] .rs-att-time-field{color-scheme:light}
  </div>
 </div>
 
+<!-- RASID / subscription reminders: preview + user-initiated WhatsApp, no automatic sending -->
+<div class="modal-overlay" id="modal-rs-sub-reminder">
+ <div class="modal" style="max-width:470px">
+  <h3 id="rs-sub-reminder-title">إشعار اشتراك الطالب</h3>
+  <p style="font-size:11px;color:var(--muted);line-height:1.75">راجع الرسالة قبل فتح واتساب. فتح المحادثة لا يعني إرسال الرسالة لولي الأمر.</p>
+  <div id="rs-sub-reminder-info" style="font-size:12px;white-space:pre-line;line-height:1.8;background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:10px"></div>
+  <div id="rs-sub-reminder-message" style="font-size:11px;line-height:1.85;white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px"></div>
+  <div class="modal-footer" style="display:flex;gap:8px;flex-wrap:wrap">
+   <a id="rs-sub-reminder-wa" class="btn btn-wa" href="#" target="_blank" rel="noopener noreferrer" onclick="return rsSubReminderLogClick(event)" style="text-decoration:none">فتح واتساب</a>
+   <a id="rs-sub-reminder-wa-same" class="btn btn-outline" href="#" target="_self" onclick="return rsSubReminderLogClick(event)" style="text-decoration:none">فتح بنفس النافذة</a>
+   <button type="button" class="btn btn-outline" onclick="rsSubReminderCopy()">نسخ الرسالة</button>
+   <button type="button" class="btn btn-outline" onclick="closeModal('rs-sub-reminder')">إغلاق</button>
+  </div>
+ </div>
+</div>
+
 <!-- Modal: تسجيل دفعة اشتراك -->
 <div class="modal-overlay" id="modal-add-sub-payment">
  <div class="modal">
@@ -5557,11 +5573,13 @@ function closeModal(name) {var target=document.getElementById('modal-'+name);if(
 
 // ══ SUBSCRIPTION HELPERS ══
 function daysDiff(dateStr) {
-  if (!dateStr) return null;
-  var end = new Date(dateStr);
+  var match = String(dateStr || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return null;
+  var year = Number(match[1]), month = Number(match[2]), day = Number(match[3]);
+  var check = new Date(Date.UTC(year, month - 1, day));
+  if (check.getUTCFullYear() !== year || check.getUTCMonth() !== month-1 || check.getUTCDate() !== day) return null;
   var now = new Date();
-  now.setHours(0, 0, 0, 0);
-  return Math.round((end - now) / (1000 * 60 * 60 * 24));
+  return Math.round((Date.UTC(year,month-1,day) - Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())) / 86400000);
 }
 
 function getSubBadge(subEnd) {
@@ -5574,64 +5592,116 @@ function getSubBadge(subEnd) {
   return '<span style="color:var(--success);font-size:9px">فعّال حتى ' + subEnd + '</span>';
 }
 
-function sendSubExpiryWA(sid) {
-  var s = gS(sid);
-  if (!s || !s.parentPhone) {toast('لا يوجد رقم ولي امر');return;}
-  if (!s.subEnd) {toast('لم يحدد تاريخ انتهاء الاشتراك');return;}
+// ═══ Subscription WhatsApp notifications: dues ≠ renewal ═══
+var rsSubReminderCurrent = null;
+var RS_SUB_RENEWAL_NOTICE_DAYS = 7;
+function rsSubHasGuardianPhone(s) {
+  return !!(s && /^9647\d{9}$/.test(waPhone(s.parentPhone || '')));
+}
+function rsSubHasDue(s) {
+  return !!(s && Number(s.subPrice) > 0 && Number.isFinite(Number(s.subPaid || 0)) &&
+    Number(s.subPrice) - Number(s.subPaid || 0) > 0);
+}
+function rsSubCanDue(s) {
+  return rsSubHasGuardianPhone(s) && rsSubHasDue(s) && (rsCan('fees.view') || rsCan('payments.add'));
+}
+function rsSubCanRenew(s) {
+  if (!rsSubHasGuardianPhone(s) || !s.subEnd) return false;
   var days = daysDiff(s.subEnd);
-  var parts = [];
-  parts.push('السلام عليكم ولي امر الطالب ' + s.fname + ' ' + s.lname);
-  parts.push('');
-  if (days < 0) {
-    parts.push('تنبيه: انتهى اشتراك ابنكم منذ ' + Math.abs(days) + ' يوم');
-  } else if (days === 0) {
-    parts.push('تنبيه: اشتراك ابنكم ينتهي اليوم');
+  return days !== null && days <= RS_SUB_RENEWAL_NOTICE_DAYS;
+}
+function rsSubReminderButtons(s) {
+  if (!s) return '';
+  var html = '';
+  if (rsSubCanDue(s)) html += '<button type="button" class="btn btn-wa btn-sm" title="رسالة بالمبلغ المتبقي من الاشتراك" onclick="sendSubPaymentReminderWA(' + Number(s.id) + ')">تذكير بالقسط</button>';
+  if (rsSubCanRenew(s)) html += '<button type="button" class="btn btn-wa btn-sm" title="رسالة بموعد انتهاء الاشتراك" onclick="sendSubExpiryWA(' + Number(s.id) + ')">تجديد الاشتراك</button>';
+  return html;
+}
+function rsSubReminderBuild(kind,s) {
+  var inst = data.settings && data.settings.instName || 'المعهد';
+  var name = ((s.fname || '')+' '+(s.lname || '')).trim();
+  var msg = '';
+  var details = '';
+  if (kind === 'due') {
+    var price = Number(s.subPrice)||0,paid = Number(s.subPaid)||0;
+    var remaining = Math.max(0,price-paid);
+    msg = 'السلام عليكم ولي أمر الطالب '+name+'\n\n'+
+      'تذكير بتسديد القسط المتبقي من اشتراك المعهد:\n'+
+      'سعر الاشتراك: '+fmt(price)+' د.ع\n'+
+      'المبلغ المسدد: '+fmt(paid)+' د.ع\n'+
+      'المبلغ المتبقي: '+fmt(remaining)+' د.ع\n\n'+
+      'نرجو تسديد المبلغ المتبقي أو التواصل مع الإدارة عند الحاجة.\n'+
+      'مع تحيات '+inst;
+    details = 'المبلغ المتبقي: '+fmt(remaining)+' دينار عراقي';
   } else {
-    parts.push('تنبيه: اشتراك ابنكم سينتهي خلال ' + days + ' يوم - ' + s.subEnd);
+    var days = daysDiff(s.subEnd);
+    var status = days < 0 ? 'انتهى منذ '+Math.abs(days)+' يوم' : days === 0 ? 'ينتهي اليوم' : 'ينتهي خلال '+days+' يوم';
+    msg = 'السلام عليكم ولي أمر الطالب '+name+'\n\n'+
+      'تذكير بموعد تجديد اشتراك الطالب في المعهد.\n'+
+      'تاريخ انتهاء الاشتراك: '+s.subEnd+'\n'+
+      'حالة الاشتراك: '+status+'\n\n'+
+      'نرجو التواصل مع إدارة المعهد لتجديد الاشتراك.\n'+
+      'مع تحيات '+inst;
+    details = 'تاريخ الانتهاء: '+s.subEnd+' — '+status;
   }
-  parts.push('');
-  parts.push('نرجو التواصل معنا لتجديد الاشتراك');
-  parts.push('مع تحيات ' + (data.settings.instName || 'راصد'));
-  var msg = parts.join('\n');
-  openWhatsAppAndLog({ studentId: sid, phone: s.parentPhone, message: msg, type: 'اشتراك', source: 'اشتراك' });
+  return {name:name,details:details,message:msg};
 }
-
+function rsSubReminderOpen(kind,sid) {
+  var s = gS(Number(sid));
+  if (!s || (typeof rsAllowStudent === 'function' && !rsAllowStudent(s.id))) return false;
+  if (kind === 'due') {
+    if (!rsCan('fees.view') && !rsCan('payments.add')) {toast('لا توجد صلاحية لعرض الأقساط');return false;}
+    if (!rsSubHasDue(s)) {toast('لا يوجد مبلغ متبقٍ من الاشتراك');return false;}
+  } else if (kind === 'renew') {
+    var days = daysDiff(s.subEnd);
+    if (days === null) {toast('لم يُحدّد تاريخ انتهاء اشتراك صالح');return false;}
+    if (days > RS_SUB_RENEWAL_NOTICE_DAYS) {toast('لم يقترب موعد انتهاء الاشتراك بعد');return false;}
+  } else return false;
+  if (!rsSubHasGuardianPhone(s)) {toast('أضف رقم ولي أمر عراقي صالحاً لإرسال الإشعار');return false;}
+  var built = rsSubReminderBuild(kind,s);
+  var phone = waPhone(s.parentPhone);
+  rsSubReminderCurrent = {kind:kind,studentId:s.id,phone:s.parentPhone,message:built.message};
+  document.getElementById('rs-sub-reminder-title').textContent = kind === 'due' ? 'تذكير بالقسط المستحق' : 'تذكير بتجديد الاشتراك';
+  document.getElementById('rs-sub-reminder-info').textContent = 'الطالب: '+built.name+'\n'+built.details;
+  document.getElementById('rs-sub-reminder-message').textContent = built.message;
+  var url = 'https://wa.me/'+phone+'?text='+encodeURIComponent(built.message);
+  document.getElementById('rs-sub-reminder-wa').href = url;
+  document.getElementById('rs-sub-reminder-wa-same').href = url;
+  var other = document.getElementById('modal-fee-detail');
+  if (other && other.classList.contains('open')) other.classList.remove('open');
+  document.getElementById('modal-rs-sub-reminder').classList.add('open');
+  return true;
+}
+function sendSubPaymentReminderWA(sid) { return rsSubReminderOpen('due',sid); }
+function sendSubExpiryWA(sid) { return rsSubReminderOpen('renew',sid); }
+function rsSubReminderLogClick(event) {
+  var r = rsSubReminderCurrent;
+  if (!r || !/^9647\d{9}$/.test(waPhone(r.phone))) {
+    if (event) event.preventDefault();
+    toast('رقم ولي الأمر غير صالح');return false;
+  }
+  try {
+    data.waLog = data.waLog || [];
+    data.nextId.waLog = data.nextId.waLog || 1;
+    var u = typeof Perms !== 'undefined' && Perms.activeUser ? Perms.activeUser() : null;
+    data.waLog.push({id:data.nextId.waLog++,studentId:r.studentId,
+      type:r.kind==='due'?'تذكير بقسط اشتراك':'تذكير بتجديد اشتراك',source:'اشتراكات',
+      phone:r.phone,msg:r.message,date:today(),sentAt:new Date().toISOString(),sentBy:u&&u.name||'المالك'});
+    save();
+  } catch(e) {console.warn('Subscription reminder log:',e);}
+  toast('تم فتح رابط واتساب؛ يجب تأكيد إرسال الرسالة داخل المحادثة');
+  return true;
+}
+function rsSubReminderCopy() {
+  if (!rsSubReminderCurrent) return;
+  var msg = rsSubReminderCurrent.message;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(msg).then(function(){toast('تم نسخ نص التذكير');},function(){prompt('انسخ نص التذكير:',msg);});
+  } else prompt('انسخ نص التذكير:',msg);
+}
+// Opening many WhatsApp windows automatically is unreliable. The reminder list uses one click per recipient.
 function sendAllExpiryWA() {
-  var expiring = data.students.filter(function (s) {
-    if (!s.subEnd || !s.parentPhone) return false;
-    var d = daysDiff(s.subEnd);
-    return d !== null && d <= 7;
-  });
-  if (!expiring.length) {toast('لا يوجد اشتراكات منتهية أو قاربت على الانتهاء');return;}
-  expiring.forEach(function (s, i) {
-    setTimeout(function () {sendSubExpiryWA(s.id);}, i * 1200);
-  });
-}
-
-// ══ SUBJECTS BY STAGE ══
-var SUBJECTS = { 'ابتدائي': ['اللغة العربية', 'الرياضيات', 'العلوم', 'اللغة الانكليزية', 'التربية الاسلامية', 'الاجتماعيات'], 'متوسط': ['التربية الاسلامية_م', 'اللغة العربية_م', 'اللغة الانكليزية_م', 'الرياضيات_م', 'الفيزياء', 'الكيمياء', 'الاحياء', 'الاجتماعيات_م'], 'اعدادي': ['اللغة العربية_ع', 'التربية الاسلامية_ع', 'اللغة الانكليزية_ع', 'علم الاحياء', 'الفيزياء_ع', 'الكيمياء_ع', 'الرياضيات_ع'] };
-function getSubjects(sid) {var s = gS(sid);var stage = s && s.stage ? s.stage : 'ابتدائي';return SUBJECTS[stage] || SUBJECTS['ابتدائي'];}
-function cleanSubjectName(subj) {return subj ? subj.replace(/_[معا]$/, '') : subj;}
-function onResultStudentChange() {
-  var sid = parseInt(document.getElementById('r-student').value);
-  var sel = document.getElementById('r-subject');
-  var subjects = getSubjects(sid);
-  sel.innerHTML = subjects.map(function (s) {return "<option value=\"" + s + "\">" + s + "</option>";}).join('');
-  updateAttempt();
-}
-
-function populateResultModal() {
-  document.getElementById('r-student').innerHTML = data.students.map(function (s) {return "<option value=\"" + s.id + "\">" + sName(s.id) + " (" + (s.stage || 'ابتدائي') + ")</option>";}).join('');
-  var types = data.settings.taskTypes || ['واجب', 'امتحان', 'مراجعة', 'إعادة'];
-  document.getElementById('r-type').innerHTML = types.map(function (t) {return "<option value=\"" + t + "\">" + t + "</option>";}).join('');
-  // تعبئة قائمة المدرسين
-  var tSel = document.getElementById('r-teacher');
-  if (tSel) {
-    tSel.innerHTML = '<option value="">-- اختياري --</option>' +
-    data.teachers.map(function (t) {return "<option value=\"" + t.id + "\">" + t.fname + " " + t.lname + " — " + t.subject + "</option>";}).join('');
-  }
-  document.getElementById('attempt-info').style.display = 'none';
-  if (data.students.length) onResultStudentChange();
+  toast('اختر تذكير التجديد لكل طالب من القائمة، لضمان عدم حظر النوافذ');
 }
 
 // ══════════════════════════════════════════════
@@ -7654,12 +7724,13 @@ function renderDashboard() {
       var d = daysDiff(s.subEnd);
       var col = d < 0 ? 'var(--danger)' : d <= 7 ? 'var(--warning)' : 'var(--info)';
       var lbl = d < 0 ? 'منتهي' : d === 0 ? 'ينتهي اليوم' : 'خلال ' + d + ' يوم';
-      return '<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 10px;background:var(--card);border-radius:8px;margin-bottom:5px;cursor:pointer" onclick="sendSubExpiryWA(' + s.id + ')">' +
+      return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;background:var(--card);border-radius:8px;margin-bottom:5px;flex-wrap:wrap">' +
       '<div>' +
-      '<div style="font-size:11px;font-weight:600">' + s.fname + ' ' + s.lname + '</div>' +
-      '<div style="font-size:9px;color:var(--muted)">' + s.subEnd + '</div>' +
+      '<div style="font-size:11px;font-weight:600">' + rzEscHTML(s.fname + ' ' + s.lname) + '</div>' +
+      '<div style="font-size:9px;color:var(--muted)">' + rzEscHTML(s.subEnd) + '</div>' +
       '</div>' +
       '<span style="font-size:9px;padding:3px 8px;border-radius:10px;background:rgba(248,113,113,0.1);color:' + col + '">' + lbl + '</span>' +
+      (rsSubCanRenew(s) ? '<button type="button" class="btn btn-wa btn-sm" onclick="sendSubExpiryWA(' + Number(s.id) + ')">تجديد الاشتراك</button>' : '') +
       '</div>';
     }).join('');
   }
@@ -8034,7 +8105,8 @@ function s360RenderComm(sid) {
   if (s && s.parentPhone) {
     html += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">';
     html += '<button class="btn btn-wa btn-sm" onclick="sendCustomWAStudent(' + sid + ')">إرسال رسالة مخصصة</button>';
-    if (feeStats(sid).remaining > 0) html += '<button class="btn btn-wa btn-sm" onclick="sendFeeWA(' + sid + ')">تذكير بالأقساط</button>';
+    if (feeStats(sid).remaining > 0 && rsCan('fees.view')) html += '<button class="btn btn-wa btn-sm" onclick="sendFeeWA(' + sid + ')">تذكير بالرسوم الأخرى</button>';
+    html += rsSubReminderButtons(s);
     html += '</div>';
   }
   html += '<div style="font-size:11px;font-weight:700;color:var(--text-3);margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px">سجل التواصل</div>';
@@ -8297,6 +8369,7 @@ function openStudentProfile(id) {
     profileHtml += '<div style="background:var(--card2);border-radius:7px;padding:6px"><div style="font-weight:700;color:var(--success);font-size:11px">' + fmt(s.subPaid || 0) + '</div><div style="font-size:8px;color:var(--muted)">المسدد</div></div>';
     profileHtml += '<div style="background:var(--card2);border-radius:7px;padding:6px"><div style="font-weight:700;color:' + (srem > 0 ? 'var(--danger)' : 'var(--success)') + ';font-size:11px">' + fmt(srem) + '</div><div style="font-size:8px;color:var(--muted)">' + (srem > 0 ? 'متبقي' : 'مكتمل') + '</div></div>';
     profileHtml += '</div></div>';
+    profileHtml += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">'+rsSubReminderButtons(s)+'</div>';
   }
   if (total > 0) {
     profileHtml += '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:10px">';
@@ -9908,7 +9981,7 @@ function renderFees() {
     '</div>' +
     '<div class="item-card-actions">' +
     '<button class="btn btn-success btn-sm" onclick="quickSubPayment(' + s.id + ')"> <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg> دفعة</button>' + (
-    s.parentPhone && rem > 0 ? '<button class="btn btn-wa btn-sm" onclick="sendSubExpiryWA(' + s.id + ')"></button>' : '') +
+    rsSubReminderButtons(s)) +
     '</div>' +
     '</div>' + (
     price > 0 ?
@@ -10995,7 +11068,7 @@ function renderSubsTab() {
     '<div style="font-size:9px;color:var(--muted)"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg> ' + (s.stage || '') + ' | بدأ: ' + (s.subStart || '—') + '</div>' + (
     !s.parentPhone ? '<div style="font-size:9px;color:var(--danger)"> لا يوجد رقم ولي أمر</div>' : '') +
     '</div>' + (
-    s.parentPhone ? '<button class="btn btn-wa btn-sm" onclick="sendSubExpiryWA(' + s.id + ')"> إشعار</button>' : '—') +
+    rsSubCanRenew(s) ? '<button class="btn btn-wa btn-sm" onclick="sendSubExpiryWA(' + Number(s.id) + ')">تجديد الاشتراك</button>' : (diff > RS_SUB_RENEWAL_NOTICE_DAYS ? '<span style="font-size:10px;color:var(--muted)">لم يحن التذكير بعد</span>' : '')) +
     '</div>';
   }).join('');
 }
@@ -11032,8 +11105,33 @@ function renderWaTab(tab) {
   } else
   if (tab === 'fees') {
     var el = document.getElementById('wa-tab-fees');
-    var debtors = data.students.map(function (s) {var fs = feeStats(s.id);return { s: s, total: fs.total, paid: fs.paid, remaining: fs.remaining };}).filter(function (x) {return x.remaining > 0;});
-    el.innerHTML = debtors.length ? debtors.map(function (item) {var s = item.s;var remaining = item.remaining;var paid = item.paid;var total = item.total;var pct = Math.round(paid / total * 100);return '<div class="wa-card"><div><div style="font-weight:700;font-size:12px">' + s.fname + ' ' + s.lname + '</div><div style="font-size:10px;color:var(--muted)">المتبقي: <b style="color:var(--danger)">' + fmt(remaining) + '</b> | مسدد ' + pct + '%</div>' + (s.parentPhone ? '' : '<div style="font-size:9px;color:var(--danger)">لا يوجد رقم ولي امر</div>') + '</div>' + (s.parentPhone ? '<button class="btn btn-wa btn-sm" onclick="sendFeeWA(' + s.id + ')">تذكير</button>' : '—') + '</div>';}).join('') : '<div class="empty"><div class="empty-icon"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"><polyline points=\"20 6 9 17 4 12\"/></svg></div><p>لا يوجد ديون</p></div>';
+    var dues = data.students.filter(function(s){return rsSubHasDue(s);});
+    var otherFees = data.students.map(function(s){return {s:s,stats:feeStats(s.id)};}).filter(function(x){return x.stats.remaining>0;});
+    if (!dues.length && !otherFees.length) {
+      el.innerHTML = '<div class="empty"><p>لا توجد أقساط أو رسوم مستحقة</p></div>';
+    } else {
+      var html = '';
+      if (dues.length) {
+        html += '<div style="font-size:12px;font-weight:700;margin-bottom:8px">أقساط الاشتراك</div>';
+        html += dues.map(function(s){
+          var rem = Number(s.subPrice)-Number(s.subPaid||0);
+          return '<div class="wa-card"><div><div style="font-weight:700;font-size:12px">'+rzEscHTML(s.fname+' '+s.lname)+'</div>'+
+          '<div style="font-size:10px;color:var(--muted)">المتبقي: <b style="color:var(--danger)">'+fmt(rem)+'</b> د.ع</div>'+
+          (!rsSubHasGuardianPhone(s)?'<div style="font-size:9px;color:var(--danger)">رقم ولي الأمر مفقود أو غير صالح</div>':'')+
+          '</div>'+(rsSubCanDue(s)?'<button type="button" class="btn btn-wa btn-sm" onclick="sendSubPaymentReminderWA('+Number(s.id)+')">تذكير بالقسط</button>':'')+'</div>';
+        }).join('');
+      }
+      if (otherFees.length) {
+        html += '<div style="font-size:12px;font-weight:700;margin:16px 0 8px">رسوم أخرى مستحقة</div>';
+        html += otherFees.map(function(x){var s=x.s, st=x.stats;
+          return '<div class="wa-card"><div><div style="font-weight:700;font-size:12px">'+rzEscHTML(s.fname+' '+s.lname)+'</div>'+
+          '<div style="font-size:10px;color:var(--muted)">المتبقي: <b style="color:var(--danger)">'+fmt(st.remaining)+'</b> د.ع</div>'+
+          (!rsSubHasGuardianPhone(s)?'<div style="font-size:9px;color:var(--danger)">رقم ولي الأمر مفقود أو غير صالح</div>':'')+
+          '</div>'+(rsSubHasGuardianPhone(s)?'<button type="button" class="btn btn-wa btn-sm" onclick="sendFeeWA('+Number(s.id)+')">تذكير بالرسوم</button>':'')+'</div>';
+        }).join('');
+      }
+      el.innerHTML = html;
+    }
   } else
   if (tab === 'bulk') {
     var el = document.getElementById('wa-tab-bulk');
@@ -11056,7 +11154,7 @@ function renderWaTab(tab) {
       return { s: s, days: daysDiff(s.subEnd) };
     }).sort(function (a, b) {return a.days - b.days;});
     if (!all.length) {el.innerHTML = '<div class="empty"><div class="empty-icon"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"18\" rx=\"2\"/><line x1=\"16\" y1=\"2\" x2=\"16\" y2=\"6\"/><line x1=\"8\" y1=\"2\" x2=\"8\" y2=\"6\"/><line x1=\"3\" y1=\"10\" x2=\"21\" y2=\"10\"/></svg></div><p>لا يوجد طلبة لديهم تاريخ انتهاء اشتراك</p></div>';return;}
-    el.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><span style="font-size:12px;font-weight:700">اشتراكات منتهية أو قاربت على الانتهاء</span><button class="btn btn-wa btn-sm" onclick="sendAllExpiryWA()"> إرسال للكل المنتهية</button></div>' +
+    el.innerHTML = '<div style="font-size:12px;font-weight:700;margin-bottom:12px">اشتراكات منتهية أو قاربت على الانتهاء — إرسال فردي لمنع حظر النوافذ</div>' +
     all.map(function (item) {
       var s = item.s;var days = item.days;
       var color = days < 0 ? 'var(--danger)' : days <= 7 ? 'var(--warning)' : 'var(--success)';
@@ -11067,7 +11165,7 @@ function renderWaTab(tab) {
       s.subStart ? '<div style="font-size:9px;color:var(--muted)">بدأ: ' + s.subStart + '</div>' : '') + (
       !s.parentPhone ? '<div style="font-size:9px;color:var(--danger)"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> لا يوجد رقم ولي أمر</div>' : '') +
       '</div>' + (
-      s.parentPhone ? '<button class="btn btn-wa btn-sm" onclick="sendSubExpiryWA(' + s.id + ')"> تذكير</button>' : '—') +
+      rsSubCanRenew(s) ? '<button class="btn btn-wa btn-sm" onclick="sendSubExpiryWA(' + Number(s.id) + ')">تجديد الاشتراك</button>' : (days > RS_SUB_RENEWAL_NOTICE_DAYS ? '<span style="font-size:10px;color:var(--muted)">لم يحن التذكير بعد</span>' : '')) +
       '</div>';
     }).join('');
   } else
