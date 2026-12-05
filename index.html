@@ -5134,41 +5134,41 @@ function migrateData(d) {
   d.nextId.schedule = d.nextId.schedule || 1;
   // Migrate topics: add status/order/dates if missing
   d.courseTopics = d.courseTopics.map(function (t) {
-    return { id: t.id, chapterId: t.chapterId, title: t.title || '',
+    return Object.assign({},t,{ id: t.id, chapterId: t.chapterId, title: t.title || '',
       status: t.status || 'لم يبدأ', order: t.order || 0,
-      startDate: t.startDate || '', endDate: t.endDate || '' };
+      startDate: t.startDate || '', endDate: t.endDate || '' });
   });
   // Migrate chapters: add order if missing
   d.courseChapters = d.courseChapters.map(function (c) {
-    return { id: c.id, courseId: c.courseId, title: c.title || '', order: c.order || 0 };
+    return Object.assign({},c,{ id: c.id, courseId: c.courseId, title: c.title || '', order: c.order || 0 });
   });
   // Migrate courses: add stage/grade/studentIds if missing
   d.courses = d.courses.map(function (c) {
     return Object.assign({ stage: c.stage || '', grade: c.grade || '', studentIds: c.studentIds || [] }, c);
   });
   d.students = d.students.map(function (s) {
-    return {
+    return Object.assign({},s,{
       id: s.id, fname: s.fname || '', lname: s.lname || '',
       stage: s.stage || 'ابتدائي', phone: s.phone || '',
       parentPhone: s.parentPhone || '', parentName: s.parentName || '',
       subStart: s.subStart || '', subEnd: s.subEnd || '',
       subPrice: s.subPrice || 0, subPaid: s.subPaid || 0,
       school: s.school || ''
-    };
+    });
   });
   d.results = d.results.map(function (r) {
-    return {
+    return Object.assign({},r,{
       id: r.id, studentId: r.studentId, type: r.type || 'امتحان',
       subject: r.subject || '', grade: r.grade || 0, max: r.max || 100,
       note: r.note || '', date: r.date || '', teacherId: r.teacherId || 0,
       attempt: r.attempt || 1
-    };
+    });
   });
   d.teacherAttendance = d.teacherAttendance.map(function (a) {
-    return {
+    return Object.assign({},a,{
       id: a.id, teacherId: a.teacherId, date: a.date || '',
       status: a.status || '', time: a.time || '', timeOut: a.timeOut || ''
-    };
+    });
   });
   return d;
 }
@@ -20114,6 +20114,388 @@ var prevDelTeacher=window.delTeacher;
 window.delTeacher=function(tid){if((data.payrollStatements||[]).some(function(x){return Number(x.teacherId)===Number(tid);})||(data.salaryPayments||[]).some(function(x){return Number(x.teacherId)===Number(tid);})||(data.teacherLeaves||[]).some(function(x){return Number(x.teacherId)===Number(tid);})){toast('لا يمكن حذف مدرس له كشف راتب أو دفعات مالية؛ احتفظ بسجلاته للأرشفة');return;}return prevDelTeacher.apply(this,arguments);};
 function init(){try{setPayModals();if(e('salaries-cards'))renderSalariesCards();}catch(ex){console.error('Payroll init',ex);}}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
+
+</script>
+<script id="rasid-sync-v2-patch">
+/* ══════════════════════════════════════════════════════════════════
+   RASID SYNC V2 • server-sequenced record synchronization, offline queue,
+   optimistic concurrency and idempotent financial operations.
+   Requires 01_install_sync.sql installed in Supabase before activating.
+   Keeps existing HTML and all of its legacy local CRUD flows intact.
+   ══════════════════════════════════════════════════════════════════ */
+(function(){
+'use strict';
+var RS_COLLECTIONS=['students','teachers','attendance','teacherAttendance','results','fees','payments','behaviors','waLog',
+ 'violationRecords','warningRecords','parentNotifications','expenses','salaries','salaryPayments','teacherLeaves',
+ 'payrollStatements','payrollAdjustments','subPayments','slips','financialAuditLog','courses','courseChapters','courseTopics',
+ 'schedules','appUsers','activityLog'];
+var RS_LOCAL_SETTINGS=['_localSavedAt','_lastCloudBackup','_ownerUserId','_ownerId'];
+var RS_SYNC_KEY='rasid_sync_v2_';
+var rsV2=null,rsV2Busy=false,rsV2Booting=false,rsV2Timer=null,rsV2Interval=null,rsV2Realtime=null,rsV2Notice='',rsV2Err='';
+var rsV2ClientId='';
+try{rsV2ClientId=localStorage.getItem('rasid_sync_device_id')||'';}catch(e){}
+function rsUuid(){
+ try{if(window.crypto && crypto.randomUUID)return crypto.randomUUID();}catch(e){}
+ var a='xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx';
+ return a.replace(/[xy]/g,function(c){var n=Math.floor(Math.random()*16);return (c==='x'?n:((n&3)|8)).toString(16);});
+}
+if(!rsV2ClientId){rsV2ClientId=rsUuid();try{localStorage.setItem('rasid_sync_device_id',rsV2ClientId);}catch(e){}}
+function rsClone(o){return o===undefined?undefined:JSON.parse(JSON.stringify(o));}
+function rsSame(a,b){return JSON.stringify(a)===JSON.stringify(b);}
+function rsOwnerId(){try{return String((data.settings&&(data.settings._ownerId||data.settings._ownerUserId))||(currentUser&&currentUser.id)||'');}catch(e){return '';}}
+function rsToken(){try{return sessionStorage.getItem('rasid_sync_staff_token')||'';}catch(e){return '';}}
+function rsArgs(){return (_entryMode==='employee'||_employeeEntryMode)?{p_staff_token:rsToken()}:{p_staff_token:null};}
+function rsCanCloud(){return !!(_supabase && navigator.onLine && rsOwnerId() && (_entryMode!=='employee'||!!rsToken()));}
+function rsClean(snapshot){
+ var s=rsClone(snapshot||{});delete s.activeProfileId;delete s.nextId;
+ if(s.settings)RS_LOCAL_SETTINGS.forEach(function(k){delete s.settings[k];});
+ return s;
+}
+function rsCollectionMap(arr){var map={};(Array.isArray(arr)?arr:[]).forEach(function(x){if(x&&x.id!=null)map[String(x.id)]=x;});return map;}
+function rsDiff(before,after,versions){
+ var ops=[];var a=rsClean(before),b=rsClean(after);
+ RS_COLLECTIONS.forEach(function(coll){
+  var old=rsCollectionMap(a[coll]),now=rsCollectionMap(b[coll]), ids={};
+  Object.keys(old).concat(Object.keys(now)).forEach(function(id){ids[id]=1;});
+  Object.keys(ids).forEach(function(id){
+   if(rsSame(old[id],now[id]))return;
+   var action=old[id]===undefined?'add':(now[id]===undefined?'delete':'update');
+   ops.push({opId:rsUuid(),collection:coll,id:id,action:action,baseRev:Number((versions||{})[coll+':'+id])||0,value:now[id]===undefined?null:rsClone(now[id])});
+  });
+ });
+ var os=a.settings||{},ns=b.settings||{},keys={};
+ Object.keys(os).concat(Object.keys(ns)).forEach(function(id){keys[id]=1;});
+ Object.keys(keys).forEach(function(id){
+  if(rsSame(os[id],ns[id]))return;
+  ops.push({opId:rsUuid(),collection:'settings',id:id,action:os[id]===undefined?'add':(ns[id]===undefined?'delete':'update'),baseRev:Number((versions||{})['settings:'+id])||0,value:ns[id]===undefined?null:rsClone(ns[id])});
+ });
+ return ops;
+}
+function rsOperationKey(op){return op.collection+':'+op.id;}
+function rsLocalOverlay(snapshot,queue){
+ var result=rsClone(snapshot||{});if(!result.settings)result.settings={};
+ (queue||[]).forEach(function(op){
+  if(op.collection==='settings'){
+   if(op.action==='delete')delete result.settings[op.id];else result.settings[op.id]=rsClone(op.value);return;
+  }
+  var list=result[op.collection];if(!Array.isArray(list))list=result[op.collection]=[];
+  var pos=list.findIndex(function(x){return x&&String(x.id)===op.id;});
+  if(op.action==='delete'){if(pos>=0)list.splice(pos,1);}
+  else if(pos>=0)list[pos]=rsClone(op.value);else list.push(rsClone(op.value));
+ });
+ return result;
+}
+function rsIdRange(){
+ // Avoid concurrent offline devices issuing identical legacy integer IDs.
+ // Device prefix is random 11-12 digits, below Number.MAX_SAFE_INTEGER and safe with parseInt.
+ var seed=0;
+ try{seed=Number(localStorage.getItem('rasid_sync_id_range'));}catch(e){}
+ if(!seed || seed<100000000000){seed=100000000000+Math.floor(Math.random()*700000)*1000000;
+  try{localStorage.setItem('rasid_sync_id_range',String(seed));}catch(e){}}
+ if(data && data.nextId)Object.keys(data.nextId).forEach(function(k){
+  var n=Number(data.nextId[k])||1;if(n<seed)data.nextId[k]=seed;
+ });
+}
+function rsLocalPersist(){
+ try{_stampOwner();localStorage.setItem('institute_v4',JSON.stringify(data));}catch(e){rsV2Err='تعذّر الحفظ المحلي: '+e.message;}
+ try{if(_idb)_idbSet(JSON.stringify(data),null);}catch(e){}
+}
+function rsStateKey(){return RS_SYNC_KEY+rsOwnerId();}
+function rsReadState(){return new Promise(function(resolve){
+ var k=rsStateKey();if(!k){resolve(null);return;}
+ function fallback(){try{var t=localStorage.getItem(k);resolve(t?JSON.parse(t):null);}catch(e){resolve(null);}}
+ if(!_idb){fallback();return;}
+ try{var tx=_idb.transaction(_IDB_STORE,'readonly');var req=tx.objectStore(_IDB_STORE).get(k);
+ req.onsuccess=function(){try{resolve(req.result?JSON.parse(req.result):null);}catch(e){fallback();}};
+ req.onerror=fallback;
+ }catch(e){fallback();}
+});}
+function rsStoreState(){
+ if(!rsV2)return;
+ var body;try{body=JSON.stringify(rsV2);}catch(e){rsV2Err='فشل تجهيز قائمة المزامنة';return;}
+ if(_idb){try{var tx=_idb.transaction(_IDB_STORE,'readwrite');tx.objectStore(_IDB_STORE).put(body,rsStateKey());
+  tx.onerror=function(){rsV2Err='تعذّر حفظ طابور المزامنة على الجهاز';rsPaint();};return;
+ }catch(e){}}
+ try{localStorage.setItem(rsStateKey(),body);}catch(e){rsV2Err='مساحة التخزين غير كافية لحماية المزامنة؛ صدّر نسخة احتياطية.';rsPaint();}
+}
+function rsSaveEmergencyBackup(v,reason){
+ var entry={at:new Date().toISOString(),reason:reason,document:rsClone(v)};
+ if(_idb){try{var t=_idb.transaction(_IDB_STORE,'readwrite');t.objectStore(_IDB_STORE).put(JSON.stringify(entry),'rs_sync_recovery_'+rsOwnerId()+'_'+Date.now());return;}catch(e){}}
+ try{localStorage.setItem('rasid_emergency_'+rsOwnerId(),JSON.stringify(entry));}catch(e){}
+}
+function rsSetStatus(text,type){
+ rsV2Notice=text;rsV2Err=type==='error'?text:'';rsPaint();
+}
+function rsPaint(){
+ var b=document.getElementById('rs-sync-v2-status');
+ if(!b){var x=document.getElementById('save-indicator');if(!x || !x.parentNode)return;
+  b=document.createElement('button');b.type='button';b.id='rs-sync-v2-status';b.onclick=rsShowPanel;
+  b.style.cssText='font:700 10px inherit;max-width:240px;padding:5px 9px;border-radius:10px;border:1px solid rgba(212,166,90,.3);background:rgba(212,166,90,.08);color:var(--gold);cursor:pointer;white-space:normal;text-align:center;margin-inline-start:6px;';
+  x.parentNode.appendChild(b);
+ }
+ var n=rsV2&&rsV2.queue?rsV2.queue.length:0;
+ var conflicts=rsV2&&rsV2.queue?rsV2.queue.filter(function(x){return x.conflict;}).length:0;
+ var state=rsV2Err?'error':(conflicts||rsV2&&rsV2.bootstrapPending?'conflict':n?'pending':'ok');
+ b.style.borderColor=state==='error'?'rgba(239,83,80,.5)':state==='conflict'?'rgba(255,170,20,.55)':'rgba(212,166,90,.3)';
+ b.textContent=rsV2Err?'⚠ '+rsV2Err:(rsV2&&rsV2.bootstrapPending?'⚠ اختلاف بين نسختين — اضغط للمراجعة':conflicts?'⚠ تعارض '+conflicts+' — اضغط للمراجعة':
+   !rsV2?'⚙ المزامنة قيد التهيئة':n?'☁ محفوظ محلياً • '+n+' بانتظار المزامنة':rsV2Busy?'☁ جاري المزامنة':'✓ متزامن على الأجهزة');
+ b.title='انقر لمراجعة المزامنة والتعارضات';
+}
+function rsEsc(s){return String(s===undefined||s===null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function rsShowPanel(){
+ var modal=document.getElementById('rs-sync-v2-modal');
+ if(!modal){modal=document.createElement('div');modal.id='rs-sync-v2-modal';modal.className='modal-overlay';
+  modal.style.cssText='position:fixed;inset:0;z-index:999999;display:flex;justify-content:center;align-items:center;background:rgba(0,0,0,.68);padding:16px';
+  modal.onclick=function(e){if(e.target===modal)modal.remove();};document.body.appendChild(modal);
+ }
+ var queue=rsV2&&rsV2.queue||[],h='<div style="background:var(--surface,#1b1e24);color:var(--text,#eee);border:1px solid var(--border,#333);border-radius:16px;padding:20px;max-width:520px;width:100%;max-height:82vh;overflow:auto;direction:rtl;box-shadow:0 14px 60px #0009">';
+ h+='<div style="display:flex;justify-content:space-between;align-items:center"><b>حالة مزامنة راصد</b><button type="button" onclick="document.getElementById(\'rs-sync-v2-modal\').remove()">✕</button></div>';
+ h+='<p style="font-size:12px">'+rsEsc(rsV2Err||rsV2Notice||'تُحفظ العمليات محلياً ثم تُعتمد على الخادم حسب إصدار كل سجل.')+'</p>';
+ if(rsV2&&rsV2.bootstrapPending){h+='<p style="color:#efb84d;font-size:12px">اختلفت البيانات المحلية عن نسخة السحابة عند تشغيل نظام المزامنة للمرة الأولى. احتفظنا بنسخة استرداد ولم نفرض اختياراً صامتاً.</p>';
+  h+='<button type="button" onclick="rsSyncChooseBootstrap(\'local\')" style="padding:8px">إرسال تعديلات الجهاز إلى الخادم</button> <button type="button" onclick="rsSyncChooseBootstrap(\'cloud\')" style="padding:8px">اعتماد بيانات الخادم</button>';
+ }
+ h+='<div style="font-size:12px;margin:10px 0">العمليات المعلقة: <strong>'+queue.length+'</strong> — التعارضات: <strong>'+queue.filter(function(o){return o.conflict;}).length+'</strong></div>';
+ queue.filter(function(o){return o.conflict;}).slice(0,50).forEach(function(o){
+  var k=rsEsc(o.collection+' / '+o.id);h+='<div style="padding:10px;border:1px solid #d8a3446b;border-radius:10px;margin:8px 0;font-size:12px">'+k+' — يوجد تعديل أحدث على الخادم.';
+  h+='<div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:8px"><button type="button" onclick="rsSyncResolve(\''+rsEsc(o.opId)+'\',\'local\')">اعتماد تعديلي الآن</button>';
+  h+='<button type="button" onclick="rsSyncResolve(\''+rsEsc(o.opId)+'\',\'server\')">اعتماد تعديل الخادم</button></div></div>';
+ });
+ h+='<div style="display:flex;gap:10px;margin-top:12px"><button type="button" onclick="rsSyncDownloadLocal()">تصدير نسخة الجهاز</button><button type="button" onclick="rsSyncNow()">مزامنة الآن</button><button type="button" onclick="document.getElementById(\'rs-sync-v2-modal\').remove()">إغلاق</button></div>';
+ h+='</div>';modal.innerHTML=h;
+}
+function rsQueueChanges(oldState,newState){
+ if(!rsV2||rsV2.bootstrapPending)return;
+ var ops=rsDiff(oldState,newState,rsV2.versions);
+ ops.forEach(function(op){
+  var key=rsOperationKey(op),found=-1;
+  for(var i=rsV2.queue.length-1;i>=0;i--){if(rsOperationKey(rsV2.queue[i])===key&&!rsV2.queue[i].inFlight&&!rsV2.queue[i].conflict){found=i;break;}}
+  if(found>=0){
+   var old=rsV2.queue[found];
+   if(old.action==='add' && op.action==='delete'){rsV2.queue.splice(found,1);return;}
+   // Preserve the idempotency key for a mutation not yet sent.
+   old.value=rsClone(op.value);old.action=old.action==='add'?'add':op.action;
+  }else rsV2.queue.push(op);
+ });
+ rsV2.shadow=rsClone(newState);rsStoreState();rsPaint();rsSchedule();
+}
+function rsAdoptRemote(raw){
+ if(!rsV2||!raw||!raw.data)return;
+ var remote=rsClone(raw.data);var before=rsClean(data);
+ rsV2.base=rsClone(remote);rsV2.versions=raw.versions||{};rsV2.revision=Number(raw.revision)||0;
+ // Rebase remaining local writes on latest snapshot without discarding pending edits.
+ var combined=rsLocalOverlay(remote,rsV2.queue);
+ var lastNext=rsClone(data.nextId||{}),lastActive=data.activeProfileId;
+ data=migrateData(combined);data.nextId=lastNext;data.activeProfileId=lastActive;
+ rsIdRange();_invalidateCache();rsLocalPersist();
+ rsV2.shadow=rsClone(data);rsStoreState();rsPaint();
+ if(!rsSame(before,rsClean(data))){try{renderCurrentPage();rsUiQueue();}catch(e){}}
+}
+function rsSchedule(delay){
+ if(!rsV2||rsV2.bootstrapPending)return;
+ clearTimeout(rsV2Timer);rsV2Timer=setTimeout(function(){rsSyncFlush();},delay===undefined?1800:delay);
+}
+async function rsRpc(method,args){
+ var res=await Promise.race([Promise.resolve(_supabase.rpc(method,args)),
+   new Promise(function(_,reject){setTimeout(function(){reject(new Error('انتهت مهلة الاتصال بالخادم — بقيت البيانات محفوظة محلياً'));},15000);})]);
+ if(res.error)throw new Error(res.error.message||'تعذر الاتصال بقاعدة البيانات');
+ return res.data;
+}
+async function rsSyncPull(){
+ if(!rsV2||rsV2Busy||rsV2.bootstrapPending||!rsCanCloud())return;
+ rsV2Busy=true;
+ try{var r=await rsRpc('rasid_sync_pull',rsArgs());
+  rsAdoptRemote(r);rsV2Err='';rsV2Notice='تم استلام التحديثات من الأجهزة الأخرى';
+ }catch(e){rsV2Err=e.message;}
+ rsV2Busy=false;rsPaint();
+}
+async function rsSyncFlush(){
+ if(!rsV2||rsV2Busy||rsV2.bootstrapPending||!rsCanCloud())return;
+ var batch=rsV2.queue.filter(function(x){return !x.conflict;}).slice(0,80);
+ if(!batch.length){await rsSyncPull();return;}
+ rsV2Busy=true;batch.forEach(function(x){x.inFlight=true;});rsStoreState();rsPaint();
+ try{
+  var response=await rsRpc('rasid_sync_push',Object.assign({p_client_id:rsV2ClientId,p_ops:batch.map(function(x){var y=rsClone(x);delete y.inFlight;delete y.conflict;return y;})},rsArgs()));
+  var accepted={};(response.accepted||[]).forEach(function(id){accepted[id]=1;});
+  rsV2.queue=rsV2.queue.filter(function(x){return !accepted[x.opId];});
+  var conflictMap={};(response.conflicts||[]).forEach(function(c){conflictMap[c.opId]=c;});
+  rsV2.queue.forEach(function(x){
+   x.inFlight=false;
+   if(conflictMap[x.opId])x.conflict=conflictMap[x.opId];
+   else if(batch.some(function(b){return b.opId===x.opId;}))x.conflict={message:'تعذّر تأكيد العملية'};
+   else if(batch.some(function(b){return accepted[b.opId] && rsOperationKey(b)===rsOperationKey(x);})){x.baseRev=Number((response.versions||{})[rsOperationKey(x)])||0;}
+  });
+  rsAdoptRemote(response);
+  rsV2Err='';rsV2Notice=rsV2.queue.length?'بعض التعديلات ما زالت بانتظار المزامنة':'اكتملت المزامنة بنجاح';
+ }catch(e){
+  batch.forEach(function(x){x.inFlight=false;});rsV2Err=e.message;rsStoreState();
+ }
+ rsV2Busy=false;rsPaint();
+ if(rsV2&&rsV2.queue.some(function(x){return !x.conflict;}))rsSchedule(5000);
+}
+async function rsSyncBoot(){
+ if(rsV2Booting||rsV2)return;
+ rsV2Booting=true;rsPaint();
+ try{
+  if(!rsOwnerId())throw new Error('لم تُحدد هوية المعهد');
+  var local=rsClone(data),stored=await rsReadState();
+  if(!rsCanCloud()){
+   if(stored){rsV2=stored;rsV2.queue=(rsV2.queue||[]).map(function(o){o.inFlight=false;return o;});
+    rsQueueChanges(stored.shadow||local,local);rsV2Notice='محفوظ محلياً — بانتظار الاتصال أو جلسة الموظف';}
+   else rsV2Err='لا توجد جلسة مزامنة مصادق عليها؛ سجّل الدخول مع الإنترنت';
+   return;
+  }
+  var server;
+  try{server=await rsRpc('rasid_sync_pull',rsArgs());}
+  catch(e){
+   if(String(e.message).includes('NO_CLOUD_SNAPSHOT') && _entryMode!=='employee'){
+    server=await rsRpc('rasid_sync_bootstrap',{p_snapshot:rsClone(data)});
+   }else throw e;
+  }
+  // Never mix data from different institutes / signed-in owners.
+  var ownerOnServer=String((server.data&&server.data.settings&&
+      (server.data.settings._ownerId||server.data.settings._ownerUserId))||rsOwnerId());
+  if(ownerOnServer!==rsOwnerId())throw new Error('بيانات الخادم تخص معهداً مختلفاً — تم إيقاف المزامنة لحماية بياناتك');
+  // Reflect edits made while the initial cloud request was in flight.
+  local=rsClone(data);
+  if(stored && stored.base){
+   rsV2=stored;rsV2.queue=(stored.queue||[]).map(function(o){o.inFlight=false;return o;});
+   // Recover edits saved to app_data after an interrupted queue persistence.
+   rsQueueChanges(stored.shadow||local,local);
+   rsAdoptRemote(server);
+  }else{
+   rsV2={ownerId:rsOwnerId(),clientId:rsV2ClientId,base:rsClone(server.data),shadow:rsClone(local),
+     versions:server.versions||{},revision:Number(server.revision)||0,queue:[],bootstrapPending:false};
+   var localHasRecords=RS_COLLECTIONS.some(function(k){return Array.isArray(local[k])&&local[k].length>0;});
+   if(localHasRecords&&!rsSame(rsClean(local),rsClean(server.data))){
+    rsSaveEmergencyBackup(local,'initial migration: local != cloud');
+    rsV2.bootstrapPending=true;rsV2.bootstrapLocal=local;
+    rsV2Notice='توجد نسختان مختلفتان؛ اختر كيفية الدمج مرة واحدة';
+   }else rsAdoptRemote(server);
+   rsStoreState();
+  }
+  rsIdRange();rsLocalPersist();rsPaint();
+  if(rsV2.queue.some(function(x){return !x.conflict;}))rsSchedule(700);
+  // Poll on old clients if Realtime is unavailable; one source of truth remains the RPC.
+  if(rsV2Interval)clearInterval(rsV2Interval);
+  rsV2Interval=setInterval(function(){if(document.visibilityState==='visible')rsSyncPull();},12000);
+  // Realtime provides fast refresh, not required for correctness.
+  try{
+   if(_supabase && _supabase.channel){
+    if(rsV2Realtime)try{_supabase.removeChannel(rsV2Realtime);}catch(e){}
+    rsV2Realtime=_supabase.channel('rasid-v2-'+rsOwnerId().slice(0,28))
+      .on('postgres_changes',{event:'UPDATE',schema:'public',table:'app_backups',filter:'user_id=eq.'+rsOwnerId()},function(){if(rsV2&&!rsV2Busy)rsSyncPull();})
+      .subscribe();
+   }
+  }catch(e){}
+ }catch(e){rsV2Err='تعذّر تشغيل المزامنة الجديدة: '+e.message;console.warn('[Rasid Sync V2]',e);}
+ finally{rsV2Booting=false;rsPaint();}
+}
+function rsChooseBootstrap(choice){
+ if(!rsV2||!rsV2.bootstrapPending)return;
+ var local=rsClone(rsV2.bootstrapLocal),remote=rsClone(rsV2.base);
+ rsV2.bootstrapPending=false;delete rsV2.bootstrapLocal;
+ if(choice==='local'){
+  rsV2.queue=rsDiff(remote,local,rsV2.versions);
+  rsV2.shadow=rsClone(local);data=migrateData(local);rsIdRange();rsLocalPersist();rsSchedule(300);
+ }else{
+  rsV2.queue=[];rsAdoptRemote({data:remote,versions:rsV2.versions,revision:rsV2.revision});
+ }
+ rsStoreState();rsPaint();
+ var m=document.getElementById('rs-sync-v2-modal');if(m)m.remove();
+}
+function rsResolve(opId,choice){
+ if(!rsV2)return;
+ var i=rsV2.queue.findIndex(function(x){return x.opId===opId;});if(i<0)return;
+ var o=rsV2.queue[i],serverMap=rsCollectionMap(rsV2.base[o.collection]);
+ var server=o.collection==='settings'?(rsV2.base.settings||{})[o.id]:serverMap[o.id];
+ if(choice==='server')rsV2.queue.splice(i,1);
+ else{
+  o.conflict=null;o.baseRev=Number(rsV2.versions[rsOperationKey(o)])||0;
+  if(o.action==='add' && server!==undefined)o.action='update';
+  if(o.action==='update' && server===undefined)o.action='add';
+  if(o.action==='delete' && server===undefined)rsV2.queue.splice(i,1);
+ }
+ rsAdoptRemote({data:rsV2.base,versions:rsV2.versions,revision:rsV2.revision});
+ var m=document.getElementById('rs-sync-v2-modal');if(m)m.remove();rsSchedule(200);
+}
+window.rsSyncResolve=rsResolve;
+window.rsSyncChooseBootstrap=rsChooseBootstrap;
+window.rsSyncNow=function(){if(rsV2&&rsV2.bootstrapPending){rsShowPanel();return Promise.resolve();}return rsSyncFlush();};
+window.rsSyncDetails=rsShowPanel;
+window.rsSyncDownloadLocal=function(){
+ try{var payload={exportedAt:new Date().toISOString(),ownerId:rsOwnerId(),local:rsClone(data),pending:rsV2?rsClone(rsV2.queue):[],serverBaseline:rsV2?rsClone(rsV2.base):null};
+  var blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='rasid-sync-local-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(function(){URL.revokeObjectURL(url);},5000);
+ }catch(e){try{toast('تعذّر تصدير النسخة: '+e.message);}catch(ex){}}
+};
+window.rsSyncV2Debug=function(){return rsV2?{pending:rsV2.queue.length,revision:rsV2.revision,conflicts:rsV2.queue.filter(function(o){return !!o.conflict;}).length,initialized:!rsV2.bootstrapPending}:null;};
+
+// Disable legacy whole-snapshot cloud uploads and last-timestamp overwrite logic.
+// The new SQL guard also rejects writes from older application versions after v2 activation.
+window.autoCloudRestore=async function(){};
+window._periodicCloudPull=rsSyncPull;
+window._startCloudPull=function(){};
+window._scheduledCloudSync=function(){rsSchedule();};
+window.autoBackupSilent=async function(){await rsSyncFlush();};
+window.cloudBackupNow=async function(){
+ if(!rsV2){toast('يجب تشغيل المزامنة أولاً');return;}
+ if(rsV2.bootstrapPending){rsShowPanel();return;}
+ await rsSyncFlush();toast(rsV2.queue.length?'هناك عمليات معلقة — راجع حالة المزامنة':'تم فحص المزامنة السحابية');
+};
+window.restoreFromCloud=async function(){
+ if(!rsV2||!rsCanCloud()){toast('خدمة المزامنة غير متاحة الآن');return;}
+ if(rsV2.queue.length){toast('هناك تغييرات معلقة — راجعها قبل الاستعادة');rsShowPanel();return;}
+ if(!confirm('سيتم إعادة تحميل النسخة المعتمدة من الخادم، مع الاحتفاظ بنسخة استرداد محلية. هل تستمر؟'))return;
+ rsSaveEmergencyBackup(data,'manual cloud restore');await rsSyncPull();toast('تم تحديث البيانات من الخادم');
+};
+var rsOldSave=window.save;
+window.save=function(){
+ var result=rsOldSave.apply(this,arguments);
+ if(result===false)return result;
+ try{if(rsV2&&!rsV2.bootstrapPending){rsQueueChanges(rsV2.shadow||data,data);}}
+ catch(e){rsV2Err='خطأ في قائمة المزامنة: '+e.message;rsPaint();}
+ return result;
+};
+var rsOldStart=window.startApp;
+window.startApp=async function(){
+ var r=await rsOldStart.apply(this,arguments);
+ rsIdRange();rsLocalPersist();
+ await rsSyncBoot();return r;
+};
+var rsOldEmployee=window.doEmployeeLogin;
+window.doEmployeeLogin=async function(){
+ // Request an opaque server session once using the password already entered for login.
+ if(navigator.onLine&&_supabase){
+  try{
+   var code=(document.getElementById('login-instcode')||{}).value||'';
+   var user=(document.getElementById('login-emp-username')||{}).value||'';
+   var pass=(document.getElementById('login-emp-password')||{}).value||'';
+   if(code&&user&&pass){
+    var ticket=await rsRpc('rasid_sync_staff_open',{p_code:code,p_user:user,p_pass:pass});
+    if(ticket&&ticket.token)sessionStorage.setItem('rasid_sync_staff_token',ticket.token);
+   }
+  }catch(e){rsV2Err='تعذر تفعيل مزامنة الموظف: '+e.message;}
+ }
+ await rsOldEmployee.apply(this,arguments);
+ if(_entryMode==='employee'&&!rsV2)await rsSyncBoot();
+};
+var rsOldEmployeeExit=window.employeeExitToLogin;
+window.employeeExitToLogin=function(){
+ try{sessionStorage.removeItem('rasid_sync_staff_token');}catch(e){}
+ if(rsV2Interval){clearInterval(rsV2Interval);rsV2Interval=null;}
+ rsV2=null;return rsOldEmployeeExit.apply(this,arguments);
+};
+window.addEventListener('online',function(){if(!rsV2)rsSyncBoot();else rsSyncFlush();});
+window.addEventListener('focus',function(){if(rsV2)rsSyncFlush();});
+document.addEventListener('visibilitychange',function(){
+ if(document.visibilityState==='hidden'){
+  // Queue already persisted in IndexedDB; a final attempt may be suspended by the browser.
+  if(rsV2&&!rsV2.bootstrapPending)rsSyncFlush();
+ }else if(!rsV2)rsSyncBoot();else rsSyncFlush();
+});
+window.addEventListener('beforeunload',function(){rsStoreState();});
+setTimeout(rsPaint,0);
 })();
 
 </script>
