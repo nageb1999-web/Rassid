@@ -20359,7 +20359,8 @@ function rsV2PullSoon(delay){
  rsV2PullTimer=setTimeout(function(){
   rsV2PullTimer=null;
   // Multiple focus/visibility/realtime events often arrive together.
-  if(Date.now()-rsV2LastPull<1200)return;
+  if(Date.now()-rsV2LastPull<12000)return;
+  if(rsPendingCounts().ready){rsSchedule(350);return;}
   rsSyncPull();
  },delay===undefined?750:delay);
 }
@@ -20484,21 +20485,35 @@ function rsSaveEmergencyBackup(v,reason){
 function rsSetStatus(text,type){
  rsV2Notice=text;rsV2Err=type==='error'?text:'';rsPaint();
 }
+function rsPendingCounts(){
+ var q=rsV2&&rsV2.queue||[],r={total:q.length,ready:0,conflicts:0,active:0};
+ for(var i=0;i<q.length;i++){
+  if(q[i].conflict)r.conflicts++;
+  else {r.ready++;if(q[i].inFlight)r.active++;}
+ }
+ return r;
+}
 function rsPaint(){
  var b=document.getElementById('rs-sync-v2-status');
- if(!b){var x=document.getElementById('save-indicator');if(!x || !x.parentNode)return;
+ if(!b){var x=document.getElementById('save-indicator');if(!x||!x.parentNode)return;
   b=document.createElement('button');b.type='button';b.id='rs-sync-v2-status';b.onclick=rsShowPanel;
   b.style.cssText='font:700 10px inherit;max-width:240px;padding:5px 9px;border-radius:10px;border:1px solid rgba(212,166,90,.3);background:rgba(212,166,90,.08);color:var(--gold);cursor:pointer;white-space:normal;text-align:center;margin-inline-start:6px;';
   x.parentNode.appendChild(b);
  }
- var n=rsV2&&rsV2.queue?rsV2.queue.length:0;
- var conflicts=rsV2&&rsV2.queue?rsV2.queue.filter(function(x){return x.conflict;}).length:0;
- var state=rsV2Err?'error':(conflicts||rsV2&&rsV2.bootstrapPending?'conflict':n?'pending':'ok');
+ var counts=rsPendingCounts();
+ var state=rsV2Err?'error':(rsV2&&rsV2.bootstrapPending||counts.conflicts?'conflict':counts.ready?'pending':'ok');
  b.style.borderColor=state==='error'?'rgba(239,83,80,.5)':state==='conflict'?'rgba(255,170,20,.55)':'rgba(212,166,90,.3)';
- b.textContent=rsV2Err?'⚠ '+rsV2Err:(rsV2&&rsV2.bootstrapPending?'⚠ اختلاف بين نسختين — اضغط للمراجعة':conflicts?'⚠ تعارض '+conflicts+' — اضغط للمراجعة':
-   !rsV2?'◷ البيانات المحلية جاهزة • التحقق من السحابة':n?'☁ محفوظ محلياً • '+n+' بانتظار المزامنة':rsV2Busy?'☁ جاري المزامنة':'✓ متزامن على الأجهزة');
- b.title='انقر لمراجعة المزامنة والتعارضات';
+ // A large journal is not a loading screen: data is already accessible locally.
+ if(rsV2Err)b.textContent='⚠ المزامنة متوقفة — راجع التفاصيل';
+ else if(rsV2&&rsV2.bootstrapPending)b.textContent='⚠ اختلاف نسخ — مراجعة مطلوبة';
+ else if(counts.ready)b.textContent='☁ البيانات جاهزة • مزامنة بالخلفية'+(counts.conflicts?' ⚠ مراجعة':'');
+ else if(counts.conflicts)b.textContent='⚠ '+counts.conflicts+' تعارض يحتاج مراجعة';
+ else if(rsV2Busy)b.textContent='☁ التحقق من السحابة';
+ else if(!rsV2)b.textContent='◷ البيانات المحلية جاهزة';
+ else b.textContent='✓ تمت المزامنة';
+ b.title=counts.ready+' قابلة للإرسال، '+counts.conflicts+' تحتاج مراجعة. اضغط للتفاصيل.';
 }
+
 function rsEsc(s){return String(s===undefined||s===null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function rsShowPanel(){
  var modal=document.getElementById('rs-sync-v2-modal');
@@ -20510,9 +20525,17 @@ function rsShowPanel(){
  h+='<div style="display:flex;justify-content:space-between;align-items:center"><b>حالة مزامنة راصد</b><button type="button" onclick="document.getElementById(\'rs-sync-v2-modal\').remove()">✕</button></div>';
  h+='<p style="font-size:12px">'+rsEsc(rsV2Err||rsV2Notice||'تُحفظ العمليات محلياً ثم تُعتمد على الخادم حسب إصدار كل سجل.')+'</p>';
  if(rsV2&&rsV2.bootstrapPending){h+='<p style="color:#efb84d;font-size:12px">اختلفت البيانات المحلية عن نسخة السحابة عند تشغيل نظام المزامنة للمرة الأولى. احتفظنا بنسخة استرداد ولم نفرض اختياراً صامتاً.</p>';
-  h+='<button type="button" onclick="rsSyncChooseBootstrap(\'local\')" style="padding:8px">إرسال تعديلات الجهاز إلى الخادم</button> <button type="button" onclick="rsSyncChooseBootstrap(\'cloud\')" style="padding:8px">اعتماد بيانات الخادم</button>';
+  h+='<button type="button" onclick="rsSyncChooseBootstrap(\'safe\')" style="padding:8px">دمج آمن دون حذف سجلات</button>';
  }
- h+='<div style="font-size:12px;margin:10px 0">العمليات المعلقة: <strong>'+queue.length+'</strong> — التعارضات: <strong>'+queue.filter(function(o){return o.conflict;}).length+'</strong></div>';
+ var stats=rsPendingCounts();
+ h+='<div style="font-size:12px;margin:10px 0;line-height:1.9">البيانات متاحة الآن من الجهاز. المزامنة تعمل بالخلفية ولا تمنع الاستخدام.<div>قابلة للإرسال: <strong>'+stats.ready+'</strong> — تحتاج مراجعة: <strong>'+stats.conflicts+'</strong> — الإجمالي: '+stats.total+'</div></div>';
+ if(stats.ready){h+='<div style="font-size:11px;color:var(--muted);margin-bottom:8px">يرسل راصد العمليات تباعاً، ولا يحذف أي عملية دون تأكيد الخادم.</div>';}
+ if(stats.conflicts){
+  var cats={};queue.filter(function(o){return !!o.conflict;}).forEach(function(o){cats[o.collection]=(cats[o.collection]||0)+1;});
+  var labels=Object.keys(cats).sort(function(a,b){return cats[b]-cats[a];}).slice(0,7).map(function(k){return rsEsc(k)+': '+cats[k];});
+  h+='<div style="font-size:11px;color:#efb84d;line-height:1.8;margin-bottom:10px">عمليات تحتاج مراجعة (لا يمكن إرسالها تلقائياً): '+labels.join('، ')+'</div>';
+ }
+
  queue.filter(function(o){return o.conflict;}).slice(0,50).forEach(function(o){
   var k=rsEsc(o.collection+' / '+o.id);h+='<div style="padding:10px;border:1px solid #d8a3446b;border-radius:10px;margin:8px 0;font-size:12px">'+k+' — يوجد تعديل أحدث على الخادم.';
   h+='<div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:8px"><button type="button" onclick="rsSyncResolve(\''+rsEsc(o.opId)+'\',\'local\')">اعتماد تعديلي الآن</button>';
@@ -20524,6 +20547,7 @@ function rsShowPanel(){
 function rsQueueChanges(oldState,newState){
  if(!rsV2||rsV2.bootstrapPending)return;
  var ops=rsDiff(oldState,newState,rsV2.versions);
+ if(!ops.length)return; // No data delta: no new timer, queue rewrite or network pull.
  ops.forEach(function(op){
   var key=rsOperationKey(op),found=-1;
   for(var i=rsV2.queue.length-1;i>=0;i--){if(rsOperationKey(rsV2.queue[i])===key&&!rsV2.queue[i].inFlight&&!rsV2.queue[i].conflict){found=i;break;}}
@@ -20536,40 +20560,175 @@ function rsQueueChanges(oldState,newState){
  });
  rsV2.shadow=rsClone(newState);rsStoreState();rsPaint();rsSchedule();
 }
+/* SAFE SYNC RECOVERY • 2026-12-06
+ * The former "server has fewer records" tripwire blocked both pull AND push,
+ * making a stale snapshot impossible to repair. Treat a missing row as a
+ * candidate addition only if its version has never been assigned by V2. If
+ * the server has a tombstone/revision, quarantine it as a conflict instead.
+ * Never infer DELETE from a record missing on a particular device.
+ */
+var rsV2RescueKey='rasid_sync_safe_rescue_';
+function rsCombineLocalHistory(current,older){
+ // An older shadow/bootstrap copy may contain records that a broken login
+ // accidentally dropped. Recover union, NEVER synthesize DELETE on startup.
+ var out=rsClone(current||{});
+ if(!older||!older.settings)return out;
+ RS_COLLECTIONS.forEach(function(k){
+  if(!Array.isArray(out[k]))out[k]=[];
+  var ids=rsCollectionMap(out[k]);
+  (Array.isArray(older[k])?older[k]:[]).forEach(function(row){
+   if(row && row.id!=null && ids[String(row.id)]===undefined){
+    out[k].push(rsClone(row));ids[String(row.id)]=row;
+   }
+  });
+ });
+ out.settings=out.settings||{};
+ Object.keys(older.settings||{}).forEach(function(k){
+  if(out.settings[k]===undefined)out.settings[k]=rsClone(older.settings[k]);
+ });
+ return out;
+}
+function rsHasPendingRecord(coll,id){
+ return !!(rsV2 && (rsV2.queue||[]).some(function(o){return o.collection===coll && String(o.id)===String(id);}));
+}
+function rsSafeRecoverMissing(remote,versions,local,includeShared){
+ if(!rsV2||!remote||!local)return {added:0,conflicts:0};
+ var added=0,conflicts=0;
+ RS_COLLECTIONS.forEach(function(coll){
+  var serverMap=rsCollectionMap(remote[coll]);
+  (Array.isArray(local[coll])?local[coll]:[]).forEach(function(row){
+   if(!row||row.id===undefined||row.id===null)return;
+   var id=String(row.id),key=coll+':'+id;
+   if(rsHasPendingRecord(coll,id))return;
+   var onServer=serverMap[id];
+   if(onServer===undefined){
+    var rev=Number((versions||{})[key])||0;
+    var op={opId:rsUuid(),collection:coll,id:id,action:'add',baseRev:rev?rev:0,value:rsClone(row)};
+    // The existence of a revision without a row implies a deletion/tombstone.
+    // Financial legacy rows are additionally guarded against accidental
+    // double-counting: if the student's paid total differs, or an equivalent
+    // payment is already on the server under another ID, do not auto-upload.
+    var ambiguousMoney=false;
+    if(coll==='subPayments'){
+     var sid=String(row.studentId),localStudent=rsCollectionMap(local.students)[sid];
+     var remoteStudent=rsCollectionMap(remote.students)[sid];
+     ambiguousMoney=!remoteStudent||!localStudent||
+      Number(remoteStudent.subPaid||0)!==Number(localStudent.subPaid||0)||
+      (remote.subPayments||[]).some(function(p){return String(p.studentId)===sid&&
+       Number(p.amount)===Number(row.amount)&&String(p.date||'')===String(row.date||'');});
+    }else if(['payments','salaryPayments','expenses','salaries','fees','financialAuditLog','payrollStatements','payrollAdjustments'].indexOf(coll)>=0){
+     ambiguousMoney=true;
+    }
+    if(rev||ambiguousMoney){
+     op.conflict={message:rev?'السجل حُذف أو تغيّر على الخادم؛ يلزم مراجعة قبل استعادته':
+      'سجل مالي محلي غير موثّق على الخادم؛ يتطلب مراجعة قبل رفعه منعاً للتكرار أو اختلاف الرصيد',
+      serverRevision:rev,serverValue:null};conflicts++;
+    }else added++;
+    rsV2.queue.push(op);
+   }else if(includeShared && !rsSame(row,onServer)){
+    // On first migration we cannot know which legacy field edit is newest.
+    // Keep it visible and preserve both, but NEVER silently overwrite server.
+    var ver=Number((versions||{})[key])||0;
+    rsV2.queue.push({opId:rsUuid(),collection:coll,id:id,action:'update',baseRev:ver,value:rsClone(row),
+      conflict:{message:'محتوى السجل مختلف بين الجهاز والخادم؛ لم نختر نسخة تلقائياً',serverRevision:ver,serverValue:rsClone(onServer)}});
+    conflicts++;
+   }
+  });
+ });
+ if(includeShared && local.settings && remote.settings){
+  // Do not turn a legacy settings mismatch into destructive deletion operations.
+  Object.keys(local.settings).forEach(function(k){
+   if(RS_LOCAL_SETTINGS.indexOf(k)>=0||rsHasPendingRecord('settings',k))return;
+   var b=remote.settings[k];if(rsSame(local.settings[k],b))return;
+   var ver=Number((versions||{})['settings:'+k])||0;
+   rsV2.queue.push({opId:rsUuid(),collection:'settings',id:k,action:b===undefined?'add':'update',
+     baseRev:ver,value:rsClone(local.settings[k]),conflict:{message:'اختلاف في إعدادات المعهد؛ يلزم اختيار النسخة',serverRevision:ver,serverValue:rsClone(b)}});
+   conflicts++;
+  });
+ }
+ return {added:added,conflicts:conflicts};
+}
+function rsRememberRescueOnce(local,tag){
+ if(!rsV2)return;
+ var key=rsV2RescueKey+rsOwnerId()+'_'+String(rsV2.revision||0)+'_'+tag;
+ try{if(sessionStorage.getItem(key))return;sessionStorage.setItem(key,'1');}catch(e){}
+ rsSaveEmergencyBackup(local,'safe sync rescue: '+tag);
+}
 function rsAdoptRemote(raw){
  if(!rsV2||!raw||!raw.data)return false;
  if(rsV2.bootstrapPending){
-  rsV2Err='هناك اختلاف لم يُحسم بعد؛ ممنوع استبدال البيانات قبل تصدير نسخة ومراجعتها';rsPaint();return false;
+  rsV2Err='هناك اختلاف لم يُحسم بعد؛ لا تُستبدل البيانات قبل دمجها بأمان';rsPaint();return false;
  }
- var remote=rsClone(raw.data);var before=rsClean(data);
+ var remote=rsClone(raw.data),before=rsClean(data);
  if(!Array.isArray(remote.students)||!Array.isArray(remote.results)||!remote.settings){
-  rsV2Err='نسخة الخادم ناقصة؛ مُنع استبدال البيانات المحلية';rsPaint();return false;
+  rsV2Err='استجابة الخادم لا تحتوي بيانات سليمة؛ حُفظت نسخة الجهاز';rsPaint();return false;
  }
- // Safety tripwire: refuse a destructive whole-snapshot replacement (never silently zero data).
+ // No wholesale count-based block. Quarantine conflicts, recover only missing
+ // records with no recorded server revision, and preserve remote-only records.
  var dangerous=['students','teachers','results','attendance','subPayments','payments','fees','expenses','slips'];
  var loss=dangerous.filter(function(k){
   var local=Array.isArray(data[k])?data[k].length:0,cloud=Array.isArray(remote[k])?remote[k].length:0;
   return local>0 && (cloud===0 || (local>=8 && cloud<Math.floor(local*0.35)));
  });
- if(loss.length){
-  rsV2Err='أوقفنا استبدال بيانات محلية بنسخة خادم أقل بكثير: '+loss.join('، ')+' — صدّر نسخة الجهاز وراجع السحابة';
-  rsV2.dataProtectionHold=true;rsPaint();return false;
+ // Check ALL missing local rows, including a single lost result/payment; the
+ // previous percentage threshold only caught extreme cases and could lose one.
+ var missingAny=RS_COLLECTIONS.some(function(k){
+  var map=rsCollectionMap(remote[k]);
+  return (Array.isArray(data[k])?data[k]:[]).some(function(x){return x&&x.id!=null&&map[String(x.id)]===undefined&&!rsHasPendingRecord(k,String(x.id));});
+ });
+ var rsNew={added:0,conflicts:0};
+ if(missingAny){
+  rsRememberRescueOnce(data,'remote missing local records '+loss.join(','));
+  rsNew=rsSafeRecoverMissing(remote,raw.versions||{},data,false);
  }
  rsV2.dataProtectionHold=false;
  rsV2.base=rsClone(remote);rsV2.versions=raw.versions||{};rsV2.revision=Number(raw.revision)||0;
- // Rebase remaining local writes on latest snapshot without discarding pending edits.
+ if(raw.updated_at)rsV2.updatedAt=String(raw.updated_at);
+ // The overlay retains *all* pending writes and quarantined local rows, while
+ // remote-only records are kept. A cloud pull is never treated as a deletion.
  var combined=rsLocalOverlay(remote,rsV2.queue);
  var lastNext=rsClone(data.nextId||{}),lastActive=data.activeProfileId;
  data=migrateData(combined);data.nextId=lastNext;data.activeProfileId=lastActive;
  rsIdRange();_invalidateCache();rsLocalPersist();
- rsV2.shadow=rsClone(data);rsStoreState();rsPaint();
- if(!rsSame(before,rsClean(data)))rsV2RefreshSafe();
+ rsV2.shadow=rsClone(data);rsStoreState();
+ if(rsNew.added||rsNew.conflicts){
+  rsV2Notice='تم الاحتفاظ بالسجلات الناقصة: '+rsNew.added+' بانتظار الرفع، '+rsNew.conflicts+' للمراجعة';
+  if(rsNew.added)rsSchedule(800);
+ }
+ rsPaint();if(!rsSame(before,rsClean(data)))rsV2RefreshSafe();
  return true;
 }
+// Backlog-safe sequential writer: never run concurrent snapshot writers.
+var rsV2BatchSize=25,rsV2RetryDelay=0;
 function rsSchedule(delay){
- if(!rsV2||rsV2.bootstrapPending)return;
- clearTimeout(rsV2Timer);rsV2Timer=setTimeout(function(){rsSyncFlush();},delay===undefined?1800:delay);
+ if(!rsV2||rsV2.bootstrapPending||document.visibilityState==='hidden')return;
+ if(!rsPendingCounts().ready)return; // Conflicts require a person; no endless retry loop.
+ clearTimeout(rsV2Timer);rsV2Timer=setTimeout(function(){rsV2Timer=null;rsSyncFlush();},delay===undefined?900:delay);
 }
+function rsBuildBatch(){
+ var available=(rsV2.queue||[]).filter(function(o){return !o.conflict&&!o.inFlight;});
+ var batch=available.slice(0,rsV2BatchSize),seen={};
+ batch.forEach(function(o){seen[o.opId]=true;});
+ // The staff RPC checks paired subPayments and student subPaid writes in one
+ // transaction; keep them together even when they straddle a batch boundary.
+ var add=function(o){if(o&&!seen[o.opId]&&batch.length<100){batch.push(o);seen[o.opId]=true;}};
+ batch.slice().forEach(function(o){
+  if(o.collection==='subPayments'&&o.action==='add'&&o.value){
+   var sid=String(o.value.studentId);
+   add(available.find(function(x){return x.collection==='students'&&String(x.id)===sid&&x.action==='update';}));
+  }
+  if(o.collection==='students'&&o.action==='update'){
+   add(available.find(function(x){return x.collection==='subPayments'&&x.action==='add'&&x.value&&String(x.value.studentId)===String(o.id);}));
+  }
+ });
+ // In each pair student data must be saved before the related payment.
+ batch.sort(function(a,b){return (a.collection==='students'?0:a.collection==='subPayments'?2:1)-(b.collection==='students'?0:b.collection==='subPayments'?2:1);});
+ return batch;
+}
+function rsPermanentBatchError(message){
+ return /INVALID_SYNC_|SYNC_PERMISSION_DENIED|PROTECTED_SETTING|APPEND_ONLY|STUDENT_PAYMENT_ONLY|INVALID_RECORD_DATA|TEACHER_.*_DENIED|ENROLLMENT_ONLY|INVALID_COLLECTION/i.test(String(message||''));
+}
+
 async function rsRpc(method,args){
  var res=await Promise.race([Promise.resolve(_supabase.rpc(method,args)),
    new Promise(function(_,reject){setTimeout(function(){reject(new Error('انتهت مهلة الاتصال بالخادم — بقيت البيانات محفوظة محلياً'));},15000);})]);
@@ -20586,41 +20745,89 @@ async function rsSyncPull(){
   // not advance, avoid expensive cloning, migration, localStorage/IndexedDB
   // writes and UI rendering. Local unsynced edits are already in the queue.
   var adopted=true;
-  if(Number(r&&r.revision)!==Number(rsV2.revision)){
+  if(Number(r&&r.revision)!==Number(rsV2.revision)||
+     (r&&r.updated_at&&String(r.updated_at)!==String(rsV2.updatedAt||''))){
    adopted=rsAdoptRemote(r);
-   if(adopted)rsV2Notice='تم استلام التحديثات من الأجهزة الأخرى';
+   if(adopted&&!rsV2Notice)rsV2Notice='تم استلام التحديثات من الأجهزة الأخرى';
   }
   if(adopted)rsV2Err='';
  }catch(e){rsV2Err=e.message;}
  rsV2Busy=false;rsPaint();
 }
 async function rsSyncFlush(){
- if(!rsV2||rsV2Busy||rsV2.bootstrapPending||rsV2.dataProtectionHold||!rsCanCloud())return;
- var batch=rsV2.queue.filter(function(x){return !x.conflict;}).slice(0,80);
- if(!batch.length){await rsSyncPull();return;}
- rsV2Busy=true;batch.forEach(function(x){x.inFlight=true;});rsStoreState();rsPaint();
+ if(!rsV2||rsV2Busy||rsV2.bootstrapPending||!rsCanCloud()||document.visibilityState==='hidden')return;
+ var batch=rsBuildBatch();
+ if(!batch.length){
+  // When the remaining journal consists of conflicts, another full pull is
+  // not progress. Keep the data available and show the actionable details.
+  if(!rsPendingCounts().conflicts)await rsSyncPull();else rsPaint();
+  return;
+ }
+ rsV2Busy=true;
+ batch.forEach(function(x){x.inFlight=true;});
+ // inFlight is transient, and each UUID survives app restart in the journal;
+ // avoid writing huge baseline/shadow snapshots simply to mark a request busy.
+ rsPaint();
+ var start=Date.now(),acceptedCount=0,hadValidResponse=false;
  try{
   var response=await rsRpc('rasid_sync_push',Object.assign({p_client_id:rsV2ClientId,p_ops:batch.map(function(x){var y=rsClone(x);delete y.inFlight;delete y.conflict;return y;})},rsArgs()));
-  var accepted={};(response.accepted||[]).forEach(function(id){accepted[id]=1;});
+  if(!response||!Array.isArray(response.accepted)||!Array.isArray(response.conflicts)||!response.data)throw new Error('استجابة مزامنة غير مكتملة؛ العمليات محفوظة محلياً');
+  hadValidResponse=true;
+  var accepted={};response.accepted.forEach(function(id){accepted[id]=1;});
+  acceptedCount=batch.filter(function(x){return !!accepted[x.opId];}).length;
   rsV2.queue=rsV2.queue.filter(function(x){return !accepted[x.opId];});
-  var conflictMap={};(response.conflicts||[]).forEach(function(c){conflictMap[c.opId]=c;});
+  var conflictMap={};response.conflicts.forEach(function(c){conflictMap[c.opId]=c;});
+  var batchIds={};batch.forEach(function(x){batchIds[x.opId]=true;});
   rsV2.queue.forEach(function(x){
    x.inFlight=false;
    if(conflictMap[x.opId])x.conflict=conflictMap[x.opId];
-   else if(batch.some(function(b){return b.opId===x.opId;}))x.conflict={message:'تعذّر تأكيد العملية'};
-   else if(batch.some(function(b){return accepted[b.opId] && rsOperationKey(b)===rsOperationKey(x);})){x.baseRev=Number((response.versions||{})[rsOperationKey(x)])||0;}
+   else if(batchIds[x.opId])x.conflict={message:'لم يؤكد الخادم اعتماد هذه العملية'};
+   else if(batch.some(function(b){return accepted[b.opId]&&rsOperationKey(b)===rsOperationKey(x);})){x.baseRev=Number((response.versions||{})[rsOperationKey(x)])||0;}
   });
   if(rsAdoptRemote(response)){
-   rsV2Err='';rsV2Notice=rsV2.queue.length?'بعض التعديلات ما زالت بانتظار المزامنة':'اكتملت المزامنة بنجاح';
+   rsV2Err='';rsV2Notice=rsPendingCounts().ready?'تُستكمل المزامنة في الخلفية':(rsPendingCounts().conflicts?'هناك تعارضات تتطلب مراجعة':'تمت المزامنة بنجاح');
   }else{
-   rsV2Notice='لم يُستبدل محتوى الجهاز لأن نسخة الخادم تحتاج مراجعة';
+   // Accepted opIds are confirmed by the server, but keep the remaining queue
+   // in persistent storage even if a malformed snapshot cannot be adopted.
+   rsStoreState();rsV2Err='تعذّر تحديث نسخة الجهاز من الرد؛ البيانات المحلية محفوظة';
   }
+  rsV2RetryDelay=0;
+  var elapsed=Date.now()-start;
+  // Adaptive batch size: never exceed 40 operations against the JSONB server.
+  if(acceptedCount && elapsed<2000)rsV2BatchSize=Math.min(40,rsV2BatchSize+5);
+  else if(elapsed>6500)rsV2BatchSize=Math.max(12,Math.floor(rsV2BatchSize*0.75));
  }catch(e){
-  batch.forEach(function(x){x.inFlight=false;});rsV2Err=e.message;rsStoreState();
+  batch.forEach(function(x){x.inFlight=false;});
+  rsV2Err=String(e&&e.message||e);
+  if(rsPermanentBatchError(rsV2Err)){
+   if(batch.length>1 && rsV2BatchSize>1){
+    // A single invalid row must not block all 994 queued rows forever.
+    rsV2BatchSize=Math.max(1,Math.floor(batch.length/2));
+    rsV2Notice='تحديد عملية غير مقبولة من الخادم دون حذفها';rsV2RetryDelay=350;
+   }else{
+    // At minimum batch size, a linked student/payment pair can still contain
+    // two operations. Quarantine the pair rather than retrying forever.
+    batch.forEach(function(o){var bad=rsV2.queue.find(function(x){return x.opId===o.opId;});
+     if(bad)bad.conflict={message:'رفض الخادم العملية: '+rsV2Err,reason:'SERVER_REJECTED'};});
+    rsV2Notice='احتفظ راصد بالعملية المرفوضة للمراجعة، ويستكمل بقية السجلات';
+    rsV2RetryDelay=350;
+   }
+  }else{
+   // Timeout/offline is not rejection. Re-send exact same UUID later;
+   // the server idempotency ledger prevents double payment operations.
+   rsV2RetryDelay=rsV2RetryDelay?Math.min(60000,Math.round(rsV2RetryDelay*1.8)):3000;
+  }
+  rsStoreState();
  }
  rsV2Busy=false;rsPaint();
- if(rsV2&&rsV2.queue.some(function(x){return !x.conflict;}))rsSchedule(5000);
+ var ready=rsPendingCounts().ready;
+ if(ready){
+  // If a batch succeeded, do not impose the old 5-second wait per batch.
+  // On a real error, back off to avoid overloading a slow Supabase project.
+  rsSchedule(rsV2RetryDelay||((acceptedCount||hadValidResponse)?200:1200));
+ }
 }
+
 async function rsSyncBoot(){
  if(rsV2Booting||rsV2)return;
  rsV2Booting=true;rsPaint();
@@ -20649,35 +20856,54 @@ async function rsSyncBoot(){
   if(stored && (stored.base || (stored.queue && stored.queue.length))){
    rsV2=stored;rsV2.queue=(stored.queue||[]).map(function(o){o.inFlight=false;return o;});
    if(!rsV2.base){rsV2.base=rsClone(server.data);rsV2.versions=server.versions||{};rsV2.revision=Number(server.revision)||0;rsV2.shadow=rsClone(local);}
-   // Preserve unresolved initial divergence. NEVER adopt remote while bootstrapPending.
    if(rsV2.bootstrapPending){
+    // Existing V2 installations may have been stuck indefinitely in a legacy
+    // "choose entire device or server" prompt. Recover it without creating
+    // any deletion op from a missing device record.
     var prior=rsLocalCandidate(stored.bootstrapLocal,'bootstrap rescue');
-    var present=rsLocalCandidate(local,'localStorage');
-    var rescue=rsChooseLocalCandidate(present,prior);
-    if(rescue && rescue.doc){
-     if(rescue.source==='bootstrap rescue'){
-      rsSaveEmergencyBackup(local,'before bootstrapPending local rescue on login');
-      data=migrateData(rsClone(rescue.doc));_invalidateCache();rsLocalPersist();
+    if(prior&&prior.doc){
+     rsRememberRescueOnce(prior.doc,'legacy bootstrap archive');
+     var preserved=rsCombineLocalHistory(local,prior.doc);
+     if(!rsSame(local,preserved)){
+      rsRememberRescueOnce(local,'before combining local snapshots');
+      data=migrateData(preserved);_invalidateCache();rsLocalPersist();
      }
-     rsV2.bootstrapLocal=rsClone(data);rsV2.shadow=rsClone(data);
     }
-    rsV2.base=rsClone(server.data);rsV2.versions=server.versions||{};rsV2.revision=Number(server.revision)||0;
-    rsV2Notice='حُفظت نسخة الجهاز عند اختلاف النسختين؛ لم نستبدلها بالخادم';
+    var candidate=rsClone(data);
+    rsRememberRescueOnce(candidate,'legacy bootstrap mismatch');
+    rsV2.bootstrapPending=false;delete rsV2.bootstrapLocal;
+    var findings=rsSafeRecoverMissing(server.data,server.versions||{},candidate,true);
+    rsV2.dataProtectionHold=false;
+    rsAdoptRemote(server);
+    rsV2Notice='دمج آمن: '+findings.added+' سجلات للرفع، '+findings.conflicts+' اختلافات للمراجعة';
     rsStoreState();
    }else{
-    // Recover edits saved to app_data after an interrupted queue persistence.
-    rsQueueChanges(stored.shadow||local,local);
+    // Recover orphaned records from older local shadow without mistaking a
+    // stale local read for deliberate deletion of dozens of server records.
+    var previous=rsLocalCandidate(stored.shadow,'previous sync shadow');
+    if(previous&&previous.doc){
+     var combinedLocal=rsCombineLocalHistory(local,previous.doc);
+     if(!rsSame(local,combinedLocal)){
+      rsRememberRescueOnce(local,'before recovering previous shadow');
+      data=migrateData(combinedLocal);_invalidateCache();rsLocalPersist();
+     }
+    }
+    // Reconstruct only ADD / UPDATE mutations missing from a stalled journal.
+    // A DELETE requires an explicit queued operation, not absence after login.
+    rsQueueChanges(stored.shadow||local,data);
     rsAdoptRemote(server);
    }
   }else{
    rsV2={ownerId:rsOwnerId(),clientId:rsV2ClientId,base:rsClone(server.data),shadow:rsClone(local),
-     versions:server.versions||{},revision:Number(server.revision)||0,queue:[],bootstrapPending:false};
+     versions:server.versions||{},revision:Number(server.revision)||0,updatedAt:String(server.updated_at||''),queue:[],bootstrapPending:false};
    var localHasRecords=RS_COLLECTIONS.some(function(k){return Array.isArray(local[k])&&local[k].length>0;});
    if(localHasRecords&&!rsSame(rsClean(local),rsClean(server.data))){
-    rsSaveEmergencyBackup(local,'initial migration: local != cloud');
-    rsV2.bootstrapPending=true;rsV2.bootstrapLocal=local;
-    rsV2Notice='توجد نسختان مختلفتان؛ اختر كيفية الدمج مرة واحدة';
-   }else rsAdoptRemote(server);
+    rsRememberRescueOnce(local,'initial migration: local != cloud');
+    // Merge non-destructively; never queue deletions from a whole-device diff.
+    var findings=rsSafeRecoverMissing(server.data,server.versions||{},local,true);
+    rsV2Notice='دمج آمن: '+findings.added+' سجلات للرفع، '+findings.conflicts+' اختلافات للمراجعة';
+   }
+   rsAdoptRemote(server);
    rsStoreState();
   }
   rsIdRange();rsLocalPersist();rsPaint();
@@ -20699,15 +20925,18 @@ async function rsSyncBoot(){
 }
 function rsChooseBootstrap(choice){
  if(!rsV2||!rsV2.bootstrapPending)return;
- var local=rsClone(rsV2.bootstrapLocal),remote=rsClone(rsV2.base);
- rsV2.bootstrapPending=false;delete rsV2.bootstrapLocal;
- if(choice==='local'){
-  rsV2.queue=rsDiff(remote,local,rsV2.versions);
-  rsV2.shadow=rsClone(local);data=migrateData(local);rsIdRange();rsLocalPersist();rsSchedule(300);
- }else{
-  rsV2.queue=[];rsAdoptRemote({data:remote,versions:rsV2.versions,revision:rsV2.revision});
+ // Do not expose the old destructive "choose whole snapshot" operation.
+ // Even when invoked from cached UI, merge safely instead of generating deletes.
+ var local=rsClone(rsV2.bootstrapLocal||data),remote=rsClone(rsV2.base||{});
+ if(!Array.isArray(remote.students)||!Array.isArray(remote.results)){
+  rsV2Err='الخادم غير جاهز؛ صدّر بيانات الجهاز وراجع الاتصال';rsPaint();return;
  }
- rsStoreState();rsPaint();
+ rsRememberRescueOnce(local,'manual legacy bootstrap safe merge');
+ rsV2.bootstrapPending=false;delete rsV2.bootstrapLocal;
+ var res=rsSafeRecoverMissing(remote,rsV2.versions||{},local,true);
+ rsAdoptRemote({data:remote,versions:rsV2.versions,revision:rsV2.revision});
+ rsV2Notice='دمج محافظ: '+res.added+' إضافات، '+res.conflicts+' تعارضات تحتاج مراجعة';
+ rsStoreState();rsPaint();if(res.added)rsSchedule(700);
  var m=document.getElementById('rs-sync-v2-modal');if(m)m.remove();
 }
 function rsResolve(opId,choice){
@@ -20727,7 +20956,7 @@ function rsResolve(opId,choice){
 }
 window.rsSyncResolve=rsResolve;
 window.rsSyncChooseBootstrap=rsChooseBootstrap;
-window.rsSyncNow=function(){if(rsV2&&rsV2.bootstrapPending){rsShowPanel();return Promise.resolve();}return rsSyncFlush();};
+window.rsSyncNow=function(){if(rsV2&&(rsV2.bootstrapPending||(!rsPendingCounts().ready&&rsPendingCounts().conflicts))){rsShowPanel();return Promise.resolve();}rsV2RetryDelay=0;return rsSyncFlush();};
 window.rsSyncDetails=rsShowPanel;
 window.rsSyncDownloadLocal=function(){
  try{var payload={exportedAt:new Date().toISOString(),ownerId:rsOwnerId(),local:rsClone(data),pending:rsV2?rsClone(rsV2.queue):[],serverBaseline:rsV2?rsClone(rsV2.base):null};
@@ -20735,7 +20964,7 @@ window.rsSyncDownloadLocal=function(){
   a.href=url;a.download='rasid-sync-local-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(function(){URL.revokeObjectURL(url);},5000);
  }catch(e){try{toast('تعذّر تصدير النسخة: '+e.message);}catch(ex){}}
 };
-window.rsSyncV2Debug=function(){return rsV2?{pending:rsV2.queue.length,revision:rsV2.revision,conflicts:rsV2.queue.filter(function(o){return !!o.conflict;}).length,initialized:!rsV2.bootstrapPending}:null;};
+window.rsSyncV2Debug=function(){if(!rsV2)return null;var c=rsPendingCounts();return {pending:c.total,ready:c.ready,conflicts:c.conflicts,active:c.active,revision:rsV2.revision,initialized:!rsV2.bootstrapPending,batchSize:rsV2BatchSize,retryDelay:rsV2RetryDelay};};
 window.rsSyncProtectLogout=function(){
  return new Promise(function(resolve){
   var snap;
