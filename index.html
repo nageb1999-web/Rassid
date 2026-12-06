@@ -5001,6 +5001,7 @@ var _idbAvailable = null; // null=غير محدد، true=يعمل، false=غير
 var _idb = null;
 
 function _openIDB(onSuccess, onFail) {
+  if (_idb && _idbAvailable === true) {onSuccess(_idb);return;}
   if (!window.indexedDB) {onFail();return;}
   try {
     var req = window.indexedDB.open(_IDB_NAME, 1);
@@ -5212,56 +5213,100 @@ function save() {
   }
 }
 
-// تحميل البيانات: IndexedDB أولاً، ثم localStorage كاحتياطي
-function initDB() {
-  return new Promise(function (resolve) {
-    _openIDB(function () {
-      _idbGet(function (raw) {
-        if (raw) {
-          try {
-            var d = typeof raw === 'string' ? JSON.parse(raw) : raw;
-            if (d && d.students) {
-              // ═══ فحص ملكية البيانات — عزل بين المعاهد ═══
-              var _idbOwner = d.settings && d.settings._ownerUserId;
-              var _curOwner = currentUser && currentUser.id;
-              if (_idbOwner && _curOwner && _idbOwner !== _curOwner) {
-                // بيانات معهد آخر — تجاوز إلى localStorage
-                _loadFromLS();resolve();return;
-              }
-              data = migrateData(d);_invalidateCache();try {localStorage.setItem('institute_v4', JSON.stringify(data));} catch (e) {}resolve();return;}
-          } catch (e) {}
-        }
-        _loadFromLS();resolve();
-      });
-    }, function () {_loadFromLS();resolve();});
+// RECOVERY HOTFIX — keep the newest valid per-institute snapshot when returning after logout.
+// The previous code always trusted IndexedDB even if it was older, then OVERWROTE localStorage.
+function rsLocalCandidate(raw,source){
+ try{
+  var doc=typeof raw==='string'?JSON.parse(raw):raw;
+  if(!doc || !Array.isArray(doc.students) || !doc.settings || !doc.nextId)return null;
+  var owner=String(doc.settings._ownerUserId||doc.settings._ownerId||'');
+  var activeOwner=currentUser&&currentUser.id?String(currentUser.id):'';
+  if(activeOwner && owner && owner!==activeOwner)return null;
+  var date=Date.parse(doc.settings._localSavedAt||'')||0;
+  var records=0;
+  ['students','teachers','attendance','teacherAttendance','results','subPayments','payments','fees','expenses','slips'].forEach(function(k){
+   if(Array.isArray(doc[k]))records+=doc[k].length;
   });
+  return {doc:doc,source:source,date:date,records:records,owner:owner};
+ }catch(e){return null;}
 }
-
-function _loadFromLS() {
-  var keys = ['institute_v4', 'institute_v3', 'institute_v2'];
-  for (var i = 0; i < keys.length; i++) {
-    var raw = localStorage.getItem(keys[i]);
-    if (raw) {
-      try {
-        var d = JSON.parse(raw);
-        if (d && d.students) {
-          // ═══ فحص ملكية البيانات — عزل بين المعاهد ═══
-          var _lsOwner = d.settings && d.settings._ownerUserId;
-          var _lsCur = currentUser && currentUser.id;
-          if (_lsOwner && _lsCur && _lsOwner !== _lsCur) {continue;}
-          data = migrateData(d);
-          _invalidateCache();
-          if (keys[i] !== 'institute_v4') {try {localStorage.setItem('institute_v4', JSON.stringify(data));} catch (e) {}}
-          if (_idb) {_idbSet(JSON.stringify(data), null);}
-          return;
-        }
-      } catch (e) {continue;}
-    }
-  }
-  data = defaultData();
-  _invalidateCache();
-  // لا نستدعي save() هنا — لتجنب الكتابة فوق بيانات لم تُحمَّل بعد
+function rsChooseLocalCandidate(a,b){
+ if(!a)return b;
+ if(!b)return a;
+ // Never compare unrelated institute snapshots as if they represented the same account.
+ if(a.owner&&b.owner&&a.owner!==b.owner){
+  var logged=currentUser&&currentUser.id?String(currentUser.id):'';
+  if(logged){if(a.owner===logged)return a;if(b.owner===logged)return b;}
+  return a; // caller always puts localStorage first; preserve it when user unknown
+ }
+ // A clear newer timestamp wins, but never silently replace a populated snapshot with zero records.
+ if(a.records>0 && b.records===0)return a;
+ if(b.records>0 && a.records===0)return b;
+ if(a.date!==b.date)return a.date>b.date?a:b;
+ if(a.records!==b.records)return a.records>b.records?a:b;
+ return a; // localStorage is synchronous and should win ties
 }
+function rsBackupSupersededSnapshot(candidate){
+ if(!candidate||!candidate.doc||!_idb)return;
+ try{
+  var key='rs_local_recovery_'+(candidate.owner||'unknown')+'_'+Date.now();
+  var tx=_idb.transaction(_IDB_STORE,'readwrite');
+  tx.objectStore(_IDB_STORE).put(JSON.stringify({reason:'older alternate local snapshot',at:new Date().toISOString(),data:candidate.doc}),key);
+ }catch(e){}
+}
+function rsFinishLocalLoad(chosen,other){
+ if(!chosen){data=defaultData();_invalidateCache();return;}
+ if(other && other.doc && JSON.stringify(chosen.doc)!==JSON.stringify(other.doc)){
+  rsBackupSupersededSnapshot(other);
+ }
+ data=migrateData(chosen.doc);_invalidateCache();
+ try{
+  var finalJson=JSON.stringify(data);
+  // Synchronize the two stores only AFTER the newest snapshot was selected.
+  if(chosen.source!=='localStorage')localStorage.setItem('institute_v4',finalJson);
+  if(_idb && chosen.source!=='IndexedDB')_idbSet(finalJson,null);
+ }catch(e){console.warn('[Rasid Recovery] Sync local snapshot failed:',e);}
+}
+function rsLatestLocalStorageCandidate(){
+ var keys=['institute_v4','institute_v3','institute_v2'],best=null;
+ for(var i=0;i<keys.length;i++){
+  try{
+   var c=rsLocalCandidate(localStorage.getItem(keys[i]),'localStorage');
+   if(c)best=rsChooseLocalCandidate(best,c);
+  }catch(e){}
+ }
+ return best;
+}
+function initDB(){
+ return new Promise(function(resolve){
+  var ls=rsLatestLocalStorageCandidate();
+  _openIDB(function(){
+   _idbGet(function(raw){
+    var db=rsLocalCandidate(raw,'IndexedDB');
+    var chosen=rsChooseLocalCandidate(ls,db);
+    rsFinishLocalLoad(chosen,chosen===ls?db:ls);
+    resolve();
+   });
+  },function(){rsFinishLocalLoad(ls,null);resolve();});
+ });
+}
+// PERFORMANCE HOTFIX — avoid opening/parsing/migrating the same multi-MB snapshot
+// twice during checkSession() then startApp(). Never share data across owners.
+var _rsInitDBOriginal=initDB, _rsInitDBCompletedOwner=null, _rsInitDBActive=null;
+initDB=function(){
+ var owner=String(currentUser&&currentUser.id||'');
+ if(_rsInitDBCompletedOwner===owner && data && Array.isArray(data.students) && data.settings)
+  return Promise.resolve();
+ if(_rsInitDBActive && _rsInitDBActive.owner===owner)return _rsInitDBActive.promise;
+ var task=Promise.resolve().then(function(){return _rsInitDBOriginal();}).then(function(r){
+  _rsInitDBCompletedOwner=owner;return r;
+ });
+ _rsInitDBActive={owner:owner,promise:task};
+ var clear=function(){if(_rsInitDBActive&&_rsInitDBActive.promise===task)_rsInitDBActive=null;};
+ task.then(clear,clear);
+ return task;
+};
+function _loadFromLS(){rsFinishLocalLoad(rsLatestLocalStorageCandidate(),null);}
 
 // ══════════════════════════════════════════════
 // HELPERS
@@ -13114,12 +13159,13 @@ function employeeExitToLogin() {
 async function fetchSubscription(userId) {
   var cacheKey = 'sub_cache_' + userId;
   try {
-    var res = await _supabase.
-    from('subscriptions').
-    select('expires_at, plan, activated_at, code').
-    eq('user_id', userId).
-    single();
-    if (!res.error && res.data) {
+    // Network must not indefinitely block opening the locally saved app.
+    // Still validate expiry of the cached subscription in evalSubscription().
+    var res = navigator.onLine && _supabase ? await withTimeout(
+      _supabase.from('subscriptions').select('expires_at, plan, activated_at, code')
+       .eq('user_id',userId).single(),6000,'تأخر التحقق من الاشتراك'
+    ) : null;
+    if (res && !res.error && res.data) {
       // حفظ نسخة محلية للعمل أوفلاين
       try {localStorage.setItem(cacheKey, JSON.stringify(res.data));} catch (e) {}
       return res.data;
@@ -13406,6 +13452,12 @@ async function doLogout() {
   if (!confirm('هل تريد تسجيل الخروج؟')) return;
   rasidClearRememberedLogin();
   try {localStorage.removeItem('rasid_last_login_role');}catch(e){}
+  // Preserve any pending cloud writes before invalidating authentication or reloading.
+  if(typeof window.rsSyncProtectLogout==='function'){
+    var protectedOk=false;
+    try{protectedOk=await window.rsSyncProtectLogout();}catch(e){console.error('[Rasid] Pre-logout protection failed:',e);}
+    if(!protectedOk){alert('تعذر تأكيد حفظ بيانات الجهاز والتعديلات المعلقة؛ لن يتم تسجيل الخروج حتى لا تُفقد البيانات. صدّر نسخة الجهاز من حالة المزامنة.');return;}
+  }
   rsSecurityStop();
   // مسح الكاش المحلي للمستخدم والاشتراك قبل الخروج
   try {
@@ -13459,7 +13511,9 @@ async function checkSession() {
  var verifiedSession=false;
  var saved=rasidReadRememberedLogin();
  try {
-  if(_supabase && _supabase.auth){
+  // A remembered staff login uses institute-scoped local credentials, not the
+  // owner's Supabase session; don't delay it with an unrelated network call.
+  if(!(saved && saved.kind==='employee') && _supabase && _supabase.auth){
    var r=await withTimeout(_supabase.auth.getSession(), 6500);
    if(r && r.data && r.data.session && r.data.session.user){
     if(isRasidParent(r.data.session.user)){await _supabase.auth.signOut({scope:"local"});rasidClearRememberedLogin();currentUser=null;saved=null;}else{currentUser=r.data.session.user;verifiedSession=true;}
@@ -13474,7 +13528,7 @@ async function checkSession() {
    if(info && !isRasidParent(info) && info.id && info.id===saved.ownerId)currentUser={id:info.id,email:info.email||''};
   }catch(e){}
  }
- try{await initDB();}catch(e){console.warn('[Rasid] Local storage:',e && e.message ? e.message:e);}
+ if(saved){try{await initDB();}catch(e){console.warn('[Rasid] Local storage:',e && e.message ? e.message:e);}}
  _entryMode=null;_forceEmployeeId=null;_employeeEntryMode=false;_skipStaffGate=true;
  try{
   // Employee remembrance always wins over any owner Supabase session left on the device.
@@ -20378,22 +20432,49 @@ function rsLocalPersist(){
  try{if(_idb)_idbSet(JSON.stringify(data),null);}catch(e){}
 }
 function rsStateKey(){return RS_SYNC_KEY+rsOwnerId();}
+function rsQueueGuardKey(){return 'rasid_sync_pending_guard_'+rsOwnerId();}
+function rsReadQueueGuard(){
+ try{var raw=localStorage.getItem(rsQueueGuardKey());var d=raw?JSON.parse(raw):null;
+  return d&&d.ownerId===rsOwnerId()&&Array.isArray(d.queue)?d:null;
+ }catch(e){return null;}
+}
 function rsReadState(){return new Promise(function(resolve){
  var k=rsStateKey();if(!k){resolve(null);return;}
- function fallback(){try{var t=localStorage.getItem(k);resolve(t?JSON.parse(t):null);}catch(e){resolve(null);}}
+ var guard=rsReadQueueGuard();
+ function reconcile(saved){
+  if(guard && (!saved || Number(guard.savedAt)>Number(saved.savedAt||0))){
+   if(!saved)saved={ownerId:rsOwnerId(),clientId:rsV2ClientId,base:null,shadow:null,revision:0,versions:{},queue:[]};
+   // The queue guard is written synchronously before an IndexedDB transaction.
+   // If the browser was killed before IDB commit, it is more recent than IDB.
+   saved.queue=guard.queue;
+   saved.savedAt=guard.savedAt;
+  }
+  return saved;
+ }
+ function fallback(){try{var t=localStorage.getItem(k);resolve(reconcile(t?JSON.parse(t):null));}catch(e){resolve(reconcile(null));}}
  if(!_idb){fallback();return;}
  try{var tx=_idb.transaction(_IDB_STORE,'readonly');var req=tx.objectStore(_IDB_STORE).get(k);
- req.onsuccess=function(){try{resolve(req.result?JSON.parse(req.result):null);}catch(e){fallback();}};
+ req.onsuccess=function(){try{resolve(reconcile(req.result?JSON.parse(req.result):null));}catch(e){fallback();}};
  req.onerror=fallback;
  }catch(e){fallback();}
 });}
 function rsStoreState(){
  if(!rsV2)return;
+ rsV2.savedAt=Math.max(Date.now(),Number(rsV2.savedAt||0)+1);
  var body;try{body=JSON.stringify(rsV2);}catch(e){rsV2Err='فشل تجهيز قائمة المزامنة';return;}
- if(_idb){try{var tx=_idb.transaction(_IDB_STORE,'readwrite');tx.objectStore(_IDB_STORE).put(body,rsStateKey());
-  tx.onerror=function(){rsV2Err='تعذّر حفظ طابور المزامنة على الجهاز';rsPaint();};return;
- }catch(e){}}
- try{localStorage.setItem(rsStateKey(),body);}catch(e){rsV2Err='مساحة التخزين غير كافية لحماية المزامنة؛ صدّر نسخة احتياطية.';rsPaint();}
+ var guardOk=false;
+ try{
+  // Sync storage protects the small pending operation journal during abrupt logout.
+  var guard={ownerId:rsOwnerId(),savedAt:rsV2.savedAt,queue:rsV2.queue};
+  localStorage.setItem(rsQueueGuardKey(),JSON.stringify(guard));guardOk=true;
+ }catch(e){rsV2Err='تعذر حفظ قائمة التعديلات محلياً. صدّر نسخة الجهاز قبل الخروج.';rsPaint();}
+ if(_idb){try{
+  var tx=_idb.transaction(_IDB_STORE,'readwrite');tx.objectStore(_IDB_STORE).put(body,rsStateKey());
+  tx.onerror=function(){if(!guardOk){rsV2Err='تعذّر حفظ طابور المزامنة على الجهاز';rsPaint();}};
+  return;
+ }catch(e){}
+ }
+ try{localStorage.setItem(rsStateKey(),body);}catch(e){if(!guardOk){rsV2Err='مساحة التخزين غير كافية لحماية المزامنة؛ صدّر نسخة احتياطية.';rsPaint();}}
 }
 function rsSaveEmergencyBackup(v,reason){
  var entry={at:new Date().toISOString(),reason:reason,document:rsClone(v)};
@@ -20415,7 +20496,7 @@ function rsPaint(){
  var state=rsV2Err?'error':(conflicts||rsV2&&rsV2.bootstrapPending?'conflict':n?'pending':'ok');
  b.style.borderColor=state==='error'?'rgba(239,83,80,.5)':state==='conflict'?'rgba(255,170,20,.55)':'rgba(212,166,90,.3)';
  b.textContent=rsV2Err?'⚠ '+rsV2Err:(rsV2&&rsV2.bootstrapPending?'⚠ اختلاف بين نسختين — اضغط للمراجعة':conflicts?'⚠ تعارض '+conflicts+' — اضغط للمراجعة':
-   !rsV2?'⚙ المزامنة قيد التهيئة':n?'☁ محفوظ محلياً • '+n+' بانتظار المزامنة':rsV2Busy?'☁ جاري المزامنة':'✓ متزامن على الأجهزة');
+   !rsV2?'◷ البيانات المحلية جاهزة • التحقق من السحابة':n?'☁ محفوظ محلياً • '+n+' بانتظار المزامنة':rsV2Busy?'☁ جاري المزامنة':'✓ متزامن على الأجهزة');
  b.title='انقر لمراجعة المزامنة والتعارضات';
 }
 function rsEsc(s){return String(s===undefined||s===null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
@@ -20437,7 +20518,7 @@ function rsShowPanel(){
   h+='<div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:8px"><button type="button" onclick="rsSyncResolve(\''+rsEsc(o.opId)+'\',\'local\')">اعتماد تعديلي الآن</button>';
   h+='<button type="button" onclick="rsSyncResolve(\''+rsEsc(o.opId)+'\',\'server\')">اعتماد تعديل الخادم</button></div></div>';
  });
- h+='<div style="display:flex;gap:10px;margin-top:12px"><button type="button" onclick="rsSyncDownloadLocal()">تصدير نسخة الجهاز</button><button type="button" onclick="rsSyncNow()">مزامنة الآن</button><button type="button" onclick="document.getElementById(\'rs-sync-v2-modal\').remove()">إغلاق</button></div>';
+ h+='<div style="display:flex;gap:10px;margin-top:12px"><button type="button" onclick="rsSyncDownloadLocal()">تصدير نسخة الجهاز</button><button type="button" onclick="rsSyncDownloadRecovery()">تصدير نسخ الاسترداد</button><button type="button" onclick="rsSyncNow()">مزامنة الآن</button><button type="button" onclick="document.getElementById(\'rs-sync-v2-modal\').remove()">إغلاق</button></div>';
  h+='</div>';modal.innerHTML=h;
 }
 function rsQueueChanges(oldState,newState){
@@ -20456,8 +20537,25 @@ function rsQueueChanges(oldState,newState){
  rsV2.shadow=rsClone(newState);rsStoreState();rsPaint();rsSchedule();
 }
 function rsAdoptRemote(raw){
- if(!rsV2||!raw||!raw.data)return;
+ if(!rsV2||!raw||!raw.data)return false;
+ if(rsV2.bootstrapPending){
+  rsV2Err='هناك اختلاف لم يُحسم بعد؛ ممنوع استبدال البيانات قبل تصدير نسخة ومراجعتها';rsPaint();return false;
+ }
  var remote=rsClone(raw.data);var before=rsClean(data);
+ if(!Array.isArray(remote.students)||!Array.isArray(remote.results)||!remote.settings){
+  rsV2Err='نسخة الخادم ناقصة؛ مُنع استبدال البيانات المحلية';rsPaint();return false;
+ }
+ // Safety tripwire: refuse a destructive whole-snapshot replacement (never silently zero data).
+ var dangerous=['students','teachers','results','attendance','subPayments','payments','fees','expenses','slips'];
+ var loss=dangerous.filter(function(k){
+  var local=Array.isArray(data[k])?data[k].length:0,cloud=Array.isArray(remote[k])?remote[k].length:0;
+  return local>0 && (cloud===0 || (local>=8 && cloud<Math.floor(local*0.35)));
+ });
+ if(loss.length){
+  rsV2Err='أوقفنا استبدال بيانات محلية بنسخة خادم أقل بكثير: '+loss.join('، ')+' — صدّر نسخة الجهاز وراجع السحابة';
+  rsV2.dataProtectionHold=true;rsPaint();return false;
+ }
+ rsV2.dataProtectionHold=false;
  rsV2.base=rsClone(remote);rsV2.versions=raw.versions||{};rsV2.revision=Number(raw.revision)||0;
  // Rebase remaining local writes on latest snapshot without discarding pending edits.
  var combined=rsLocalOverlay(remote,rsV2.queue);
@@ -20466,6 +20564,7 @@ function rsAdoptRemote(raw){
  rsIdRange();_invalidateCache();rsLocalPersist();
  rsV2.shadow=rsClone(data);rsStoreState();rsPaint();
  if(!rsSame(before,rsClean(data)))rsV2RefreshSafe();
+ return true;
 }
 function rsSchedule(delay){
  if(!rsV2||rsV2.bootstrapPending)return;
@@ -20486,16 +20585,17 @@ async function rsSyncPull(){
   // The RPC returns the whole institute document. If the server revision did
   // not advance, avoid expensive cloning, migration, localStorage/IndexedDB
   // writes and UI rendering. Local unsynced edits are already in the queue.
+  var adopted=true;
   if(Number(r&&r.revision)!==Number(rsV2.revision)){
-   rsAdoptRemote(r);
-   rsV2Notice='تم استلام التحديثات من الأجهزة الأخرى';
+   adopted=rsAdoptRemote(r);
+   if(adopted)rsV2Notice='تم استلام التحديثات من الأجهزة الأخرى';
   }
-  rsV2Err='';
+  if(adopted)rsV2Err='';
  }catch(e){rsV2Err=e.message;}
  rsV2Busy=false;rsPaint();
 }
 async function rsSyncFlush(){
- if(!rsV2||rsV2Busy||rsV2.bootstrapPending||!rsCanCloud())return;
+ if(!rsV2||rsV2Busy||rsV2.bootstrapPending||rsV2.dataProtectionHold||!rsCanCloud())return;
  var batch=rsV2.queue.filter(function(x){return !x.conflict;}).slice(0,80);
  if(!batch.length){await rsSyncPull();return;}
  rsV2Busy=true;batch.forEach(function(x){x.inFlight=true;});rsStoreState();rsPaint();
@@ -20510,8 +20610,11 @@ async function rsSyncFlush(){
    else if(batch.some(function(b){return b.opId===x.opId;}))x.conflict={message:'تعذّر تأكيد العملية'};
    else if(batch.some(function(b){return accepted[b.opId] && rsOperationKey(b)===rsOperationKey(x);})){x.baseRev=Number((response.versions||{})[rsOperationKey(x)])||0;}
   });
-  rsAdoptRemote(response);
-  rsV2Err='';rsV2Notice=rsV2.queue.length?'بعض التعديلات ما زالت بانتظار المزامنة':'اكتملت المزامنة بنجاح';
+  if(rsAdoptRemote(response)){
+   rsV2Err='';rsV2Notice=rsV2.queue.length?'بعض التعديلات ما زالت بانتظار المزامنة':'اكتملت المزامنة بنجاح';
+  }else{
+   rsV2Notice='لم يُستبدل محتوى الجهاز لأن نسخة الخادم تحتاج مراجعة';
+  }
  }catch(e){
   batch.forEach(function(x){x.inFlight=false;});rsV2Err=e.message;rsStoreState();
  }
@@ -20543,11 +20646,29 @@ async function rsSyncBoot(){
   if(ownerOnServer!==rsOwnerId())throw new Error('بيانات الخادم تخص معهداً مختلفاً — تم إيقاف المزامنة لحماية بياناتك');
   // Reflect edits made while the initial cloud request was in flight.
   local=rsClone(data);
-  if(stored && stored.base){
+  if(stored && (stored.base || (stored.queue && stored.queue.length))){
    rsV2=stored;rsV2.queue=(stored.queue||[]).map(function(o){o.inFlight=false;return o;});
-   // Recover edits saved to app_data after an interrupted queue persistence.
-   rsQueueChanges(stored.shadow||local,local);
-   rsAdoptRemote(server);
+   if(!rsV2.base){rsV2.base=rsClone(server.data);rsV2.versions=server.versions||{};rsV2.revision=Number(server.revision)||0;rsV2.shadow=rsClone(local);}
+   // Preserve unresolved initial divergence. NEVER adopt remote while bootstrapPending.
+   if(rsV2.bootstrapPending){
+    var prior=rsLocalCandidate(stored.bootstrapLocal,'bootstrap rescue');
+    var present=rsLocalCandidate(local,'localStorage');
+    var rescue=rsChooseLocalCandidate(present,prior);
+    if(rescue && rescue.doc){
+     if(rescue.source==='bootstrap rescue'){
+      rsSaveEmergencyBackup(local,'before bootstrapPending local rescue on login');
+      data=migrateData(rsClone(rescue.doc));_invalidateCache();rsLocalPersist();
+     }
+     rsV2.bootstrapLocal=rsClone(data);rsV2.shadow=rsClone(data);
+    }
+    rsV2.base=rsClone(server.data);rsV2.versions=server.versions||{};rsV2.revision=Number(server.revision)||0;
+    rsV2Notice='حُفظت نسخة الجهاز عند اختلاف النسختين؛ لم نستبدلها بالخادم';
+    rsStoreState();
+   }else{
+    // Recover edits saved to app_data after an interrupted queue persistence.
+    rsQueueChanges(stored.shadow||local,local);
+    rsAdoptRemote(server);
+   }
   }else{
    rsV2={ownerId:rsOwnerId(),clientId:rsV2ClientId,base:rsClone(server.data),shadow:rsClone(local),
      versions:server.versions||{},revision:Number(server.revision)||0,queue:[],bootstrapPending:false};
@@ -20615,6 +20736,48 @@ window.rsSyncDownloadLocal=function(){
  }catch(e){try{toast('تعذّر تصدير النسخة: '+e.message);}catch(ex){}}
 };
 window.rsSyncV2Debug=function(){return rsV2?{pending:rsV2.queue.length,revision:rsV2.revision,conflicts:rsV2.queue.filter(function(o){return !!o.conflict;}).length,initialized:!rsV2.bootstrapPending}:null;};
+window.rsSyncProtectLogout=function(){
+ return new Promise(function(resolve){
+  var snap;
+  try{snap=JSON.stringify(data);localStorage.setItem('institute_v4',snap);
+   if(localStorage.getItem('institute_v4')!==snap){resolve(false);return;}
+  }catch(e){resolve(false);return;}
+  if(rsV2)rsStoreState();
+  if(!_idb){resolve(!rsV2 || !!rsReadQueueGuard());return;}
+  try{
+   var tx=_idb.transaction(_IDB_STORE,'readwrite');var st=tx.objectStore(_IDB_STORE);
+   st.put(snap,_IDB_KEY);
+   if(rsV2)st.put(JSON.stringify(rsV2),rsStateKey());
+   var done=false;
+   var finish=function(ok){if(!done){done=true;resolve(ok);}};
+   tx.oncomplete=function(){finish(true);};
+   tx.onerror=function(){finish(!rsV2 || !!rsReadQueueGuard());};
+   tx.onabort=function(){finish(!rsV2 || !!rsReadQueueGuard());};
+   setTimeout(function(){finish(false);},6000);
+  }catch(e){resolve(!rsV2 || !!rsReadQueueGuard());}
+ });
+};
+window.rsSyncDownloadRecovery=function(){
+ function saveFile(all){
+  try{
+   var blob=new Blob([JSON.stringify({exportedAt:new Date().toISOString(),warning:'PRIVATE: contains institute records',records:all},null,2)],{type:'application/json'});
+   var url=URL.createObjectURL(blob),link=document.createElement('a');
+   link.href=url;link.download='rasid-local-recovery-'+new Date().toISOString().slice(0,10)+'.json';link.click();
+   setTimeout(function(){URL.revokeObjectURL(url);},5000);
+  }catch(e){alert('تعذر تصدير النسخ: '+e.message);}
+ }
+ var records={};
+ try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);
+  if(/^(institute_v[234]|rasid_sync_v2_|rasid_emergency_|rasid_sync_pending_guard_)/.test(k))records[k]=localStorage.getItem(k);
+ }}catch(e){}
+ if(!_idb){saveFile(records);return;}
+ try{var tx=_idb.transaction(_IDB_STORE,'readonly'),st=tx.objectStore(_IDB_STORE),req=st.openCursor();
+  req.onsuccess=function(e){var cur=e.target.result;
+   if(cur){if(cur.key===_IDB_KEY||/^rs_(local_recovery|sync_recovery)_|^rasid_sync_v2_/.test(String(cur.key)))records['IndexedDB:'+cur.key]=cur.value;cur.continue();}
+   else saveFile(records);
+  };req.onerror=function(){saveFile(records);};
+ }catch(e){saveFile(records);}
+};
 
 // Disable legacy whole-snapshot cloud uploads and last-timestamp overwrite logic.
 // The new SQL guard also rejects writes from older application versions after v2 activation.
@@ -20642,28 +20805,42 @@ window.save=function(){
  catch(e){rsV2Err='خطأ في قائمة المزامنة: '+e.message;rsPaint();}
  return result;
 };
+// PERFORMANCE HOTFIX — first show the dashboard from local data, then bootstrap
+// cloud sync on the next browser turn. Pending operations remain stored as-is.
+var rsV2StaffTicketTask=null,rsV2DeferredBootTimer=null;
 var rsOldStart=window.startApp;
 window.startApp=async function(){
  var r=await rsOldStart.apply(this,arguments);
- rsIdRange();rsLocalPersist();
- await rsSyncBoot();return r;
+ rsIdRange();
+ if(rsV2DeferredBootTimer)clearTimeout(rsV2DeferredBootTimer);
+ rsV2DeferredBootTimer=setTimeout(function(){
+  rsV2DeferredBootTimer=null;
+  (async function(){
+   if(_entryMode==='employee' && rsV2StaffTicketTask)await rsV2StaffTicketTask;
+   if(!_appReady || !rsOwnerId())return;
+   rsLocalPersist();
+   await rsSyncBoot();
+  })().catch(function(e){rsV2Err='فشل بدء المزامنة: '+e.message;rsPaint();});
+ },250);
+ return r;
 };
 var rsOldEmployee=window.doEmployeeLogin;
 window.doEmployeeLogin=async function(){
- // Request an opaque server session once using the password already entered for login.
+ // Start the staff sync-ticket RPC in parallel with the existing staff_fetch
+ // authentication. Previously these two remote requests ran sequentially.
+ rsV2StaffTicketTask=null;
  if(navigator.onLine&&_supabase){
-  try{
-   var code=(document.getElementById('login-instcode')||{}).value||'';
-   var user=(document.getElementById('login-emp-username')||{}).value||'';
-   var pass=(document.getElementById('login-emp-password')||{}).value||'';
-   if(code&&user&&pass){
-    var ticket=await rsRpc('rasid_sync_staff_open',{p_code:code,p_user:user,p_pass:pass});
-    if(ticket&&ticket.token)sessionStorage.setItem('rasid_sync_staff_token',ticket.token);
-   }
-  }catch(e){rsV2Err='تعذر تفعيل مزامنة الموظف: '+e.message;}
+  var code=(document.getElementById('login-instcode')||{}).value||'';
+  var user=(document.getElementById('login-emp-username')||{}).value||'';
+  var pass=(document.getElementById('login-emp-password')||{}).value||'';
+  if(code&&user&&pass){
+   rsV2StaffTicketTask=rsRpc('rasid_sync_staff_open',{p_code:code,p_user:user,p_pass:pass})
+    .then(function(ticket){
+     if(ticket&&ticket.token)sessionStorage.setItem('rasid_sync_staff_token',ticket.token);
+    }).catch(function(e){rsV2Err='تعذر تفعيل مزامنة الموظف: '+e.message;rsPaint();});
+  }
  }
  await rsOldEmployee.apply(this,arguments);
- if(_entryMode==='employee'&&!rsV2)await rsSyncBoot();
 };
 var rsOldEmployeeExit=window.employeeExitToLogin;
 window.employeeExitToLogin=function(){
