@@ -4808,11 +4808,9 @@ html[data-theme=light] .rs-att-time-field{color-scheme:light}
  <button id="cloud-backup-btn" class="btn btn-gold" style="justify-content:center;padding:13px" onclick="cloudBackupNow()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg> نسخ احتياطي سحابي</button>
  <button id="cloud-restore-btn" class="btn btn-outline" style="justify-content:center;padding:13px" onclick="restoreFromCloud()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="8 17 12 21 16 17"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.88 18.09A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg> استعادة من السحابة</button>
  <div id="cloud-backup-status" style="display:none;font-size:10px;line-height:1.7;padding:9px 10px;border-radius:8px;background:rgba(96,165,250,0.06);border:1px solid rgba(96,165,250,0.15);color:var(--muted);text-align:center"></div>
- <div id="last-cloud-backup-info" style="font-size:10px;line-height:1.7;padding:9px 10px;border-radius:8px;background:rgba(52,211,153,0.06);border:1px solid rgba(52,211,153,0.14);color:var(--muted);text-align:center">آخر نسخة احتياطية سحابية: لا توجد</div>
- <label style="display:flex;align-items:center;gap:8px;padding:11px 13px;background:rgba(240,192,96,0.06);border:1px solid rgba(240,192,96,0.15);border-radius:8px;cursor:pointer;font-size:11px;font-weight:600;color:var(--text-2)">
-  <input type="checkbox" id="auto-backup-toggle" style="width:auto;accent-color:var(--gold)" onchange="toggleAutoBackup(this.checked)">
-  <span>نسخ احتياطي تلقائي (كل 5 دقائق)</span>
- </label>
+ <div id="last-cloud-sync-info" style="font-size:11px;line-height:1.7;padding:9px 10px;border-radius:8px;border:1px solid var(--border2);color:var(--muted);text-align:center">آخر مزامنة مكتملة: لم يتم التحقق بعد</div>
+ <div id="last-cloud-backup-info" style="font-size:10px;line-height:1.7;padding:9px 10px;border-radius:8px;background:rgba(52,211,153,0.06);border:1px solid rgba(52,211,153,0.14);color:var(--muted);text-align:center">آخر نسخة احتياطية مستقلة: لم يتم التحقق بعد</div>
+ <div id="rb3-auto-info" style="font-size:11px;line-height:1.8;padding:10px;border:1px solid var(--border2);border-radius:8px;color:var(--muted)">النسخ اليومي: بانتظار التحقق من الخادم</div>
  <button class="btn btn-outline" style="justify-content:center;padding:10px" onclick="showBackupHistory()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> سجل النسخ الاحتياطية</button>
  <div style="border-top:1px solid var(--border2);margin:3px 0"></div>
  <label style="display:flex;align-items:center;justify-content:center;gap:7px;padding:13px;background:rgba(248,113,113,0.08);border:1px solid rgba(248,113,113,0.2);border-radius:8px;cursor:pointer;font-size:11px;font-weight:600;color:var(--danger)">
@@ -11708,10 +11706,41 @@ function rsRememberInstituteProfile(settings) {
   });
   try {localStorage.setItem(key, JSON.stringify(profile));} catch (e) {}
 }
+// Explicit profile edits have their own owner-scoped durable journal. The
+// ordinary snapshot and V2 queue may not yet be initialized when Save is tapped.
+function rsReadInstituteProfilePending(settings) {
+  var key = rsInstituteProfileKey(settings);
+  if (!key) return {};
+  try {
+    var pending = JSON.parse(localStorage.getItem(key + '_pending_v1') || '{}');
+    return pending && typeof pending === 'object' && !Array.isArray(pending) ? pending : {};
+  } catch (e) {return {};}
+}
+function rsWriteInstituteProfilePending(settings, pending) {
+  var key = rsInstituteProfileKey(settings);
+  if (!key) return false;
+  try {
+    var raw = JSON.stringify(pending);
+    localStorage.setItem(key + '_pending_v1', raw);
+    return localStorage.getItem(key + '_pending_v1') === raw;
+  } catch (e) {return false;}
+}
+function rsRecordInstituteProfileEdit(settings) {
+  if (!rsInstituteProfileKey(settings)) return false;
+  var pending = rsReadInstituteProfilePending(settings);
+  RS_INSTITUTE_PROFILE_FIELDS.forEach(function (key) {
+    // Keep explicit empty strings too: clearing a phone/address is a real edit.
+    if (typeof settings[key] === 'string') pending[key] = settings[key];
+  });
+  return rsWriteInstituteProfilePending(settings, pending);
+}
 function rsRestoreInstituteProfile(settings) {
   var profile = rsReadInstituteProfile(settings);
+  var pending = rsReadInstituteProfilePending(settings);
   RS_INSTITUTE_PROFILE_FIELDS.forEach(function (key) {
-    if (!rsInstituteProfileIsSet(key, settings[key]) && rsInstituteProfileIsSet(key, profile[key])) {
+    if (typeof pending[key] === 'string') {
+      settings[key] = pending[key];
+    } else if (!rsInstituteProfileIsSet(key, settings[key]) && rsInstituteProfileIsSet(key, profile[key])) {
       settings[key] = profile[key];
     }
   });
@@ -11722,8 +11751,11 @@ function saveSettings() {
   data.settings.instAddr = document.getElementById('set-inst-addr').value.trim();
   data.settings.instPhone = document.getElementById('set-inst-phone').value.trim();
   if (save() === false) return;
+  var journalOk = rsRecordInstituteProfileEdit(data.settings);
   rsRememberInstituteProfile(data.settings);
-  updateInstName();toast('تم حفظ الإعدادات');
+  if (typeof window.rsSyncProfileSaved === 'function') window.rsSyncProfileSaved();
+  updateInstName();
+  toast(journalOk ? 'تم حفظ معلومات المعهد على الجهاز — ستتم مزامنتها تلقائياً' : 'حُفظت الإعدادات، تعذّر تأكيد سجل الحفظ المستقل — راجع حالة المزامنة');
 }
 function saveTemplates() {
   if (!(rsAllow('settings.edit'))) return;
@@ -20645,17 +20677,19 @@ function rsPaint(){
   x.parentNode.appendChild(b);
  }
  var counts=rsPendingCounts();
- var state=rsV2Err?'error':(rsV2&&rsV2.bootstrapPending||counts.conflicts?'conflict':counts.ready?'pending':'ok');
+ var profilePending=Object.keys(rsReadInstituteProfilePending(data.settings||{})).length;
+ var state=rsV2Err?'error':(rsV2&&rsV2.bootstrapPending||counts.conflicts?'conflict':(counts.ready||profilePending)?'pending':'ok');
  b.style.borderColor=state==='error'?'rgba(239,83,80,.5)':state==='conflict'?'rgba(255,170,20,.55)':'rgba(212,166,90,.3)';
  // A large journal is not a loading screen: data is already accessible locally.
  if(rsV2Err)b.textContent='⚠ المزامنة متوقفة — راجع التفاصيل';
  else if(rsV2&&rsV2.bootstrapPending)b.textContent='⚠ اختلاف نسخ — مراجعة مطلوبة';
  else if(counts.ready)b.textContent='☁ البيانات جاهزة • مزامنة بالخلفية'+(counts.conflicts?' ⚠ مراجعة':'');
  else if(counts.conflicts)b.textContent='⚠ '+counts.conflicts+' تعارض يحتاج مراجعة';
+ else if(profilePending)b.textContent='☁ معلومات المعهد محفوظة محلياً — بانتظار تأكيد الخادم';
  else if(rsV2Busy)b.textContent='☁ التحقق من السحابة';
  else if(!rsV2)b.textContent='◷ البيانات المحلية جاهزة';
  else b.textContent='✓ تمت المزامنة';
- b.title=counts.ready+' قابلة للإرسال، '+counts.conflicts+' تحتاج مراجعة. اضغط للتفاصيل.';
+ b.title=counts.ready+' قابلة للإرسال، '+counts.conflicts+' تحتاج مراجعة'+(profilePending?'، '+profilePending+' من حقول معلومات المعهد بانتظار التأكيد':'')+'. اضغط للتفاصيل.';
 }
 
 function rsEsc(s){return String(s===undefined||s===null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
@@ -20672,6 +20706,8 @@ function rsShowPanel(){
   h+='<button type="button" onclick="rsSyncChooseBootstrap(\'safe\')" style="padding:8px">دمج آمن دون حذف سجلات</button>';
  }
  var stats=rsPendingCounts();
+ var profilePending=Object.keys(rsReadInstituteProfilePending(data.settings||{})).length;
+ if(profilePending)h+='<p style="font-size:12px">معلومات المعهد محفوظة على الجهاز؛ '+profilePending+' حقول بانتظار تأكيد الخادم.</p>';
  h+='<div style="font-size:12px;margin:10px 0;line-height:1.9">البيانات متاحة الآن من الجهاز. المزامنة تعمل بالخلفية ولا تمنع الاستخدام.<div>قابلة للإرسال: <strong>'+stats.ready+'</strong> — تحتاج مراجعة: <strong>'+stats.conflicts+'</strong> — الإجمالي: '+stats.total+'</div></div>';
  if(stats.ready){h+='<div style="font-size:11px;color:var(--muted);margin-bottom:8px">يرسل راصد العمليات تباعاً، ولا يحذف أي عملية دون تأكيد الخادم.</div>';}
  if(stats.conflicts){
@@ -20688,9 +20724,10 @@ function rsShowPanel(){
  h+='<div style="display:flex;gap:10px;margin-top:12px"><button type="button" onclick="rsSyncDownloadLocal()">تصدير نسخة الجهاز</button><button type="button" onclick="rsSyncDownloadRecovery()">تصدير نسخ الاسترداد</button><button type="button" onclick="rsSyncNow()">مزامنة الآن</button><button type="button" onclick="document.getElementById(\'rs-sync-v2-modal\').remove()">إغلاق</button></div>';
  h+='</div>';modal.innerHTML=h;
 }
-function rsQueueChanges(oldState,newState){
+function rsQueueChanges(oldState,newState,skipProfile){
  if(!rsV2||rsV2.bootstrapPending)return;
  var ops=rsDiff(oldState,newState,rsV2.versions);
+ if(skipProfile)ops=ops.filter(function(o){return o.collection!=='settings'||RS_INSTITUTE_PROFILE_FIELDS.indexOf(o.id)<0;});
  if(!ops.length)return; // No data delta: no new timer, queue rewrite or network pull.
  ops.forEach(function(op){
   var key=rsOperationKey(op),found=-1;
@@ -20735,24 +20772,66 @@ function rsCombineLocalHistory(current,older){
 function rsHasPendingRecord(coll,id){
  return !!(rsV2 && (rsV2.queue||[]).some(function(o){return o.collection===coll && String(o.id)===String(id);}));
 }
-function rsQueueInstituteProfileRecovery(remote, versions, skipKey) {
+function rsQueueInstituteProfileRecovery(remote, versions, skipKey, explicitSave) {
  var local = data.settings || {};
  if (!rsInstituteProfileKey(local) || !rsCan('settings.edit')) return 0;
  var remoteOwner = String(remote.settings._ownerId || remote.settings._ownerUserId || '');
  if (remoteOwner && remoteOwner !== rsOwnerId()) return 0;
- var profile = rsReadInstituteProfile(local), added = 0;
+ var profile = rsReadInstituteProfile(local), pending = rsReadInstituteProfilePending(local), added = 0;
+ var journalChanged=false;
  RS_INSTITUTE_PROFILE_FIELDS.forEach(function (key) {
-  // A versioned blank value can represent an intentional edit on another device.
-  if (key === skipKey || rsHasPendingRecord('settings', key) ||
-      Number(versions['settings:' + key]) > 0 || rsInstituteProfileIsSet(key, remote.settings[key])) return;
-  var value = rsInstituteProfileIsSet(key, local[key]) ? local[key] : profile[key];
-  if (!rsInstituteProfileIsSet(key, value)) return;
-  rsV2.queue.push({opId:rsUuid(), collection:'settings', id:key,
-    action:remote.settings[key] === undefined ? 'add' : 'update', baseRev:0, value:value});
-  added++;
+  if (key === skipKey) return;
+  var rev=Number(versions['settings:' + key])||0;
+  var value=pending[key];
+  if(typeof value==='string'){
+   var queued=rsV2.queue.filter(function(o){return o.collection==='settings'&&String(o.id)===key;});
+   var last=queued[queued.length-1];
+   // An explicit newer save supersedes older unsent edits to this field only.
+   // Never discard a request which may already be on the server.
+   if(last && last.action!=='delete' && rsSame(last.value,value) && !(explicitSave && last.conflict && !last.inFlight)){
+    rsV2.queue=rsV2.queue.filter(function(o){return queued.indexOf(o)<0||o===last||o.inFlight;});
+    if(rsSame(remote.settings[key],value)&&!queued.some(function(o){return o.inFlight;})){
+     rsV2.queue=rsV2.queue.filter(function(o){return o!==last;});
+     if(!explicitSave){delete pending[key];journalChanged=true;}
+    }
+    return;
+   }
+   rsV2.queue=rsV2.queue.filter(function(o){return queued.indexOf(o)<0||o.inFlight;});
+   if(rsSame(remote.settings[key],value)&&!queued.some(function(o){return o.inFlight;})){
+    if(!explicitSave){delete pending[key];journalChanged=true;}return;
+   }
+   rsV2.queue.push({opId:rsUuid(),collection:'settings',id:key,
+    action:remote.settings[key]===undefined?'add':'update',baseRev:rev,value:value});
+   added++;return;
+  }
+  // Legacy installations: recover a non-default local profile only where the
+  // cloud has a default. Versioned differences are preserved for review.
+  if(rsHasPendingRecord('settings',key)||rsInstituteProfileIsSet(key,remote.settings[key]))return;
+  // A newer remote clear must not resurrect a value already acknowledged in our baseline.
+  if(rsV2.base&&rsV2.base.settings&&rsSame(rsV2.base.settings[key],local[key])&&!rsSame(remote.settings[key],local[key]))return;
+  value=rsInstituteProfileIsSet(key,local[key])?local[key]:profile[key];
+  if(!rsInstituteProfileIsSet(key,value))return;
+  var op={opId:rsUuid(),collection:'settings',id:key,
+    action:remote.settings[key]===undefined?'add':'update',baseRev:rev,value:value};
+  if(rev)op.conflict={message:'معلومات المعهد المحفوظة محلياً تختلف عن الخادم؛ اختر النسخة المعتمدة',serverRevision:rev,serverValue:remote.settings[key]};
+  rsV2.queue.push(op);added++;
  });
+ if(journalChanged&&!rsWriteInstituteProfilePending(local,pending))rsV2Err='تعذر تحديث سجل معلومات المعهد على الجهاز';
  return added;
 }
+window.rsSyncProfileSaved=function(){
+ if(!rsV2||!rsV2.base||!rsV2.base.settings||rsV2.bootstrapPending){
+  rsPaint();
+  if(!rsV2&&_appReady&&rsCanCloud())rsSyncBoot();
+  else if(rsV2&&!rsV2.bootstrapPending&&rsCanCloud())rsSyncPull();
+  return;
+ }
+ // A fresh Save may replace a previously rejected edit; preserve active RPCs.
+ rsQueueInstituteProfileRecovery(rsV2.base,rsV2.versions||{},undefined,true);
+ rsStoreState();rsPaint();
+ if(rsPendingCounts().ready)rsSchedule(100);
+ else if(!rsPendingCounts().conflicts&&rsCanCloud())rsSyncPull();
+};
 function rsSafeRecoverMissing(remote,versions,local,includeShared){
  if(!rsV2||!remote||!local)return {added:0,conflicts:0};
  var added=0,conflicts=0;
@@ -20802,8 +20881,7 @@ function rsSafeRecoverMissing(remote,versions,local,includeShared){
   Object.keys(local.settings).forEach(function(k){
    if(RS_LOCAL_SETTINGS.indexOf(k)>=0||rsHasPendingRecord('settings',k))return;
    var b=remote.settings[k];if(rsSame(local.settings[k],b))return;
-   if (RS_INSTITUTE_PROFILE_FIELDS.indexOf(k) >= 0 &&
-       (!rsInstituteProfileIsSet(k, local.settings[k]) || !rsInstituteProfileIsSet(k, b))) return;
+   if(RS_INSTITUTE_PROFILE_FIELDS.indexOf(k)>=0 && (typeof rsReadInstituteProfilePending(local.settings)[k]==='string'||!rsInstituteProfileIsSet(k,local.settings[k])||!rsInstituteProfileIsSet(k,b)))return;
    var ver=Number((versions||{})['settings:'+k])||0;
    rsV2.queue.push({opId:rsUuid(),collection:'settings',id:k,action:b===undefined?'add':'update',
      baseRev:ver,value:rsClone(local.settings[k]),conflict:{message:'اختلاف في إعدادات المعهد؛ يلزم اختيار النسخة',serverRevision:ver,serverValue:rsClone(b)}});
@@ -20852,6 +20930,10 @@ function rsAdoptRemote(raw, skipProfileKey){
  // The overlay retains *all* pending writes and quarantined local rows, while
  // remote-only records are kept. A cloud pull is never treated as a deletion.
  var combined=rsLocalOverlay(remote,rsV2.queue);
+ var pendingProfile=rsReadInstituteProfilePending(data.settings||{});
+ RS_INSTITUTE_PROFILE_FIELDS.forEach(function(key){
+  if(key!==skipProfileKey&&typeof pendingProfile[key]==='string')combined.settings[key]=pendingProfile[key];
+ });
  var lastNext=rsClone(data.nextId||{}),lastActive=data.activeProfileId;
  data=migrateData(combined);data.nextId=lastNext;data.activeProfileId=lastActive;
  rsRememberInstituteProfile(data.settings);
@@ -20904,23 +20986,29 @@ async function rsRpc(method,args){
  return res.data;
 }
 async function rsSyncPull(){
- if(!rsV2||rsV2Busy||rsV2.bootstrapPending||!rsCanCloud())return;
- rsV2Busy=true;
+ if(!rsV2||rsV2Busy||rsV2.bootstrapPending||!rsCanCloud())return false;
+ rsV2Busy=true;var rb3PullConfirmed=false;
  try{
   rsV2LastPull=Date.now();
+  var rb3PullOwner=rb3Owner();
   var r=await rsRpc('rasid_sync_pull',rsArgs());
   // The RPC returns the whole institute document. If the server revision did
   // not advance, avoid expensive cloning, migration, localStorage/IndexedDB
   // writes and UI rendering. Local unsynced edits are already in the queue.
   var adopted=true;
   if(Number(r&&r.revision)!==Number(rsV2.revision)||
-     (r&&r.updated_at&&String(r.updated_at)!==String(rsV2.updatedAt||''))){
+     (r&&r.updated_at&&String(r.updated_at)!==String(rsV2.updatedAt||''))||
+     Object.keys(rsReadInstituteProfilePending(data.settings)).length){
    adopted=rsAdoptRemote(r);
    if(adopted&&!rsV2Notice)rsV2Notice='تم استلام التحديثات من الأجهزة الأخرى';
   }
-  if(adopted)rsV2Err='';
+  if(adopted&&r&&r.data&&r.data.settings&&Array.isArray(r.data.students)&&Array.isArray(r.data.results)){rsV2Err='';rb3PullConfirmed=true;rb3MarkSync(rb3PullOwner);}else if(adopted){rsV2Err='استجابة المزامنة غير مكتملة';}
  }catch(e){rsV2Err=e.message;}
- rsV2Busy=false;rsPaint();
+ rsV2Busy=false;rsPaint();rb3PaintSync();
+ // A save made during an awaited pull may have lost its timer to rsV2Busy.
+ // Always re-arm ready writes once the pull releases the synchronization lock.
+ if(rsPendingCounts().ready)rsSchedule(rsV2Err?3000:200);
+ return rb3PullConfirmed;
 }
 async function rsSyncFlush(){
  if(!rsV2||rsV2Busy||rsV2.bootstrapPending||!rsCanCloud()||document.visibilityState==='hidden')return;
@@ -20936,7 +21024,7 @@ async function rsSyncFlush(){
  // inFlight is transient, and each UUID survives app restart in the journal;
  // avoid writing huge baseline/shadow snapshots simply to mark a request busy.
  rsPaint();
- var start=Date.now(),acceptedCount=0,hadValidResponse=false;
+ var start=Date.now(),acceptedCount=0,hadValidResponse=false,rb3PushOwner=rb3Owner();
  try{
   var response=await rsRpc('rasid_sync_push',Object.assign({p_client_id:rsV2ClientId,p_ops:batch.map(function(x){var y=rsClone(x);delete y.inFlight;delete y.conflict;return y;})},rsArgs()));
   if(!response||!Array.isArray(response.accepted)||!Array.isArray(response.conflicts)||!response.data)throw new Error('استجابة مزامنة غير مكتملة؛ العمليات محفوظة محلياً');
@@ -20953,7 +21041,7 @@ async function rsSyncFlush(){
    else if(batch.some(function(b){return accepted[b.opId]&&rsOperationKey(b)===rsOperationKey(x);})){x.baseRev=Number((response.versions||{})[rsOperationKey(x)])||0;}
   });
   if(rsAdoptRemote(response)){
-   rsV2Err='';rsV2Notice=rsPendingCounts().ready?'تُستكمل المزامنة في الخلفية':(rsPendingCounts().conflicts?'هناك تعارضات تتطلب مراجعة':'تمت المزامنة بنجاح');
+   rsV2Err='';rb3MarkSync(rb3PushOwner);rsV2Notice=rsPendingCounts().ready?'تُستكمل المزامنة في الخلفية':(rsPendingCounts().conflicts?'هناك تعارضات تتطلب مراجعة':'تمت المزامنة بنجاح');
   }else{
    // Accepted opIds are confirmed by the server, but keep the remaining queue
    // in persistent storage even if a malformed snapshot cannot be adopted.
@@ -20987,7 +21075,7 @@ async function rsSyncFlush(){
   }
   rsStoreState();
  }
- rsV2Busy=false;rsPaint();
+ rsV2Busy=false;rsPaint();rb3PaintSync();
  var ready=rsPendingCounts().ready;
  if(ready){
   // If a batch succeeded, do not impose the old 5-second wait per batch.
@@ -21004,11 +21092,11 @@ async function rsSyncBoot(){
   var local=rsClone(data),stored=await rsReadState();
   if(!rsCanCloud()){
    if(stored){rsV2=stored;rsV2.queue=(rsV2.queue||[]).map(function(o){o.inFlight=false;return o;});
-    rsQueueChanges(stored.shadow||local,local);rsV2Notice='محفوظ محلياً — بانتظار الاتصال أو جلسة الموظف';}
+    rsQueueChanges(stored.shadow||local,local,true);rsV2Notice='محفوظ محلياً — بانتظار الاتصال أو جلسة الموظف';}
    else rsV2Err='لا توجد جلسة مزامنة مصادق عليها؛ سجّل الدخول مع الإنترنت';
    return;
   }
-  var server;
+  var server,rb3BootOwner=rb3Owner();
   try{server=await rsRpc('rasid_sync_pull',rsArgs());}
   catch(e){
    if(String(e.message).includes('NO_CLOUD_SNAPSHOT') && _entryMode!=='employee'){
@@ -21058,7 +21146,7 @@ async function rsSyncBoot(){
     }
     // Reconstruct only ADD / UPDATE mutations missing from a stalled journal.
     // A DELETE requires an explicit queued operation, not absence after login.
-    rsQueueChanges(stored.shadow||local,data);
+    rsQueueChanges(stored.shadow||local,data,true);
     rsAdoptRemote(server);
    }
   }else{
@@ -21075,6 +21163,7 @@ async function rsSyncBoot(){
    rsStoreState();
   }
   rsIdRange();rsLocalPersist();rsPaint();
+  if(server&&server.data&&server.data.settings&&Array.isArray(server.data.students)&&Array.isArray(server.data.results))rb3MarkSync(rb3BootOwner);
   if(rsV2.queue.some(function(x){return !x.conflict;}))rsSchedule(700);
   // Poll on old clients if Realtime is unavailable; one source of truth remains the RPC.
   if(rsV2Interval)clearInterval(rsV2Interval);
@@ -21112,7 +21201,14 @@ function rsResolve(opId,choice){
  var i=rsV2.queue.findIndex(function(x){return x.opId===opId;});if(i<0)return;
  var o=rsV2.queue[i],serverMap=rsCollectionMap(rsV2.base[o.collection]);
  var server=o.collection==='settings'?(rsV2.base.settings||{})[o.id]:serverMap[o.id];
- if(choice==='server')rsV2.queue.splice(i,1);
+ if(choice==='server'){
+  if(o.collection==='settings'&&RS_INSTITUTE_PROFILE_FIELDS.indexOf(o.id)>=0){
+   var pending=rsReadInstituteProfilePending(data.settings);
+   delete pending[o.id];
+   rsWriteInstituteProfilePending(data.settings,pending);
+  }
+  rsV2.queue.splice(i,1);
+ }
  else{
   o.conflict=null;o.baseRev=Number(rsV2.versions[rsOperationKey(o)])||0;
   if(o.action==='add' && server!==undefined)o.action='update';
@@ -21166,7 +21262,7 @@ window.rsSyncDownloadRecovery=function(){
  }
  var records={};
  try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);
-  if(/^(institute_v[234]|rasid_sync_v2_|rasid_emergency_|rasid_sync_pending_guard_)/.test(k))records[k]=localStorage.getItem(k);
+  if(/^(institute_v[234]|rasid_sync_v2_|rasid_emergency_|rasid_sync_pending_guard_|rasid_institute_profile_)/.test(k))records[k]=localStorage.getItem(k);
  }}catch(e){}
  if(!_idb){saveFile(records);return;}
  try{var tx=_idb.transaction(_IDB_STORE,'readonly'),st=tx.objectStore(_IDB_STORE),req=st.openCursor();
@@ -21183,18 +21279,121 @@ window.autoCloudRestore=async function(){};
 window._periodicCloudPull=rsSyncPull;
 window._startCloudPull=function(){};
 window._scheduledCloudSync=function(){rsSchedule();};
+// RASID Backup V3 — independent server snapshots; never write app_backups here.
+var rb3Busy=false,rb3State=null,rb3HistoryEpoch=0;
+function rb3Owner(){
+ var uid=String(currentUser&&currentUser.id||'');
+ return _appReady&&_entryMode==='owner'&&!_employeeEntryMode&&uid&&uid===rsOwnerId()&&data.activeProfileId==null&&!isRasidParent(currentUser)&&rsCan('settings.edit')?uid:'';
+}
+function rb3Current(uid){return !!uid&&rb3Owner()===uid;}
+function rb3Require(){var uid=rb3Owner();if(!uid)toast('النسخ السحابية متاحة لمالك المعهد فقط');else if(!navigator.onLine||!_supabase){toast('لا يوجد اتصال بالخادم');return '';}return uid;}
+function rb3Date(v){if(!v||!Number.isFinite(Date.parse(v)))return 'غير متوفر';return new Date(v).toLocaleString('ar-IQ',{timeZone:'Asia/Baghdad',hour12:true});}
+function rb3Day(v){return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Baghdad',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(v));}
+function rb3Error(e){var m=String(e&&e.message||e);if(/PGRST202|schema cache|could not find the function|does not exist/i.test(m))return 'منظومة النسخ الجديدة غير مثبّتة على Supabase بعد. نفّذ ملف install-backups.sql.';if(/BACKUP_DAILY_LIMIT/.test(m))return 'بلغت الحد اليومي للنسخ اليدوية (20 نسخة).';if(/BACKUP_NO_VALID_SNAPSHOT/.test(m))return 'لا توجد بيانات سحابية سليمة قابلة للنسخ؛ تحقّق من المزامنة.';return 'تعذّر الاتصال أو تنفيذ العملية. حاول مجدداً بعد التحقق من الاتصال.';}
+function rb3SyncClear(){return !!(rsV2&&!rsV2Busy&&!rsV2.bootstrapPending&&!rsV2Err&&rsV2.ownerId===rb3Owner()&&!rsPendingCounts().total&&!Object.keys(rsReadInstituteProfilePending(data.settings||{})).length);}
+function rb3MarkSync(uid){
+ if(!rb3Current(uid)||!rsV2||rsV2.ownerId!==uid||rsV2.bootstrapPending||rsV2Err||rsPendingCounts().total||Object.keys(rsReadInstituteProfilePending(data.settings||{})).length)return;
+ var stamp=new Date().toISOString();try{localStorage.setItem('rasid_backup_v3_sync_'+uid,stamp);}catch(e){} rb3PaintSync();
+}
+function rb3PaintSync(){var el=document.getElementById('last-cloud-sync-info');if(!el)return;var uid=rb3Owner(),s='';if(uid)try{s=localStorage.getItem('rasid_backup_v3_sync_'+uid)||'';}catch(e){}el.textContent='آخر مزامنة مكتملة على هذا الجهاز: '+rb3Date(s)+(uid&&rsV2&&!rb3SyncClear()?' — توجد حالة مزامنة تحتاج متابعة':'');}
+function rb3Paint(){
+ rb3PaintSync();var el=document.getElementById('last-cloud-backup-info'),a=document.getElementById('rb3-auto-info'),uid=rb3Owner();if(!el||!a)return;
+ if(!uid){el.textContent='النسخ السحابية متاحة لمالك المعهد فقط';a.textContent='';return;}
+ if(!rb3State||rb3State.uid!==uid){el.textContent='آخر نسخة احتياطية مستقلة: لم يتم التحقق بعد';a.textContent='النسخ اليومي: بانتظار التحقق من الخادم';return;}
+ if(rb3State.error){el.textContent='تعذّر التحقق من آخر نسخة احتياطية';a.textContent=rb3State.error;return;}
+ var rows=rb3State.rows||[],latest=rows[0],daily=rows.find(function(r){return r.kind==='daily';});
+ el.textContent='آخر نسخة احتياطية مستقلة: '+(latest?rb3Date(latest.captured_at):'لا توجد نسخ بعد');
+ var yesterday=rb3Day(Date.now()-86400000),today=rb3Day(Date.now());
+ a.textContent=daily&&(rb3Day(daily.captured_at)===today||rb3Day(daily.captured_at)===yesterday)?'نسخ يومي من الخادم • آخر نسخة تلقائية: '+rb3Date(daily.captured_at)+' • الاحتفاظ بآخر 7 أيام':'تنبيه: لا توجد نسخة تلقائية لليوم أو أمس. تحقّق من مهمة Supabase Cron.';
+}
+async function rb3List(uid){var rows=await rsRpc('rasid_backup_v3_list',{});if(!rb3Current(uid))throw new Error('ACCOUNT_CHANGED');if(!Array.isArray(rows)||rows.some(function(r){return !r||String(r.owner_id)!==uid||!/^\d+$/.test(String(r.id))||!Number.isFinite(Date.parse(r.captured_at));}))throw new Error('INVALID_BACKUP_LIST');return rows;}
+async function rb3Refresh(force){
+ var uid=rb3Owner();rb3Paint();if(!uid)return;
+ if(!navigator.onLine||!_supabase){rb3State={uid:uid,error:'لا يوجد اتصال — لا يمكن التحقق من حالة النسخ السحابي.'};rb3Paint();return;}
+ if(!force&&rb3State&&rb3State.uid===uid&&Date.now()-rb3State.at<5000)return;
+ var seq=++rb3HistoryEpoch;
+ try{var rows=await rb3List(uid);if(seq===rb3HistoryEpoch&&rb3Current(uid))rb3State={uid:uid,rows:rows,at:Date.now()};}
+ catch(e){if(seq===rb3HistoryEpoch&&rb3Current(uid))rb3State={uid:uid,error:rb3Error(e),at:Date.now()};}
+ if(rb3Current(uid))rb3Paint();
+}
+window.updateLastCloudBackupInfo=function(){rb3Refresh(false);};
+window.loadAutoBackupState=function(){rb3Paint();};
+// The scheduler is server-side. These legacy client-side timer functions must never upload a snapshot.
+window.startAutoBackupTimer=function(){stopAutoBackupTimer();};
+window.toggleAutoBackup=function(){toast('النسخ اليومي يُدار من خادم Supabase');};
 window.autoBackupSilent=async function(){await rsSyncFlush();};
+async function rb3Create(uid){var result=await rsRpc('rasid_backup_v3_create',{});if(!rb3Current(uid)||!result||String(result.owner_id)!==uid||!/^\d+$/.test(String(result.id)))throw new Error('INVALID_BACKUP_CONFIRMATION');return String(result.id);}
 window.cloudBackupNow=async function(){
- if(!rsV2){toast('يجب تشغيل المزامنة أولاً');return;}
- if(rsV2.bootstrapPending){rsShowPanel();return;}
- await rsSyncFlush();toast(rsV2.queue.length?'هناك عمليات معلقة — راجع حالة المزامنة':'تم فحص المزامنة السحابية');
+ var uid=rb3Require();if(!uid||rb3Busy)return;
+ if(!rb3SyncClear()){toast('أكمل المزامنة وحل التعارضات أولاً لضمان نسخ أحدث البيانات');rsShowPanel();return;}
+ rb3Busy=true;setCloudButtons(true);setCloudStatus('جاري إنشاء نسخة مستقلة من بيانات الخادم…','info');
+ try{await rb3Create(uid);if(!rb3Current(uid))return;setCloudStatus('تم إنشاء نسخة احتياطية مستقلة بنجاح.','success');toast('تم النسخ الاحتياطي');await rb3Refresh(true);}
+ catch(e){if(rb3Current(uid)){setCloudStatus('لم يتأكد إنشاء النسخة: '+rb3Error(e),'error');await rb3Refresh(true);}}
+ finally{rb3Busy=false;setCloudButtons(false);}
 };
-window.restoreFromCloud=async function(){
- if(!rsV2||!rsCanCloud()){toast('خدمة المزامنة غير متاحة الآن');return;}
- if(rsV2.queue.length){toast('هناك تغييرات معلقة — راجعها قبل الاستعادة');rsShowPanel();return;}
- if(!confirm('سيتم إعادة تحميل النسخة المعتمدة من الخادم، مع الاحتفاظ بنسخة استرداد محلية. هل تستمر؟'))return;
- rsSaveEmergencyBackup(data,'manual cloud restore');await rsSyncPull();toast('تم تحديث البيانات من الخادم');
+function rb3Node(tag,txt,parent){var n=document.createElement(tag);if(txt!==null)n.textContent=txt;if(parent)parent.appendChild(n);return n;}
+function rb3Button(txt,parent,fn,cls){var b=rb3Node('button',txt,parent);b.type='button';b.className='btn '+(cls||'btn-outline');b.style.cssText='justify-content:center;white-space:normal;flex:1';b.onclick=fn;return b;}
+function rb3Modal(){var old=document.getElementById('backup-history-modal');if(old)old.remove();var d=rb3Node('div',null,document.body);d.id='backup-history-modal';d.className='modal-overlay open';d.style.zIndex='99999';var m=rb3Node('div',null,d);m.className='modal';m.style.cssText='max-width:520px;max-height:86vh;overflow:auto';rb3Node('h3','النسخ الاحتياطية المستقلة',m);var body=rb3Node('div',null,m);body.id='backup-history-body';body.style.cssText='font-size:12px;line-height:1.7';rb3Button('إغلاق',m,function(){d.remove();});d.onclick=function(e){if(e.target===d)d.remove();};return body;}
+function rb3ValidSnapshot(r,uid,id){return !!(r&&String(r.id)===String(id)&&String(r.owner_id)===uid&&r.data&&r.data.settings&&Array.isArray(r.data.students)&&Array.isArray(r.data.results));}
+function rb3Download(r){var doc=rsClone(r.data);var blob=new Blob([JSON.stringify(doc,null,2)],{type:'application/json'});var url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='rasid-backup-'+r.captured_at.slice(0,10)+'-'+r.id+'.json';a.click();setTimeout(function(){URL.revokeObjectURL(url);},5000);}
+// Conservative restore: only missing educational records, never replace or delete current rows.
+// Financial records, users, settings, students and teacher records require an audited server restore.
+function rb3Candidates(snapshot,live,versions){
+ var out=[],students=rsCollectionMap(live.students),teachers=rsCollectionMap(live.teachers);
+ ['attendance','results'].forEach(function(k){var existing=Array.isArray(live[k])?live[k]:[],ids=rsCollectionMap(existing),seen=new Set();
+ (Array.isArray(snapshot[k])?snapshot[k]:[]).forEach(function(r){if(!r||!Number.isSafeInteger(Number(r.id))||Number(r.id)<=0||!students[String(r.studentId)]||!/^\d{4}-\d{2}-\d{2}$/.test(String(r.date||''))||ids[String(r.id)]||Number((versions||{})[k+':'+r.id])>0)return;
+ if(k==='results'&&(!String(r.subject||'').trim()||!Number.isFinite(Number(r.grade))||!Number.isFinite(Number(r.max))||Number(r.grade)<0||Number(r.max)<=0||Number(r.grade)>Number(r.max)||(Number(r.teacherId)>0&&!teachers[String(r.teacherId)])))return;
+ if(k==='attendance'&&!String(r.status||'').trim())return;
+ var sig=function(x){return JSON.stringify([String(x.studentId),String(x.date),k==='results'?String(x.subject):'',k==='results'?String(x.type):'']);};
+ var s=sig(r);if(seen.has(s)||existing.some(function(x){return sig(x)===s;}))return;seen.add(s);ids[String(r.id)]=r;out.push({collection:k,row:r});
+ });});return out;
+}
+async function rb3Recover(r,uid,body){
+ if(!rb3Current(uid)||rb3Busy||!navigator.onLine||!rb3SyncClear()){toast('أكمل المزامنة أولاً');return;}
+ var options=rb3Candidates(r.data,data,rsV2.versions);if(!options.length){toast('لا توجد سجلات تعليمية مفقودة مؤهلة للاستعادة الآمنة');return;}
+ if(!confirm('سيتم إنشاء نسخة حماية أولاً، ثم إضافة '+options.length+' سجل حضور/نتيجة مفقود فقط. لن تُحذف أو تُستبدل أي بيانات حالية. هل تستمر؟'))return;
+ rb3Busy=true;setCloudButtons(true);
+ try{
+  await rb3Create(uid);if(!rb3Current(uid)||!rb3SyncClear())throw new Error('SYNC_CHANGED');
+  // Recheck the latest server state, then enqueue via the existing idempotent Sync V2 journal.
+  var pulled=await rsSyncPull();if(!pulled||!rb3Current(uid)||!rb3SyncClear())throw new Error('SYNC_CHANGED');
+  var fresh=rb3Candidates(r.data,data,rsV2.versions),approved=new Set(options.map(function(x){return x.collection+':'+x.row.id;}));
+  fresh=fresh.filter(function(x){return approved.has(x.collection+':'+x.row.id);});if(!fresh.length){toast('السجلات موجودة بالفعل أو تحتاج مراجعة');return;}
+  var before=rsClone(data),next=rsClone(data);fresh.forEach(function(x){next[x.collection].push(rsClone(x.row));});
+  // Preflight persistence of the exact journal before changing visible records.
+  var oldQueue=rsClone(rsV2.queue),oldShadow=rsClone(rsV2.shadow),oldSavedAt=rsV2.savedAt;
+  var ops=rsDiff(before,next,rsV2.versions);if(ops.length!==fresh.length||ops.some(function(o){return o.action!=='add'||!approved.has(o.collection+':'+o.id);}))throw new Error('INVALID_RESTORE_DIFF');
+  rsV2.queue=rsV2.queue.concat(ops);rsV2.shadow=rsClone(next);rsV2.savedAt=Math.max(Date.now(),Number(oldSavedAt||0)+1);
+  try{localStorage.setItem(rsQueueGuardKey(),JSON.stringify({ownerId:uid,savedAt:rsV2.savedAt,queue:rsV2.queue}));}
+  catch(e){rsV2.queue=oldQueue;rsV2.shadow=oldShadow;rsV2.savedAt=oldSavedAt;throw e;}
+  data=next;rsStoreState();rsLocalPersist();_invalidateCache();rsPaint();rsV2RefreshSafe();rsSchedule(100);
+  toast('أضيفت سجلات الاستعادة إلى طابور المزامنة؛ راجع التأكيد من الخادم');if(body.isConnected)rb3Node('p','تمت جدولة '+fresh.length+' سجل للاستعادة؛ لم يُؤكد الخادم اعتمادها بعد.',body);
+ }catch(e){if(rb3Current(uid))toast('لم تكتمل الاستعادة؛ تحقق من حالة المزامنة قبل إعادة المحاولة');}
+ finally{rb3Busy=false;setCloudButtons(false);if(rb3Current(uid))rb3Refresh(true);}
+}
+async function rb3Preview(id,uid,body){
+ if(!rb3Current(uid)||rb3Busy)return;rb3Busy=true;setCloudButtons(true);body.textContent='جاري قراءة النسخة…';
+ try{var r=await rsRpc('rasid_backup_v3_read',{p_id:String(id)});if(!rb3Current(uid)||!body.isConnected)return;if(!rb3ValidSnapshot(r,uid,id))throw new Error('INVALID_SNAPSHOT');
+  body.textContent='';rb3Node('h4','نسخة '+rb3Date(r.captured_at),body);rb3Node('p','تاريخ بيانات الخادم: '+rb3Date(r.source_updated_at),body);
+  [['students','الطلاب'],['teachers','المدرسون'],['attendance','الحضور'],['results','النتائج'],['payments','دفعات الرسوم'],['subPayments','دفعات الاشتراك']].forEach(function(x){rb3Node('div',x[1]+': '+(Array.isArray(r.data[x[0]])?r.data[x[0]].length:0),body);});
+  rb3Node('p','يمكن تنزيل النسخة كاملة. الاستعادة داخل التطبيق تضيف فقط سجلات الحضور والنتائج المفقودة المؤهلة، دون استبدال البيانات الحالية أو تكرار القيود المالية.',body);
+  rb3Button('تنزيل النسخة الكاملة (JSON)',body,function(){if(rb3Current(uid))rb3Download(r);},'btn-gold');
+  rb3Button('استعادة آمنة للسجلات التعليمية المفقودة',body,function(){rb3Recover(r,uid,body);});
+  rb3Button('رجوع إلى السجل',body,function(){window.showBackupHistory();});
+ }catch(e){if(rb3Current(uid)&&body.isConnected){body.textContent=rb3Error(e);rb3Button('رجوع',body,function(){window.showBackupHistory();});}}
+ finally{rb3Busy=false;setCloudButtons(false);}
+}
+window.showBackupHistory=async function(){
+ var uid=rb3Require();if(!uid)return;var body=rb3Modal();body.textContent='جاري تحميل النسخ…';
+ try{var rows=await rb3List(uid);if(!rb3Current(uid)||!body.isConnected)return;body.textContent='';rb3Node('p','نسخ مستقلة محفوظة لمدة 7 أيام تقويمية بتوقيت بغداد. اختر التاريخ لمعاينة النسخة واستعادتها بأمان.',body);
+ if(!rows.length)rb3Node('p','لا توجد نسخ محفوظة بعد.',body);
+ rows.forEach(function(r){var card=rb3Node('div',null,body);card.style.cssText='border:1px solid var(--border2);border-radius:10px;padding:10px;margin:8px 0';rb3Node('strong',rb3Date(r.captured_at)+' — '+(r.kind==='daily'?'تلقائية':'يدوية'),card);rb3Node('div','حجم النسخة: '+(Number(r.bytes||0)/1024).toFixed(1)+' KB • بيانات الخادم: '+rb3Date(r.source_updated_at),card);rb3Button('معاينة / استعادة',card,function(){rb3Preview(r.id,uid,body);});});
+ }catch(e){if(rb3Current(uid)&&body.isConnected)body.textContent=rb3Error(e);}
 };
+window.restoreFromCloud=window.showBackupHistory;
+window.addEventListener('online',function(){var m=document.getElementById('modal-backup');if(m&&m.classList.contains('open'))rb3Refresh(true);});
+window.addEventListener('offline',function(){var m=document.getElementById('modal-backup');if(m&&m.classList.contains('open'))rb3Refresh(true);});
+
 var rsOldSave=window.save;
 window.save=function(){
  var result=rsOldSave.apply(this,arguments);
