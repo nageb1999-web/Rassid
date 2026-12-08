@@ -3826,6 +3826,10 @@ html[data-theme=light] .rs-att-time-field{color-scheme:light}
  </div>
 
  <div class="search-bar"><input class="search-input" type="text" placeholder="بحث..." id="teacher-search" oninput="renderTeachers()"></div>
+ <div class="rs-pay-period-bar">
+  <label for="teacher-att-month">شهر حضور المدرسين</label>
+  <input type="month" id="teacher-att-month" onchange="selectTeacherAttendanceMonth(this); renderTeachers()">
+ </div>
  <div class="cards-grid" id="teachers-cards"></div>
  </div>
 
@@ -4470,7 +4474,7 @@ html[data-theme=light] .rs-att-time-field{color-scheme:light}
  <div class="modal" style="max-width:600px">
  <h3><span style="display:inline-flex;align-items:center;gap:6px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> سجل حضور المدرسين السابق</span></h3>
  <div style="display:flex;gap:8px;margin-bottom:14px;align-items:center">
- <input type="month" id="thist-month" style="background:var(--card);border:1px solid var(--border2);border-radius:8px;padding:7px 11px;color:var(--text);font-family:var(--font);font-size:11px;outline:none;" onchange="renderTAttHistory()">
+ <input type="month" id="thist-month" style="background:var(--card);border:1px solid var(--border2);border-radius:8px;padding:7px 11px;color:var(--text);font-family:var(--font);font-size:11px;outline:none;" onchange="selectTeacherAttendanceMonth(this); renderTAttHistory()">
  <span style="font-size:11px;color:var(--muted)">اختر الشهر</span>
  </div>
  <div id="tatt-history-body"></div>
@@ -5346,7 +5350,43 @@ function attRate(sid) {_ensureIdx();var r = _dataIdx.att[sid];if (!r || !r.lengt
 function attStatusLabel(status) {return status === 'present' ? 'حاضر' : status === 'excused' ? 'غياب بعلم ولي الأمر' : status === 'late' ? 'متأخر' : 'غائب';}
 function attStatusColor(status) {return status === 'present' ? 'var(--success)' : status === 'excused' ? '#d4a017' : status === 'late' ? 'var(--purple)' : 'var(--danger)';}
 function attStatusBg(status) {return status === 'present' ? 'rgba(52,211,153,0.12)' : status === 'excused' ? 'rgba(212,160,23,0.12)' : status === 'late' ? 'rgba(139,92,246,0.12)' : 'rgba(248,113,113,0.12)';}
-function tattRate(tid) {_ensureIdx();var r = _dataIdx.tatt[tid];if (!r || !r.length) return null;var p = 0;for (var i = 0; i < r.length; i++) {if (r[i].status === 'present') p++;}return Math.round(p / r.length * 100);}
+function teacherAttendanceMonth(inputId) {
+  var month = today().slice(0, 7);
+  var input = inputId && document.getElementById(inputId);
+  if (!input) return month;
+  if (input.dataset.manualMonth && input.value) return input.value;
+  if (input.value !== month) input.value = month;
+  return month;
+}
+function selectTeacherAttendanceMonth(input) {
+  input.dataset.manualMonth = input.value && input.value !== teacherAttendanceMonth() ? '1' : '';
+}
+function teacherAttendanceByDay(tid, month) {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return {};
+  _ensureIdx();
+  var records = {};
+  var lastDay = new Date(Number(month.slice(0, 4)), Number(month.slice(5)), 0).getDate();
+  (_dataIdx.tatt[tid] || []).forEach(function (record) {
+    var date = record.date;
+    if (typeof date !== 'string' || !date.startsWith(month + '-') || !/^\d{2}$/.test(date.slice(8))) return;
+    var day = Number(date.slice(8));
+    if (day >= 1 && day <= lastDay) records[date] = record;
+  });
+  return records;
+}
+function teacherAttendanceSummary(tid, month) {
+  var records = teacherAttendanceByDay(tid, month);
+  var present = 0, absent = 0;
+  Object.keys(records).forEach(function (date) {
+    if (records[date].status === 'present') present++;
+    if (records[date].status === 'absent') absent++;
+  });
+  var total = present + absent;
+  return { present: present, absent: absent, rate: total ? Math.round(present / total * 100) : null };
+}
+function tattRate(tid, month) {
+  return teacherAttendanceSummary(tid, month || teacherAttendanceMonth()).rate;
+}
 function avgGrade(sid) {_ensureIdx();var g = _dataIdx.res[sid];if (!g || !g.length) return null;var sum = 0;for (var i = 0; i < g.length; i++) {sum += g[i].grade / g[i].max * 100;}return Math.round(sum / g.length);}
 function gradeLabel(p) {if (p >= 90) return ['ممتاز', 'success'];if (p >= 75) return ['جيد جداً', 'success'];if (p >= 60) return ['جيد', 'warning'];if (p >= 50) return ['مقبول', 'warning'];return ['راسب', 'danger'];}
 function feeStats(sid) {_ensureIdx();var f = _dataIdx.fees[sid] || [];var p = _dataIdx.pay[sid] || [];var total = 0,paid = 0;for (var i = 0; i < f.length; i++) total += f[i].amount;for (var j = 0; j < p.length; j++) paid += p[j].amount;return { total: total, paid: paid, remaining: total - paid };}
@@ -5697,6 +5737,56 @@ function getSubBadge(subEnd) {
   return '<span style="color:var(--success);font-size:9px">فعّال حتى ' + subEnd + '</span>';
 }
 
+// تجديد اشتراك الطالب لمدة 30 يوماً من تاريخ الضغط على زر التجديد.
+function rsStudentSubExpired(s) {
+  var days = s && s.subEnd ? daysDiff(s.subEnd) : null;
+  return days !== null && days <= 0;
+}
+function rsStudentSubAddDays(dateStr,days) {
+  var match = String(dateStr || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return '';
+  var date = new Date(Date.UTC(Number(match[1]),Number(match[2])-1,Number(match[3])));
+  date.setUTCDate(date.getUTCDate() + Number(days || 0));
+  return date.getUTCFullYear() + '-' + String(date.getUTCMonth()+1).padStart(2,'0') + '-' + String(date.getUTCDate()).padStart(2,'0');
+}
+function rsStudentSubRenewButton(s) {
+  if (!rsStudentSubExpired(s)) return '';
+  var allowed = rsCan('students.edit') && rsCan('payments.edit');
+  var title = allowed ? 'تجديد الاشتراك لمدة 30 يوماً' : 'يتطلب صلاحية تعديل الطلبة والدفعات';
+  return '<button type="button" class="btn btn-success btn-sm" title="' + title + '"' +
+    (allowed ? '' : ' style="opacity:.68"') +
+    ' onclick="renewStudentSubscription(' + Number(s.id) + ')">تجديد الاشتراك</button>';
+}
+function renewStudentSubscription(sid) {
+  sid = Number(sid);
+  if (!rsAllowStudent(sid) || !rsAllow('students.edit') || !rsAllow('payments.edit')) return false;
+  var s = gS(sid);
+  if (!s) {toast('الطالب غير موجود');return false;}
+  if (!rsStudentSubExpired(s)) {toast('يظهر التجديد بعد انتهاء اشتراك الطالب');return false;}
+  var start = today();
+  var end = rsStudentSubAddDays(start,30);
+  if (!end) {toast('تعذر حساب تاريخ انتهاء الاشتراك');return false;}
+  var studentName = ((s.fname || '') + ' ' + (s.lname || '')).trim();
+  showConfirm({
+    title:'تجديد اشتراك ' + studentName,
+    msg:'سيبدأ الاشتراك في ' + start + ' وينتهي في ' + end + ' (30 يوماً). لن يتغير سعر الاشتراك أو المبلغ المسدد.',
+    confirmText:'تجديد الاشتراك'
+  },async function () {
+    var current = gS(sid);
+    if (!current || !rsStudentSubExpired(current)) {toast('تم تحديث الاشتراك مسبقاً');return;}
+    if (!rsAllowStudent(sid) || !rsAllow('students.edit') || !rsAllow('payments.edit')) return;
+    var beforeStudent = cloneFinancialData(current);
+    current.subStart = start;
+    current.subEnd = end;
+    await logFinancialAudit('student_subscription_renewal',financialAuditActor(),beforeStudent,cloneFinancialData(current));
+    if (save() === false) return;
+    try {logActivity('تجديد اشتراك الطالب ' + studentName + ' من ' + start + ' إلى ' + end,'الاشتراكات');} catch (e) {}
+    try {renderCurrentPage();} catch (e) {}
+    toast('تم تجديد اشتراك ' + studentName + ' لمدة 30 يوماً');
+  });
+  return true;
+}
+
 // ═══ Subscription WhatsApp notifications: dues ≠ renewal ═══
 var rsSubReminderCurrent = null;
 var RS_SUB_RENEWAL_NOTICE_DAYS = 7;
@@ -5719,7 +5809,7 @@ function rsSubReminderButtons(s) {
   if (!s) return '';
   var html = '';
   if (rsSubCanDue(s)) html += '<button type="button" class="btn btn-wa btn-sm" title="رسالة بالمبلغ المتبقي من الاشتراك" onclick="sendSubPaymentReminderWA(' + Number(s.id) + ')">تذكير بالقسط</button>';
-  if (rsSubCanRenew(s)) html += '<button type="button" class="btn btn-wa btn-sm" title="رسالة بموعد انتهاء الاشتراك" onclick="sendSubExpiryWA(' + Number(s.id) + ')">تجديد الاشتراك</button>';
+  if (rsSubCanRenew(s)) html += '<button type="button" class="btn btn-wa btn-sm" title="رسالة بموعد انتهاء الاشتراك" onclick="sendSubExpiryWA(' + Number(s.id) + ')">تذكير بالتجديد</button>';
   return html;
 }
 function rsSubReminderBuild(kind,s) {
@@ -7855,7 +7945,8 @@ function renderDashboard() {
       '<div style="font-size:9px;color:var(--muted)">' + rzEscHTML(s.subEnd) + '</div>' +
       '</div>' +
       '<span style="font-size:9px;padding:3px 8px;border-radius:10px;background:rgba(248,113,113,0.1);color:' + col + '">' + lbl + '</span>' +
-      (rsSubCanRenew(s) ? '<button type="button" class="btn btn-wa btn-sm" onclick="sendSubExpiryWA(' + Number(s.id) + ')">تجديد الاشتراك</button>' : '') +
+      rsStudentSubRenewButton(s) +
+      (rsSubCanRenew(s) ? '<button type="button" class="btn btn-wa btn-sm" onclick="sendSubExpiryWA(' + Number(s.id) + ')">تذكير بالتجديد</button>' : '') +
       '</div>';
     }).join('');
   }
@@ -8032,7 +8123,7 @@ function renderStudents() {
 
 
     s.id + ")\" title=\"إضافة مخالفة\" style=\"display:inline-flex;align-items:center;gap:4px\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z\"/></svg></button>\n <button class=\"btn btn-info btn-sm\" onclick=\"openEditStudent(" +
-    s.id + ")\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7\"/><path d=\"M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z\"/></svg></button>\n <button class=\"btn btn-danger btn-sm\" onclick=\"delStudent(" +
+    s.id + ")\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7\"/><path d=\"M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z\"/></svg></button>\n " + rsStudentSubRenewButton(s) + "\n <button class=\"btn btn-danger btn-sm\" onclick=\"delStudent(" +
     s.id + ")\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polyline points=\"3 6 5 6 21 6\"/><path d=\"M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6\"/><line x1=\"10\" y1=\"11\" x2=\"10\" y2=\"17\"/><line x1=\"14\" y1=\"11\" x2=\"14\" y2=\"17\"/></svg></button>\n </div>\n </div>\n <div class=\"item-stats\">\n <div class=\"item-stat\" style=\"display:flex;justify-content:center;align-items:center\">" +
 
 
@@ -8461,6 +8552,7 @@ function openStudentProfile(id) {
   profileHtml += '</div>';
   profileHtml += '<div style="margin-right:auto;display:flex;gap:7px;flex-wrap:wrap">';
   profileHtml += '<button class="btn btn-info btn-sm" onclick="openEditStudent(' + id + ')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> تعديل</button>';
+  profileHtml += rsStudentSubRenewButton(s);
   profileHtml += '<button class="btn btn-gold btn-sm" onclick="openAddViolationModal(' + id + ')" style="display:inline-flex;align-items:center;gap:5px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/></svg> مخالفة</button>';
   profileHtml += '<button class="btn btn-purple btn-sm" onclick="openBehModal(' + id + ')" style="display:inline-flex;align-items:center;gap:5px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> تقييم</button>';
   if (s.parentPhone) profileHtml += '<button class="btn btn-wa btn-sm" onclick="sendCustomWAStudent(' + id + ')"> واتساب</button>';
@@ -9542,7 +9634,7 @@ function switchAttTab(tab, btn) {
   document.querySelectorAll('#page-attendance .tab-btn').forEach(function (b) {return b.classList.remove('active');});
   document.getElementById("att-tab-" + tab).classList.add('active');
   if (btn) btn.classList.add('active');
-  if (tab === 'teachers') {var d = document.getElementById('tatt-date');if (!d.value) d.value = today();var b = document.getElementById('tatt-date-badge');if (b) b.textContent = 'اليوم';renderTAttGrid();}
+  if (tab === 'teachers') renderTAttGrid();
 }
 var tattState = {};
 // time tracking per teacher
@@ -9550,14 +9642,16 @@ var tattTimes = {};
 
 function tAttDateChanged() {
   tattState = {};tattTimes = {};
-  var dv = document.getElementById('tatt-date').value;
-  var badge = document.getElementById('tatt-date-badge');
-  if (badge) badge.textContent = dv === today() ? 'اليوم' : 'يوم سابق';
   renderTAttGrid();
 }
 
 function renderTAttGrid() {
-  var dv = document.getElementById('tatt-date').value || today();
+  var dateInput = document.getElementById('tatt-date');
+  var currentDate = today();
+  if (!dateInput.value) dateInput.value = currentDate;
+  var dv = dateInput.value;
+  var badge = document.getElementById('tatt-date-badge');
+  if (badge) badge.textContent = dv === currentDate ? 'اليوم' : dv < currentDate ? 'يوم سابق' : 'يوم لاحق';
   var g = document.getElementById('tatt-grid');
   if (!data.teachers.length) {g.innerHTML = emptyState({ emoji: '👨‍🏫', title: 'لا يوجد مدرسون حتى الآن', desc: 'أضف مدرسين لربطهم بالدورات والجداول', btnLabel: 'إضافة مدرس', btnAction: "openModal('add-teacher')" });return;}
   data.teachers.forEach(function (t) {
@@ -9568,7 +9662,7 @@ function renderTAttGrid() {
     }
   });
   g.innerHTML = data.teachers.map(function (t) {
-    var rate = tattRate(t.id);
+    var rate = tattRate(t.id, dv.slice(0, 7));
     var state = tattState[t.id] || 'absent';
     var isPresent = state === 'present';
     var timeIn = (tattTimes[t.id] ? tattTimes[t.id]['in'] : '') || '';
@@ -9682,15 +9776,12 @@ function saveTAttendance() {
 
 // ══ Teacher Attendance History ══
 function showTAttHistory() {
-  var d = document.getElementById('thist-month');
-  if (!d.value) {var now = new Date();d.value = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, '0');}
   renderTAttHistory();
   document.getElementById('modal-tatt-history').classList.add('open');
 }
 
 function renderTAttHistory() {
-  var month = document.getElementById('thist-month').value;
-  if (!month) return;
+  var month = teacherAttendanceMonth('thist-month');
   var body = document.getElementById('tatt-history-body');
   var dates = data.teacherAttendance.filter(function (a) {return a.date.startsWith(month);}).map(function (a) {return a.date;}).filter(function (v, i, arr) {return arr.indexOf(v) === i;}).sort().reverse();
   if (!dates.length) {body.innerHTML = "<div class=\"empty\"><div class=\"empty-icon\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"18\" rx=\"2\"/><line x1=\"16\" y1=\"2\" x2=\"16\" y2=\"6\"/><line x1=\"8\" y1=\"2\" x2=\"8\" y2=\"6\"/><line x1=\"3\" y1=\"10\" x2=\"21\" y2=\"10\"/></svg></div><p>لا يوجد سجلات في هذا الشهر</p></div>";return;}
@@ -9734,15 +9825,15 @@ function loadTHistDate(date) {
 // TEACHERS
 // ══════════════════════════════════════════════
 function renderTeachers() {
+  var month = teacherAttendanceMonth('teacher-att-month');
   var el0 = document.getElementById('teachers-cards');if (el0 && !el0.dataset.loaded) {showCardsLoading('teachers-cards', 3);}
   var q = gVal('teacher-search').toLowerCase();
   var list = data.teachers.filter(function (t) {return (t.fname + " " + t.lname + " " + t.subject).toLowerCase().includes(q);});
   var el = document.getElementById('teachers-cards');
   if (!list.length) {el.innerHTML = "<div class=\"empty\"><div class=\"empty-icon\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"><path d=\"M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2\"/><circle cx=\"12\" cy=\"7\" r=\"4\"/><polyline points=\"16 11 18 13 22 9\"/></svg></div><p>لا يوجد مدرسون</p></div>";return;}
   el.innerHTML = list.map(function (t) {
-    var rate = tattRate(t.id);
-    var present = data.teacherAttendance.filter(function (a) {return a.teacherId === t.id && a.status === 'present';}).length;
-    var absent = data.teacherAttendance.filter(function (a) {return a.teacherId === t.id && a.status === 'absent';}).length;
+    var summary = teacherAttendanceSummary(t.id, month);
+    var rate = summary.rate, present = summary.present, absent = summary.absent;
     var rc = rate === null ? 'var(--muted)' : rate >= 80 ? 'var(--success)' : rate >= 60 ? 'var(--warning)' : 'var(--danger)';
     return "<div class=\"item-card\">\n <div class=\"item-card-header\">\n <div class=\"item-card-info\">\n <div class=\"avatar avatar-purple\">" +
 
@@ -10167,7 +10258,7 @@ function renderFees() {
     '</div>' +
     '<div class="item-card-actions">' +
     '<button class="btn btn-success btn-sm" onclick="quickSubPayment(' + s.id + ')"> <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg> دفعة</button>' + (
-    rsSubReminderButtons(s)) +
+    rsStudentSubRenewButton(s) + rsSubReminderButtons(s)) +
     '</div>' +
     '</div>' + (
     price > 0 ?
@@ -11259,7 +11350,8 @@ function renderSubsTab() {
     '<div style="font-size:9px;color:var(--muted)"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg> ' + (s.stage || '') + ' | بدأ: ' + (s.subStart || '—') + '</div>' + (
     !s.parentPhone ? '<div style="font-size:9px;color:var(--danger)"> لا يوجد رقم ولي أمر</div>' : '') +
     '</div>' + (
-    rsSubCanRenew(s) ? '<button class="btn btn-wa btn-sm" onclick="sendSubExpiryWA(' + Number(s.id) + ')">تجديد الاشتراك</button>' : (diff > RS_SUB_RENEWAL_NOTICE_DAYS ? '<span style="font-size:10px;color:var(--muted)">لم يحن التذكير بعد</span>' : '')) +
+    rsStudentSubRenewButton(s) +
+    (rsSubCanRenew(s) ? '<button class="btn btn-wa btn-sm" onclick="sendSubExpiryWA(' + Number(s.id) + ')">تذكير بالتجديد</button>' : (diff > RS_SUB_RENEWAL_NOTICE_DAYS ? '<span style="font-size:10px;color:var(--muted)">لم يحن التذكير بعد</span>' : ''))) +
     '</div>';
   }).join('');
 }
@@ -11356,7 +11448,8 @@ function renderWaTab(tab) {
       s.subStart ? '<div style="font-size:9px;color:var(--muted)">بدأ: ' + s.subStart + '</div>' : '') + (
       !s.parentPhone ? '<div style="font-size:9px;color:var(--danger)"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> لا يوجد رقم ولي أمر</div>' : '') +
       '</div>' + (
-      rsSubCanRenew(s) ? '<button class="btn btn-wa btn-sm" onclick="sendSubExpiryWA(' + Number(s.id) + ')">تجديد الاشتراك</button>' : (days > RS_SUB_RENEWAL_NOTICE_DAYS ? '<span style="font-size:10px;color:var(--muted)">لم يحن التذكير بعد</span>' : '')) +
+      rsStudentSubRenewButton(s) +
+      (rsSubCanRenew(s) ? '<button class="btn btn-wa btn-sm" onclick="sendSubExpiryWA(' + Number(s.id) + ')">تذكير بالتجديد</button>' : (days > RS_SUB_RENEWAL_NOTICE_DAYS ? '<span style="font-size:10px;color:var(--muted)">لم يحن التذكير بعد</span>' : ''))) +
       '</div>';
     }).join('');
   } else
@@ -11590,12 +11683,47 @@ function removeViolationType(i) {
   data.settings.violationTypes.splice(i, 1);
   save();renderViolationTypes();
 }
+var RS_INSTITUTE_PROFILE_FIELDS = ['instName', 'instAddr', 'instPhone'];
+function rsInstituteProfileIsSet(key, value) {
+  return typeof value === 'string' && !!value.trim() &&
+    (key !== 'instName' || value.trim() !== 'راصد');
+}
+function rsInstituteProfileKey(settings) {
+  var account = String(currentUser && currentUser.id || '');
+  var owner = String(settings && (settings._ownerId || settings._ownerUserId) || '');
+  if (!account || (owner && owner !== account) || _entryMode === 'employee' || _employeeEntryMode || rsSecActive) return '';
+  return 'rasid_institute_profile_' + account;
+}
+function rsReadInstituteProfile(settings) {
+  var key = rsInstituteProfileKey(settings);
+  if (!key) return {};
+  try {return JSON.parse(localStorage.getItem(key)) || {};} catch (e) {return {};}
+}
+function rsRememberInstituteProfile(settings) {
+  var key = rsInstituteProfileKey(settings);
+  if (!key) return;
+  var profile = {};
+  RS_INSTITUTE_PROFILE_FIELDS.forEach(function (field) {
+    if (typeof settings[field] === 'string') profile[field] = settings[field];
+  });
+  try {localStorage.setItem(key, JSON.stringify(profile));} catch (e) {}
+}
+function rsRestoreInstituteProfile(settings) {
+  var profile = rsReadInstituteProfile(settings);
+  RS_INSTITUTE_PROFILE_FIELDS.forEach(function (key) {
+    if (!rsInstituteProfileIsSet(key, settings[key]) && rsInstituteProfileIsSet(key, profile[key])) {
+      settings[key] = profile[key];
+    }
+  });
+}
 function saveSettings() {
   if (!(rsAllow('settings.edit'))) return;
   data.settings.instName = document.getElementById('set-inst-name').value.trim() || 'راصد';
   data.settings.instAddr = document.getElementById('set-inst-addr').value.trim();
   data.settings.instPhone = document.getElementById('set-inst-phone').value.trim();
-  save();updateInstName();toast('تم حفظ الإعدادات');
+  if (save() === false) return;
+  rsRememberInstituteProfile(data.settings);
+  updateInstName();toast('تم حفظ الإعدادات');
 }
 function saveTemplates() {
   if (!(rsAllow('settings.edit'))) return;
@@ -11871,7 +11999,8 @@ async function restoreFromCloud() {
     _invalidateCache();
     // تصحيح ملكية البيانات — المالك الحالي يمتلكها
     if (currentUser && currentUser.id && data.settings) {data.settings._ownerId = currentUser.id;}
-    save();
+    if (save() === false) return;
+    rsRememberInstituteProfile(data.settings);
     closeModal('backup');
     renderDashboard();
     showPage('dashboard');
@@ -12048,7 +12177,9 @@ function importJSON(e) {
       data = migrateData(d);
       // تصحيح ملكية البيانات المستوردة — المالك الحالي يمتلكها الآن
       if (currentUser && currentUser.id && data.settings) {data.settings._ownerId = currentUser.id;}
-      save();
+      if (save() === false) return;
+      rsRememberInstituteProfile(data.settings);
+      updateInstName();
       closeModal('backup');
       renderDashboard();
       toast('تم الاستيراد بنجاح');
@@ -12059,7 +12190,7 @@ function importJSON(e) {
 function exportExcel() {
   var sheets = [
   { name: 'الطلبة', headers: ['الاسم الأول', 'اسم العائلة', 'هاتف الطالب', 'هاتف الولي', 'اسم الولي', 'الحضور%', 'المعدل%'], rows: data.students.map(function (s) {return [s.fname, s.lname, s.phone || '', s.parentPhone || '', s.parentName || '', attRate(s.id) || '', avgGrade(s.id) || ''];}) },
-  { name: 'المدرسون', headers: ['الاسم الأول', 'اسم العائلة', 'التخصص', 'الهاتف', 'الحضور%'], rows: data.teachers.map(function (t) {return [t.fname, t.lname, t.subject, t.phone || '', tattRate(t.id) || ''];}) },
+  { name: 'المدرسون', headers: ['الاسم الأول', 'اسم العائلة', 'التخصص', 'الهاتف', 'الحضور% (' + teacherAttendanceMonth() + ')'], rows: data.teachers.map(function (t) {var rate = tattRate(t.id);return [t.fname, t.lname, t.subject, t.phone || '', rate === null ? '' : rate];}) },
   { name: 'سجل الحضور', headers: ['الطالب', 'التاريخ', 'الحالة'], rows: data.attendance.map(function (a) {var s = gS(a.studentId);return [s ? s.fname + ' ' + s.lname : '', a.date, attStatusLabel(a.status)];}) },
   { name: 'حضور المدرسين', headers: ['المدرس', 'التخصص', 'التاريخ', 'الحالة', 'وقت الدخول', 'وقت الخروج', 'ساعات العمل'], rows: data.teacherAttendance.map(function (a) {var t = gT(a.teacherId);var hrs = a.time && a.timeOut ? calcHours(a.time, a.timeOut) : '';return [t ? t.fname + ' ' + t.lname : '', t ? t.subject : '', a.date, a.status === 'present' ? 'حاضر' : 'غائب', formatTime12(a.time) || '', formatTime12(a.timeOut) || '', hrs];}) },
   { name: 'النتائج', headers: ['الطالب', 'النوع', 'المادة', 'الدرجة', 'القصوى', 'النسبة%', 'التقدير', 'الحالة'], rows: data.results.map(function (r) {var s = gS(r.studentId);var pct = Math.round(r.grade / r.max * 100);var lbl = gradeLabel(pct)[0];return [s ? s.fname + ' ' + s.lname : '', r.type, r.subject, r.grade, r.max, pct, lbl, pct >= 75 ? 'ناجح' : 'راسب'];}) },
@@ -12843,13 +12974,11 @@ function onExpCatChange() {
     descRow.style.display = 'none';
     // Populate teachers
     var sel = document.getElementById('exp-teacher');
+    var month = rsPayrollMonth();
     sel.innerHTML = '<option value="">-- اختر مدرساً --</option>' +
     data.teachers.map(function (t) {
-      var sal = data.salaries.find(function (s) {return s.teacherId === t.id;});
-      var present = data.teacherAttendance.filter(function (a) {return a.teacherId === t.id && a.status === 'present';}).length;
-      var due = sal ? sal.type === 'daily' ? sal.amount * present : sal.amount : 0;
-      var paid = data.salaryPayments.filter(function (p) {return p.teacherId === t.id;}).reduce(function (a, p) {return a + p.amount;}, 0);
-      var rem = due - paid;
+      var due = calcDueSalary(t.id, month).due;
+      var rem = due - getPaidForMonth(t.id, month);
       return "<option value=\"" + t.id + "\" data-due=\"" + due + "\" data-rem=\"" + rem + "\">" + t.fname + " " + t.lname + " — " + t.subject + " " + (rem > 0 ? '(متبقي: ' + fmt(rem) + ')' : '') + " </option>";
     }).join('');
     document.getElementById('exp-salary-preview').style.display = 'none';
@@ -12869,21 +12998,19 @@ function onExpTeacherChange() {
   var amountInput = document.getElementById('exp-amount');
   if (!tid) {preview.style.display = 'none';amountInput.value = '';return;}
   var t = gT(tid);
-  var sal = data.salaries.find(function (s) {return s.teacherId === tid;});
-  var present = data.teacherAttendance.filter(function (a) {return a.teacherId === tid && a.status === 'present';}).length;
-  var due = sal ? sal.type === 'daily' ? sal.amount * present : sal.amount : 0;
-  var paid = data.salaryPayments.filter(function (p) {return p.teacherId === tid;}).reduce(function (a, p) {return a + p.amount;}, 0);
+  var month = rsPayrollMonth();
+  var salary = calcDueSalary(tid, month);
+  var due = salary.due;
+  var paid = getPaidForMonth(tid, month);
   var rem = due - paid;
-  if (sal) {
+  if (salary.fixedSalary > 0) {
     preview.style.display = 'block';
     preview.innerHTML = "\n <div style=\"font-weight:700;margin-bottom:6px;color:var(--gold)\">" +
-    t.fname + " " + t.lname + "</div>\n <div style=\"display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;text-align:center\">\n <div><div style=\"font-size:12px;font-weight:700;color:var(--gold)\">" +
+    rzEscHTML(t.fname + " " + t.lname) + " — " + month + "</div>\n <div style=\"display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;text-align:center\">\n <div><div style=\"font-size:12px;font-weight:700;color:var(--gold)\">" +
 
     fmt(due) + "</div><div style=\"font-size:9px;color:var(--muted)\">المستحق</div></div>\n <div><div style=\"font-size:12px;font-weight:700;color:var(--success)\">" +
     fmt(paid) + "</div><div style=\"font-size:9px;color:var(--muted)\">المدفوع</div></div>\n <div><div style=\"font-size:12px;font-weight:700;color:" + (
-    rem > 0 ? 'var(--danger)' : 'var(--success)') + "\">" + fmt(rem) + "</div><div style=\"font-size:9px;color:var(--muted)\">المتبقي</div></div>\n </div>\n " + (
-
-    sal.type === 'daily' ? "<div style=\"font-size:9px;color:var(--muted);margin-top:6px;text-align:center\">" + present + " يوم × " + fmt(sal.amount) + " = " + fmt(due) + "</div>" : '') + "\n ";
+    rem > 0 ? 'var(--danger)' : 'var(--success)') + "\">" + fmt(Math.max(0, rem)) + "</div><div style=\"font-size:9px;color:var(--muted)\">المتبقي</div></div>\n </div>";
 
     amountInput.value = rem > 0 ? rem : '';
   } else {
@@ -13646,6 +13773,10 @@ async function startApp() {
   // Avoid replacing it via an unrelated/stale owner session stored on this device.
   if (_entryMode !== 'employee') await autoCloudRestore();
   _staffLoadedFromRpc = false;
+  if (data.settings) {
+    rsRestoreInstituteProfile(data.settings);
+    rsRememberInstituteProfile(data.settings);
+  }
   try {if (localStorage.getItem(AUTO_BACKUP_KEY) === 'true') startAutoBackupTimer();} catch (e) {}
   if (data.settings && !data.settings.instName) {data.settings.instName = 'راصد';}
   updateInstName();
@@ -20131,7 +20262,6 @@ var money = function (n) {return Math.round(Number(n)||0).toLocaleString('en-US'
 var nId = function (v) {return Number(v)||0;};
 var owns = function (tid) {return gT(nId(tid));};
 var ymd = function(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');};
-var nowMonth = function () {return ymd(new Date()).substring(0,7);};
 var validMonth=function(s){return /^\d{4}-(0[1-9]|1[0-2])$/.test(s||'');};
 var validDate=function(s){return /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(s||'') && !isNaN(new Date(s+'T12:00:00').getTime()) && ymd(new Date(s+'T12:00:00'))===s;};
 var safeS=function(fn){try {return fn();}catch(err){console.error('[Payroll]',err);toast('تعذر إتمام العملية؛ تحقق من البيانات');return false;}};
@@ -20151,7 +20281,7 @@ function calc(tid,month){
   if(!sal||!validMonth(month))return empty;
   var ret=empty, dates=allDates(month), scheduled=daysFor(sal), useSchedule=sal.calcMode==='schedule'&&scheduled!==null;
   ret.fixedSalary=Number(sal.amount)||0;ret.mode=useSchedule?'schedule':'fixed';ret.fridayPaid=sal.fridayPaid!==false;
-  var attendance={};(data.teacherAttendance||[]).forEach(function(a){if(Number(a.teacherId)===Number(tid)&&a.date&&a.date.startsWith(month))attendance[a.date]=a;});
+  var attendance = teacherAttendanceByDay(tid, month);
   var leaves=activeLeaves(tid,month), working=0, unpaidRest=0, todayStr=today();
   dates.forEach(function(date){var isWork=useSchedule?scheduled.indexOf(weekday(date))!==-1:(ret.fridayPaid||weekday(date)!==5);var offPay=useSchedule&&!isWork&&!!sal.paidRest;
     if(!isWork){ret.restDays.push(date);if(offPay)ret.restPaidDays++;return;}
@@ -20172,7 +20302,9 @@ function calc(tid,month){
     for(var i=0;i<remaining;i++)ret.unrecorded.push('غير مسجل '+(i+1));
   }else ret.workDays=working+(sal.paidRest?ret.restPaidDays:0);
   ret.dailyRate=ret.workDays>0?ret.fixedSalary/ret.workDays:0;
-  ret.fridayDays=(data.teacherAttendance||[]).filter(function(a){return Number(a.teacherId)===Number(tid)&&a.status==='present'&&a.date&&a.date.startsWith(month)&&weekday(a.date)===5;}).length;
+  ret.fridayDays = Object.keys(attendance).filter(function(date) {
+    return attendance[date].status === 'present' && weekday(date) === 5;
+  }).length;
   ret.absenceDeduction=Math.round(ret.dailyRate*ret.absences.length);
   ret.unpaidLeaveDeduction=Math.round(ret.dailyRate*ret.unpaidLeaves.length);
   ret.grossEarned=Math.min(ret.fixedSalary,Math.round(ret.dailyRate*(ret.presentDays+ret.paidLeaves.length+ret.restPaidDays)));
@@ -20192,7 +20324,7 @@ function saveOrRollback(prev){var ok=save();if(ok===false){data=prev;return fals
 function payrollActor(){try{var u=(data.appUsers||[]).find(function(x){return Number(x.id)===Number(data.activeProfileId);});return u?u.name:'مالك المعهد';}catch(ex){return 'الإدارة';}}
 function activity(detail){try{logActivity(detail,'الرواتب والإجازات');}catch(e){}}
 function previewCard(tid,month){var c=calc(tid,month), paid=amountPaid(tid,month), remain=Math.max(0,c.due-paid);return {c:c,paid:paid,remain:remain,locked:blocked(tid,month)};}
-window.rsPayrollMonth=function(){var v=e('rs-pay-period');return v&&validMonth(v.value)?v.value:nowMonth();};
+window.rsPayrollMonth = function () {return teacherAttendanceMonth('rs-pay-period');};
 function payStatus(c){if(c.hasPendingLeaves)return 'توجد إجازات بانتظار الموافقة';if(c.unrecorded.length)return 'أيام عمل غير مسجلة: '+c.unrecorded.length;if(c.upcoming.length)return 'أيام العمل القادمة: '+c.upcoming.length;return '';}
 function pill(k,v,color){return '<div class="rs-p-stat"><span>'+esc(k)+'</span><b style="color:'+ (color||'var(--text)') +'">'+esc(v)+'</b></div>';}
 window.renderSalariesCards=function(){
@@ -20215,7 +20347,7 @@ window.renderSalariesCards=function(){
  }).join('');
 };
 function setPayModals(){
-  if(!e('rs-pay-period')){var wrap=document.createElement('div');wrap.className='rs-pay-period-bar';wrap.innerHTML='<label for="rs-pay-period">شهر احتساب الرواتب</label><input id="rs-pay-period" type="month" onchange="renderSalariesCards()"> <span>اختر الشهر لعرض الاستحقاق والدفعات والكشوف</span>';e('salaries-cards').parentNode.insertBefore(wrap,e('salaries-cards'));e('rs-pay-period').value=nowMonth();}
+  if(!e('rs-pay-period')){var wrap=document.createElement('div');wrap.className='rs-pay-period-bar';wrap.innerHTML='<label for="rs-pay-period">شهر احتساب الرواتب</label><input id="rs-pay-period" type="month" onchange="selectTeacherAttendanceMonth(this); renderSalariesCards()"> <span>اختر الشهر لعرض الاستحقاق والدفعات والكشوف</span>';e('salaries-cards').parentNode.insertBefore(wrap,e('salaries-cards'));}
   if(!e('rs-payroll-extra')){var container=document.createElement('div');container.id='rs-payroll-extra';container.innerHTML='<div class="modal-overlay" id="modal-rs-leaves"><div class="modal rs-pay-modal"><h3>إجازات المدرس</h3><div id="rs-leave-context"></div><input type="hidden" id="rs-leave-teacher"><input type="hidden" id="rs-leave-edit"><div class="form-row"><div class="form-group"><label>من تاريخ</label><input id="rs-leave-from" type="date"></div><div class="form-group"><label>إلى تاريخ</label><input id="rs-leave-to" type="date"></div></div><div class="form-row"><div class="form-group"><label>نوع الإجازة (إجباري)</label><select id="rs-leave-type"><option value="">— اختر نوع الإجازة —</option><option value="paid">مدفوعة الأجر</option><option value="unpaid">غير مدفوعة الأجر</option></select></div><div class="form-group"><label>الملاحظة الداخلية (اختياري)</label><input id="rs-leave-reason" maxlength="200" placeholder="سبب مختصر للإدارة"></div></div><div id="rs-leave-list" class="rs-pay-list"></div><div class="modal-footer"><button class="btn btn-outline" onclick="rsClosePayModal(\'rs-leaves\')">إغلاق</button><button class="btn btn-gold" onclick="rsAddLeave()">تسجيل طلب الإجازة</button></div></div></div>'+
  '<div class="modal-overlay" id="modal-rs-adjustments"><div class="modal rs-pay-modal"><h3>مكافآت واستقطاعات الراتب</h3><div id="rs-adj-context"></div><input type="hidden" id="rs-adj-teacher"><input type="hidden" id="rs-adj-month"><div class="form-row"><div class="form-group"><label>نوع التعديل</label><select id="rs-adj-type"><option value="bonus">مكافأة إضافية</option><option value="deduction">خصم يدوي</option><option value="advance">صرف سلفة وخصمها من الراتب</option></select></div><div class="form-group"><label>المبلغ (د.ع)</label><input id="rs-adj-amount" type="number" min="1" placeholder="المبلغ"></div></div><div class="form-group"><label>السبب (إجباري)</label><input id="rs-adj-reason" maxlength="200" placeholder="مثال: مكافأة أداء / سلفة"></div><div id="rs-adj-list" class="rs-pay-list"></div><div class="modal-footer"><button class="btn btn-outline" onclick="rsClosePayModal(\'rs-adjustments\')">إغلاق</button><button class="btn btn-gold" onclick="rsAddAdjustment()">إضافة التعديل</button></div></div></div>'+
  '<div class="modal-overlay" id="modal-rs-detail"><div class="modal rs-pay-modal"><h3>كشف راتب المدرس</h3><div id="rs-payroll-detail"></div><div class="modal-footer"><button class="btn btn-outline" onclick="rsClosePayModal(\'rs-detail\')">إغلاق</button><button class="btn btn-info" onclick="rsPrintCurrentDetail()">طباعة</button></div></div></div>'+
@@ -20314,6 +20446,18 @@ var prevDelTeacher=window.delTeacher;
 window.delTeacher=function(tid){if((data.payrollStatements||[]).some(function(x){return Number(x.teacherId)===Number(tid);})||(data.salaryPayments||[]).some(function(x){return Number(x.teacherId)===Number(tid);})||(data.teacherLeaves||[]).some(function(x){return Number(x.teacherId)===Number(tid);})){toast('لا يمكن حذف مدرس له كشف راتب أو دفعات مالية؛ احتفظ بسجلاته للأرشفة');return;}return prevDelTeacher.apply(this,arguments);};
 function init(){try{setPayModals();if(e('salaries-cards'))renderSalariesCards();}catch(ex){console.error('Payroll init',ex);}}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+var lastAttendanceMonth = teacherAttendanceMonth();
+function refreshTeacherMonthOnRollover() {
+  if (document.hidden) return;
+  var month = teacherAttendanceMonth();
+  if (month === lastAttendanceMonth) return;
+  lastAttendanceMonth = month;
+  if (!_appReady) return;
+  if (currentPage === 'teachers') renderTeachers();
+  if (currentPage === 'expenses') renderSalariesCards();
+}
+document.addEventListener('visibilitychange', refreshTeacherMonthOnRollover);
+setInterval(refreshTeacherMonthOnRollover, 60000);
 })();
 
 </script>
@@ -20591,6 +20735,24 @@ function rsCombineLocalHistory(current,older){
 function rsHasPendingRecord(coll,id){
  return !!(rsV2 && (rsV2.queue||[]).some(function(o){return o.collection===coll && String(o.id)===String(id);}));
 }
+function rsQueueInstituteProfileRecovery(remote, versions, skipKey) {
+ var local = data.settings || {};
+ if (!rsInstituteProfileKey(local) || !rsCan('settings.edit')) return 0;
+ var remoteOwner = String(remote.settings._ownerId || remote.settings._ownerUserId || '');
+ if (remoteOwner && remoteOwner !== rsOwnerId()) return 0;
+ var profile = rsReadInstituteProfile(local), added = 0;
+ RS_INSTITUTE_PROFILE_FIELDS.forEach(function (key) {
+  // A versioned blank value can represent an intentional edit on another device.
+  if (key === skipKey || rsHasPendingRecord('settings', key) ||
+      Number(versions['settings:' + key]) > 0 || rsInstituteProfileIsSet(key, remote.settings[key])) return;
+  var value = rsInstituteProfileIsSet(key, local[key]) ? local[key] : profile[key];
+  if (!rsInstituteProfileIsSet(key, value)) return;
+  rsV2.queue.push({opId:rsUuid(), collection:'settings', id:key,
+    action:remote.settings[key] === undefined ? 'add' : 'update', baseRev:0, value:value});
+  added++;
+ });
+ return added;
+}
 function rsSafeRecoverMissing(remote,versions,local,includeShared){
  if(!rsV2||!remote||!local)return {added:0,conflicts:0};
  var added=0,conflicts=0;
@@ -20640,6 +20802,8 @@ function rsSafeRecoverMissing(remote,versions,local,includeShared){
   Object.keys(local.settings).forEach(function(k){
    if(RS_LOCAL_SETTINGS.indexOf(k)>=0||rsHasPendingRecord('settings',k))return;
    var b=remote.settings[k];if(rsSame(local.settings[k],b))return;
+   if (RS_INSTITUTE_PROFILE_FIELDS.indexOf(k) >= 0 &&
+       (!rsInstituteProfileIsSet(k, local.settings[k]) || !rsInstituteProfileIsSet(k, b))) return;
    var ver=Number((versions||{})['settings:'+k])||0;
    rsV2.queue.push({opId:rsUuid(),collection:'settings',id:k,action:b===undefined?'add':'update',
      baseRev:ver,value:rsClone(local.settings[k]),conflict:{message:'اختلاف في إعدادات المعهد؛ يلزم اختيار النسخة',serverRevision:ver,serverValue:rsClone(b)}});
@@ -20654,7 +20818,7 @@ function rsRememberRescueOnce(local,tag){
  try{if(sessionStorage.getItem(key))return;sessionStorage.setItem(key,'1');}catch(e){}
  rsSaveEmergencyBackup(local,'safe sync rescue: '+tag);
 }
-function rsAdoptRemote(raw){
+function rsAdoptRemote(raw, skipProfileKey){
  if(!rsV2||!raw||!raw.data)return false;
  if(rsV2.bootstrapPending){
   rsV2Err='هناك اختلاف لم يُحسم بعد؛ لا تُستبدل البيانات قبل دمجها بأمان';rsPaint();return false;
@@ -20681,6 +20845,7 @@ function rsAdoptRemote(raw){
   rsRememberRescueOnce(data,'remote missing local records '+loss.join(','));
   rsNew=rsSafeRecoverMissing(remote,raw.versions||{},data,false);
  }
+ var recoveredProfile = rsQueueInstituteProfileRecovery(remote, raw.versions || {}, skipProfileKey);
  rsV2.dataProtectionHold=false;
  rsV2.base=rsClone(remote);rsV2.versions=raw.versions||{};rsV2.revision=Number(raw.revision)||0;
  if(raw.updated_at)rsV2.updatedAt=String(raw.updated_at);
@@ -20689,12 +20854,15 @@ function rsAdoptRemote(raw){
  var combined=rsLocalOverlay(remote,rsV2.queue);
  var lastNext=rsClone(data.nextId||{}),lastActive=data.activeProfileId;
  data=migrateData(combined);data.nextId=lastNext;data.activeProfileId=lastActive;
+ rsRememberInstituteProfile(data.settings);
  rsIdRange();_invalidateCache();rsLocalPersist();
  rsV2.shadow=rsClone(data);rsStoreState();
  if(rsNew.added||rsNew.conflicts){
   rsV2Notice='تم الاحتفاظ بالسجلات الناقصة: '+rsNew.added+' بانتظار الرفع، '+rsNew.conflicts+' للمراجعة';
   if(rsNew.added)rsSchedule(800);
  }
+ if (recoveredProfile) rsSchedule(800);
+ if (RS_INSTITUTE_PROFILE_FIELDS.some(function (key) {return (before.settings || {})[key] !== data.settings[key];})) updateInstName();
  rsPaint();if(!rsSame(before,rsClean(data)))rsV2RefreshSafe();
  return true;
 }
@@ -20951,7 +21119,8 @@ function rsResolve(opId,choice){
   if(o.action==='update' && server===undefined)o.action='add';
   if(o.action==='delete' && server===undefined)rsV2.queue.splice(i,1);
  }
- rsAdoptRemote({data:rsV2.base,versions:rsV2.versions,revision:rsV2.revision});
+ rsAdoptRemote({data:rsV2.base,versions:rsV2.versions,revision:rsV2.revision},
+   choice === 'server' && o.collection === 'settings' ? o.id : undefined);
  var m=document.getElementById('rs-sync-v2-modal');if(m)m.remove();rsSchedule(200);
 }
 window.rsSyncResolve=rsResolve;
