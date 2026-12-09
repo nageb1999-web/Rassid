@@ -8064,6 +8064,49 @@ function toggleAttFilter() {
 var _stuPageSize = 40;
 var _stuShown = _stuPageSize;
 function _stuShowMore() {_stuShown += _stuPageSize;renderStudents();}
+// ── Experimental Minimal Premium SaaS directory cards (presentation only) ──
+function rzpcIcon(name) {
+  var paths = {
+    more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+    phone:'<path d="M22 16.9v3a2 2 0 0 1-2.2 2A18 18 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7l.5 3a2 2 0 0 1-.6 2l-1.3 1.3a14 14 0 0 0 6.3 6.3l1.3-1.3a2 2 0 0 1 2-.6l3 .5a2 2 0 0 1 1.7 2z"/>',
+    arrow:'<path d="m14 6-6 6 6 6"/>',
+    edit:'<path d="M12 20H4V4h12v4M14 16l-4 1 1-4 7-7 3 3z"/>',
+    warning:'<path d="M12 3 2 20h20L12 3zM12 9v4M12 16h.01"/>',
+    trash:'<path d="M3 6h18M8 6V3h8v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/>'
+  };
+  return '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+paths[name]+'</svg>';
+}
+function rzpcAction(label, icon, action, danger) {
+  return '<button type="button" class="rzpc-action'+(danger?' rzpc-danger':'')+'" onclick="'+action+'">'+rzpcIcon(icon)+rzEscHTML(label)+'</button>';
+}
+function rzpcMenu(actions) {
+  return '<details class="rzpc-menu"><summary aria-label="إجراءات البطاقة" title="إجراءات البطاقة">'+rzpcIcon('more')+'</summary><div class="rzpc-menu-panel">'+actions+'</div></details>';
+}
+function rzpcMetric(label, value, note, tone, percent) {
+  var bar = typeof percent === 'number' && Number.isFinite(percent) ? '<span class="rzpc-track" aria-hidden="true"><i style="width:'+Math.max(0,Math.min(100,percent))+'%"></i></span>' : '';
+  return '<div class="rzpc-metric '+(tone || '')+'"><span class="rzpc-metric-label">'+rzEscHTML(label)+'</span><strong class="rzpc-metric-value">'+rzEscHTML(value)+'</strong>'+(note?'<span class="rzpc-metric-note">'+rzEscHTML(note)+'</span>':'')+bar+'</div>';
+}
+function rzpcPercent(label, value, good, average) {
+  var valid = value !== null && value !== undefined && Number.isFinite(Number(value));
+  var pct = valid ? Math.max(0,Math.min(100,Math.round(Number(value)))) : null;
+  var tone = !valid?'':pct>=good?'rzpc-good':pct>=average?'rzpc-warn':'rzpc-bad';
+  return rzpcMetric(label,valid?pct+'%':'—',valid?'':'لا توجد بيانات',tone,pct);
+}
+function rzpcContact(label, phone, whatsapp) {
+  if (!phone) return '';
+  var n = rzEscHTML(phone), digits = String(phone).replace(/\D/g,'');
+  return '<div class="rzpc-contact">'+rzpcIcon('phone')+'<span>'+label+'</span>'+(whatsapp&&digits?'<a class="rzpc-wa" href="https://wa.me/'+digits+'" dir="ltr">'+n+'</a>':'<b dir="ltr">'+n+'</b>')+'</div>';
+}
+// Close a directory action menu when another action/menu is used or focus is dismissed.
+document.addEventListener('click',function(e){
+  document.querySelectorAll('.rzpc-menu[open]').forEach(function(menu){
+    if (!menu.contains(e.target) || e.target.closest('.rzpc-menu-panel button')) menu.open=false;
+  });
+});
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape') document.querySelectorAll('.rzpc-menu[open]').forEach(function(menu){menu.open=false;});
+});
+
 function renderStudents() {
   var el0 = document.getElementById('students-cards');if (el0 && !el0.dataset.loaded) {showCardsLoading('students-cards', 3);}
   var _finView = typeof Perms !== 'undefined' ? Perms.canFinance() : true;
@@ -8105,33 +8148,21 @@ function renderStudents() {
     var violCnt = getViolations(s.id).length;
     var rc = rate === null ? 'var(--muted)' : rate >= 75 ? 'var(--success)' : 'var(--danger)';
     var ac = avg === null ? 'var(--muted)' : avg >= 75 ? 'var(--success)' : avg >= 50 ? 'var(--warning)' : 'var(--danger)';
-    return "<div class=\"item-card\">\n <div class=\"item-card-header\">\n <div class=\"item-card-info\">\n <div class=\"avatar avatar-gold\" style=\"cursor:pointer;position:relative\" onclick=\"openStudentProfile(" +
-
-
-    s.id + ")\">" + rzInitial(s.fname) + (violCnt > 0 ? "<span style=\"position:absolute;top:-3px;left:-3px;width:14px;height:14px;border-radius:50%;background:var(--danger);color:white;font-size:8px;font-weight:800;display:flex;align-items:center;justify-content:center;border:2px solid var(--bg)\">" + violCnt + "</span>" : '') + "</div>\n <div>\n <div class=\"item-name\" style=\"cursor:pointer\" onclick=\"openStudentProfile(" +
-
-    s.id + ")\">" + rzEscHTML(s.fname) + " " + rzEscHTML(s.lname) + "</div>\n <div class=\"item-sub\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/><polyline points=\"9 22 9 12 15 12 15 22\"/></svg> " +
-    rzEscHTML(s.stage || 'ابتدائي') + " " + getSubStatus(s) + "</div>\n <div class=\"item-sub\">" +
-    rzEscHTML(s.phone || '') + " " + (s.parentPhone ? "| <a href=\"https://wa.me/" + s.parentPhone.replace(/\D/g, '') + "\" style=\"color:var(--wa);text-decoration:none\"> " + rzEscHTML(s.parentPhone) + "</a>" : '') + "</div>\n <div style=\"margin-top:3px;display:flex;align-items:center;gap:5px;flex-wrap:wrap\">\n " + (
-
-    beh ? "<span style=\"font-size:10px\">" + starsHtml(beh.stars) + "</span>" : '') + "\n <span class=\"beh-indicator " +
-    behStatus.cls + "\" style=\"font-size:9px;padding:2px 7px\">" + behStatus.label + "</span>\n </div>\n </div>\n </div>\n <div class=\"item-card-actions\">\n <button class=\"btn btn-gold btn-sm\" onclick=\"openAddViolationModal(" +
-
-
-
-
-    s.id + ")\" title=\"إضافة مخالفة\" style=\"display:inline-flex;align-items:center;gap:4px\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z\"/></svg></button>\n <button class=\"btn btn-info btn-sm\" onclick=\"openEditStudent(" +
-    s.id + ")\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7\"/><path d=\"M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z\"/></svg></button>\n " + rsStudentSubRenewButton(s) + "\n <button class=\"btn btn-danger btn-sm\" onclick=\"delStudent(" +
-    s.id + ")\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polyline points=\"3 6 5 6 21 6\"/><path d=\"M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6\"/><line x1=\"10\" y1=\"11\" x2=\"10\" y2=\"17\"/><line x1=\"14\" y1=\"11\" x2=\"14\" y2=\"17\"/></svg></button>\n </div>\n </div>\n <div class=\"item-stats\">\n <div class=\"item-stat\" style=\"display:flex;justify-content:center;align-items:center\">" +
-
-
-
-    radialProgress(rate, { size: 50, stroke: 12, label: 'الحضور' }) + "</div>\n <div class=\"item-stat\" style=\"display:flex;justify-content:center;align-items:center\">" +
-    radialProgress(avg, { size: 50, stroke: 12, label: 'المعدل' }) + "</div>\n <div class=\"item-stat\"><div class=\"item-stat-val\" style=\"color:" + (
-    remaining > 0 ? 'var(--danger)' : 'var(--success)') + ";font-size:11px\">" + (_finView ? total > 0 ? remaining === 0 ? '' : fmt(remaining) : '—' : '—') + "</div><div class=\"item-stat-lbl\">الرسوم</div></div>\n </div>\n " + (
-
-    _finView && function () {var sp = s.subPrice || 0;var spd = s.subPaid || 0;var srem = sp - spd;return srem > 0 ? '<div style="margin-top:8px;padding:7px 10px;background:rgba(248,113,113,0.08);border:1px solid rgba(248,113,113,0.2);border-radius:8px;display:flex;justify-content:space-between;align-items:center"><span style="font-size:10px;color:var(--danger)">متبقي من الاشتراك</span><span style="font-size:11px;font-weight:700;color:var(--danger)">' + fmt(srem) + '</span></div>' : '';}() || '') + "\n </div>";
-
+    var id = Number(s.id);
+    var profileAction = 'openStudentProfile('+id+')';
+    var actions = rzpcAction('تعديل بيانات الطالب','edit','openEditStudent('+id+')')+
+      rzpcAction('إضافة مخالفة','warning','openAddViolationModal('+id+')')+
+      rsStudentSubRenewButton(s)+rzpcAction('حذف الطالب','trash','delStudent('+id+')',true);
+    var status = getSubStatus(s);
+    var fee = !_finView ? '' : total > 0 ? (remaining > 0 ? rzpcMetric('متبقي الرسوم',fmt(remaining),'','rzpc-bad') : rzpcMetric('الرسوم','مسددة','بالكامل','rzpc-good')) : rzpcMetric('الرسوم','—','لا توجد رسوم');
+    var subRemaining = (s.subPrice || 0)-(s.subPaid || 0);
+    return '<article class="item-card rzpc-card rzpc-student">'+
+      '<div class="rzpc-head"><button type="button" class="rzpc-avatar" aria-label="فتح ملف الطالب" onclick="'+profileAction+'">'+rzInitial(s.fname)+(violCnt>0?'<span class="rzpc-count" title="عدد المخالفات">'+violCnt+'</span>':'')+'</button>'+
+      '<div class="rzpc-identity"><button type="button" class="rzpc-name rzpc-name-link" onclick="'+profileAction+'">'+rzEscHTML(s.fname)+' '+rzEscHTML(s.lname)+'</button><div class="rzpc-meta"><span>'+rzEscHTML(s.stage || 'ابتدائي')+'</span>'+(status?'<span class="rzpc-status">'+status+'</span>':'')+'</div></div>'+rzpcMenu(actions)+'</div>'+
+      '<div class="rzpc-contacts">'+(rzpcContact('الطالب',s.phone,false)+rzpcContact('ولي الأمر',s.parentPhone,true) || '<span class="rzpc-no-contact">لا يوجد رقم هاتف</span>')+'</div>'+
+      '<div class="rzpc-metrics'+(_finView?'':' rzpc-two')+'">'+rzpcPercent('الحضور',rate,75,50)+rzpcPercent('المعدل',avg,75,50)+fee+'</div>'+
+      (_finView&&subRemaining>0?'<div class="rzpc-balance"><span>متبقي الاشتراك</span><strong>'+rzEscHTML(fmt(subRemaining))+'</strong></div>':'')+
+      '<div class="rzpc-foot"><div class="rzpc-beh"><span class="beh-indicator '+behStatus.cls+'">'+rzEscHTML(behStatus.label)+'</span>'+(beh?'<span class="rzpc-stars">'+starsHtml(beh.stars)+'</span>':'')+'</div><button type="button" class="rzpc-profile" onclick="'+profileAction+'">ملف الطالب '+rzpcIcon('arrow')+'</button></div></article>';
   }).join('');
   /* PERF: "Load More" button if more students exist */
   if (showCount < totalCount) {
@@ -9833,23 +9864,12 @@ function renderTeachers() {
     var summary = teacherAttendanceSummary(t.id, month);
     var rate = summary.rate, present = summary.present, absent = summary.absent;
     var rc = rate === null ? 'var(--muted)' : rate >= 80 ? 'var(--success)' : rate >= 60 ? 'var(--warning)' : 'var(--danger)';
-    return "<div class=\"item-card\">\n <div class=\"item-card-header\">\n <div class=\"item-card-info\">\n <div class=\"avatar avatar-purple\">" +
-
-
-    t.fname[0] + "</div>\n <div><div class=\"item-name\">" +
-    t.fname + " " + t.lname + "</div><div class=\"item-sub\">" + t.subject + " | " + (t.phone || '—') + "</div></div>\n </div>\n <div class=\"item-card-actions\">\n <button class=\"btn btn-info btn-sm\" onclick=\"openEditTeacher(" +
-
-
-    t.id + ")\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7\"/><path d=\"M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z\"/></svg></button>\n <button class=\"btn btn-danger btn-sm\" onclick=\"delTeacher(" +
-    t.id + ")\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polyline points=\"3 6 5 6 21 6\"/><path d=\"M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6\"/><line x1=\"10\" y1=\"11\" x2=\"10\" y2=\"17\"/><line x1=\"14\" y1=\"11\" x2=\"14\" y2=\"17\"/></svg></button>\n </div>\n </div>\n <div class=\"item-stats\">\n <div class=\"item-stat\" style=\"display:flex;justify-content:center;align-items:center\">" +
-
-
-
-    radialProgress(rate, { size: 50, stroke: 12, label: 'الحضور' }) + "</div>\n <div class=\"item-stat\"><div class=\"item-stat-val\" style=\"color:var(--success)\">" +
-    present + "</div><div class=\"item-stat-lbl\">أيام حضور</div></div>\n <div class=\"item-stat\"><div class=\"item-stat-val\" style=\"color:var(--danger)\">" +
-    absent + "</div><div class=\"item-stat-lbl\">أيام غياب</div></div>\n </div>\n </div>";
-
-
+    var id = Number(t.id);
+    return '<article class="item-card rzpc-card rzpc-teacher">'+
+      '<div class="rzpc-head"><div class="rzpc-avatar">'+rzInitial(t.fname)+'</div><div class="rzpc-identity"><div class="rzpc-name">'+rzEscHTML(t.fname)+' '+rzEscHTML(t.lname)+'</div><div class="rzpc-meta">'+rzEscHTML(t.subject || 'لم تحدد المادة')+'</div></div>'+rzpcMenu(rzpcAction('تعديل بيانات المدرس','edit','openEditTeacher('+id+')')+rzpcAction('حذف المدرس','trash','delTeacher('+id+')',true))+'</div>'+
+      '<div class="rzpc-contacts">'+(rzpcContact('الهاتف',t.phone,false)||'<span class="rzpc-no-contact">لا يوجد رقم هاتف</span>')+'</div>'+
+      '<div class="rzpc-metrics">'+rzpcPercent('الحضور',rate,80,60)+rzpcMetric('أيام حضور',present,'','rzpc-good')+rzpcMetric('أيام غياب',absent,'','rzpc-bad')+'</div>'+
+      '<div class="rzpc-foot"><span class="rzpc-period">سجل الحضور · <b dir="ltr">'+rzEscHTML(month)+'</b></span></div></article>';
   }).join('');
 }
 
@@ -21478,5 +21498,68 @@ setTimeout(rsPaint,0);
 })();
 
 </script>
+
+<style id="rasid-experimental-premium-directory-cards">
+/* Scoped to the two directory grids. Other item-card components are untouched. */
+html :is(#students-cards,#teachers-cards){align-items:start!important;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))!important;gap:12px!important}
+html :is(#students-cards,#teachers-cards) > .rzpc-card{
+ --rzpc-bg:#20242B;--rzpc-line:#363B44;--rzpc-soft:#292E36;--rzpc-text:#EFF0F2;--rzpc-muted:#A3AAB5;--rzpc-gold:#D4A65A;--rzpc-good:#76C7A0;--rzpc-warn:#E3B76A;--rzpc-bad:#F19999;
+ box-sizing:border-box!important;display:flex!important;flex-direction:column!important;gap:12px!important;align-self:start!important;min-height:0!important;height:auto!important;max-height:none!important;min-width:0!important;overflow:visible!important;
+ padding:15px!important;border-radius:16px!important;background:var(--rzpc-bg)!important;border:1px solid var(--rzpc-line)!important;box-shadow:none!important;color:var(--rzpc-text);direction:rtl;transform:none!important;
+}
+html[data-theme=light] :is(#students-cards,#teachers-cards) > .rzpc-card{--rzpc-bg:#FAF7F1;--rzpc-line:#E2DACD;--rzpc-soft:#F0EBE2;--rzpc-text:#30291F;--rzpc-muted:#706657;--rzpc-gold:#88672F;--rzpc-good:#27764E;--rzpc-warn:#946013;--rzpc-bad:#B34343}
+html :is(#students-cards,#teachers-cards) > .rzpc-card:hover{border-color:var(--rzpc-gold)!important;transform:none!important;box-shadow:none!important;background:var(--rzpc-bg)!important}
+.rzpc-card:has(.rzpc-menu[open]){z-index:5}
+.rzpc-card .rzpc-head{display:grid;grid-template-columns:44px minmax(0,1fr) 40px;gap:10px;align-items:start;min-width:0}
+.rzpc-card .rzpc-avatar{width:44px;height:44px;min-width:0;padding:0;display:grid;place-items:center;position:relative;border:1px solid var(--rzpc-line);border-radius:12px;background:var(--rzpc-soft);color:var(--rzpc-gold);font:800 21px var(--font);line-height:1}
+.rzpc-card button.rzpc-avatar{cursor:pointer}
+.rzpc-card .rzpc-count{position:absolute;inset-block-start:-5px;inset-inline-end:-5px;min-width:17px;height:17px;padding-inline:3px;display:grid;place-items:center;border-radius:20px;background:#B34343;color:white;font:700 10px var(--font);border:1px solid var(--rzpc-bg)}
+.rzpc-card .rzpc-identity{min-width:0;display:grid;gap:4px;padding-block:2px}
+.rzpc-card .rzpc-name{font-family:inherit;font-size:15px;font-weight:800;line-height:1.55;color:var(--rzpc-text);overflow-wrap:anywhere;white-space:normal;text-align:right;margin:0}
+.rzpc-card .rzpc-name-link{background:none;border:0;padding:0;cursor:pointer;width:100%;display:block}
+.rzpc-card .rzpc-meta{font-size:11px;color:var(--rzpc-muted);display:flex;flex-wrap:wrap;align-items:center;gap:6px;line-height:1.6}
+.rzpc-card .rzpc-status{display:inline-flex;align-items:center;border:1px solid var(--rzpc-line);border-radius:6px;padding:1px 5px;background:var(--rzpc-soft)}
+.rzpc-card .rzpc-status span{font-size:10px!important;margin:0!important;font-weight:700}
+.rzpc-card .rzpc-menu{position:relative;min-width:0;justify-self:end}
+.rzpc-card .rzpc-menu summary{list-style:none;display:grid;place-items:center;width:40px;height:40px;border:1px solid var(--rzpc-line);border-radius:10px;color:var(--rzpc-muted);cursor:pointer;background:var(--rzpc-bg)}
+.rzpc-card .rzpc-menu summary::-webkit-details-marker{display:none}
+.rzpc-card .rzpc-menu[open] summary{color:var(--rzpc-gold);border-color:var(--rzpc-gold)}
+.rzpc-card .rzpc-menu-panel{position:absolute;inset-inline-end:0;top:calc(100% + 5px);width:190px;max-width:calc(100vw - 42px);padding:5px;border:1px solid var(--rzpc-line);border-radius:12px;background:var(--rzpc-bg);box-shadow:0 10px 24px #0003;z-index:10;display:grid;gap:2px}
+.rzpc-card .rzpc-menu-panel :is(.rzpc-action,.btn){box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;width:100%!important;min-height:40px!important;padding:8px 10px!important;text-align:right!important;font:600 12px var(--font)!important;color:var(--rzpc-text)!important;background:none!important;border:0!important;border-radius:7px!important;box-shadow:none!important;cursor:pointer}
+.rzpc-card .rzpc-menu-panel :is(.rzpc-action,.btn):hover{background:var(--rzpc-soft)!important}
+.rzpc-card .rzpc-menu-panel .rzpc-danger{color:var(--rzpc-bad)!important}
+.rzpc-card .rzpc-menu-panel .btn-success{color:var(--rzpc-good)!important}
+.rzpc-card .rzpc-menu-panel [data-rs-denied="1"]{opacity:.55!important}
+.rzpc-card .rzpc-contacts{display:flex;flex-wrap:wrap;gap:5px 12px;min-width:0}
+.rzpc-card .rzpc-contact{display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:11px;color:var(--rzpc-muted);line-height:1.6;min-width:0}
+.rzpc-card .rzpc-contact svg{width:13px;height:13px;flex-shrink:0}
+.rzpc-card .rzpc-contact :is(b,a){font-size:11px;font-weight:650;font-variant-numeric:tabular-nums;color:var(--rzpc-text);overflow-wrap:anywhere;text-decoration:none}
+.rzpc-card .rzpc-contact .rzpc-wa{color:var(--rzpc-good)}
+.rzpc-card .rzpc-no-contact{font-size:11px;color:var(--rzpc-muted)}
+.rzpc-card .rzpc-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;padding:11px 0;border-block:1px solid var(--rzpc-line)}
+.rzpc-card .rzpc-metrics.rzpc-two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.rzpc-card .rzpc-metric{display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding-inline:10px;min-width:0;line-height:1.4;--rzpc-metric-tone:var(--rzpc-gold)}
+.rzpc-card .rzpc-metric:first-child{padding-inline-start:0}
+.rzpc-card .rzpc-metric:last-child{padding-inline-end:0}
+.rzpc-card .rzpc-metric+.rzpc-metric{border-inline-start:1px solid var(--rzpc-line)}
+.rzpc-card .rzpc-metric-label{font-size:11px;color:var(--rzpc-muted);font-weight:600;overflow-wrap:anywhere}
+.rzpc-card .rzpc-metric-value{font-size:18px;font-weight:800;color:var(--rzpc-metric-tone);font-variant-numeric:tabular-nums;max-width:100%;overflow-wrap:anywhere;line-height:1.45}
+.rzpc-card .rzpc-metric-note{font-size:10px;color:var(--rzpc-muted);line-height:1.4}
+.rzpc-card .rzpc-good{--rzpc-metric-tone:var(--rzpc-good)}.rzpc-card .rzpc-warn{--rzpc-metric-tone:var(--rzpc-warn)}.rzpc-card .rzpc-bad{--rzpc-metric-tone:var(--rzpc-bad)}
+.rzpc-card .rzpc-track{display:block;width:100%;max-width:84px;height:4px;border-radius:4px;background:var(--rzpc-line);overflow:hidden}
+.rzpc-card .rzpc-track i{display:block;height:100%;background:var(--rzpc-metric-tone);border-radius:4px}
+.rzpc-card .rzpc-balance{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;color:var(--rzpc-bad);padding:7px 9px;border-radius:8px;background:var(--rzpc-soft);overflow-wrap:anywhere}
+.rzpc-card .rzpc-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;flex-wrap:wrap}
+.rzpc-card .rzpc-beh{display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0}
+.rzpc-card .rzpc-beh .beh-indicator{font-size:10px;padding:3px 7px;line-height:1.4}
+.rzpc-card .rzpc-stars{font-size:10px;color:var(--rzpc-gold)}
+.rzpc-card .rzpc-profile{border:0;background:none;color:var(--rzpc-gold);font:700 12px var(--font);display:flex;align-items:center;gap:4px;cursor:pointer;padding:4px 0;min-height:32px;margin-inline-start:auto}
+.rzpc-card .rzpc-profile svg{width:14px;height:14px}
+.rzpc-card .rzpc-period{color:var(--rzpc-muted);font-size:11px}
+.rzpc-card :is(button,summary,a):focus-visible{outline:2px solid var(--rzpc-gold);outline-offset:2px}
+@media(max-width:768px){html :is(#students-cards,#teachers-cards){grid-template-columns:1fr!important}html :is(#students-cards,#teachers-cards)>.rzpc-card{padding:13px!important}.rzpc-card .rzpc-menu summary{width:44px;height:44px}.rzpc-card .rzpc-head{grid-template-columns:44px minmax(0,1fr) 44px}.rzpc-card .rzpc-profile{min-height:44px}}
+@media(max-width:360px){.rzpc-card .rzpc-metric{padding-inline:6px}.rzpc-card .rzpc-metric-value{font-size:16px}.rzpc-card .rzpc-head{gap:7px}.rzpc-card .rzpc-name{font-size:14px}}
+</style>
+
 </body>
 </html>
