@@ -2739,6 +2739,11 @@ html[data-theme=light] .rs-att-time-field{color-scheme:light}
 @media(max-width:400px){.rs-pay-modal .form-row{display:block}.rs-pay-card{padding:10px}.rs-pay-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #rs-print-sheet{display:none}@media print{body.rs-pay-printing>*:not(#rs-payroll-extra){display:none!important}body.rs-pay-printing #rs-payroll-extra{display:block!important}body.rs-pay-printing #rs-payroll-extra>*:not(#rs-print-sheet){display:none!important}body.rs-pay-printing #rs-print-sheet{display:block!important;position:static!important;background:white!important;color:#111!important;padding:20px!important;font:14px Arial,sans-serif;direction:rtl}body.rs-pay-printing #rs-print-sheet *{color:#111!important;border-color:#ccc!important;background:white!important}body.rs-pay-printing .rs-pay-stats{grid-template-columns:repeat(4,1fr)}}
 </style>
+<style id="rasid-finance-v4-style">
+.rf-panel{display:block;background:var(--surface,var(--card));border:1px solid var(--border);border-radius:14px;padding:12px;margin:0 0 14px;min-width:0;direction:rtl}
+.rf-panel[hidden],.rf-panel [hidden]{display:none!important}.rf-compact{border:0;background:transparent;padding:0;margin-bottom:8px}.rf-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}.rf-controls select,.rf-controls input{font:inherit;font-size:12px;color:var(--text);background:var(--card2);border:1px solid var(--border2,var(--border));border-radius:9px;min-width:0;max-width:100%;padding:8px;min-height:38px}.rf-controls input{width:145px}.rf-controls input[type=number]{width:94px}.rf-caption{font-size:11px;color:var(--text-2,var(--muted));line-height:1.6;margin:5px 0 9px;overflow-wrap:anywhere}.rf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px;margin:10px 0}.rf-grid .fee-sum-val{font-size:15px!important;overflow-wrap:anywhere}.rf-grid .fee-sum-lbl{font-size:11px!important}.rf-warning{font-size:11px;color:var(--warning);line-height:1.6;border-inline-start:2px solid var(--warning);padding:5px 8px;margin:6px 0;overflow-wrap:anywhere}.rf-detail{margin-top:12px;font-size:12px}.rf-detail summary{cursor:pointer;color:var(--gold);font-weight:700;margin-bottom:8px}.rf-detail .table-wrap{overflow:auto}.rf-detail table{min-width:380px}.rf-compact .rf-controls{gap:5px}.rf-compact .rf-controls input{max-width:100%}@media(max-width:480px){.rf-panel{padding:9px}.rf-compact{padding:0}.rf-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.rf-controls select{flex:1}.rf-controls input{flex:1;min-width:105px}.rf-compact .rf-controls input{min-width:0}.rf-controls .btn{min-height:38px}}
+</style>
+</head>
 <body>
 
 <!-- ══ شاشة التحميل عند فحص الجلسة ══ -->
@@ -3405,6 +3410,7 @@ html[data-theme=light] .rs-att-time-field{color-scheme:light}
  </div>
  <div class="chart-wrap" id="dash-finance-card" style="margin:0;cursor:pointer" onclick="showPage('expenses')">
  <div style="font-size:11px;font-weight:700;color:var(--gold);margin-bottom:10px"><span style="display:inline-flex;align-items:center;gap:5px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 1 0 0 7h5a3.5 3.5 0 1 1 0 7H6"/></svg> الملخص المالي</span></div>
+ <div id="rf-dashboard" class="rf-panel rf-compact" hidden></div>
  <div id="dash-finance"></div>
  </div>
  </div>
@@ -3839,9 +3845,10 @@ html[data-theme=light] .rs-att-time-field{color-scheme:light}
  <span class="sec-title"><span style="display:inline-flex;align-items:center;gap:6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg> الاشتراكات والدفعات</span></span>
  <button class="btn btn-gold" onclick="openModal('add-sub-payment')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg> تسجيل دفعة اشتراك</button>
  </div>
+ <div class="rf-panel" id="rf-fees" hidden></div>
  <div class="fee-summary">
- <div class="fee-sum-card"><div class="fee-sum-val" style="color:var(--gold)" id="fee-total">0</div><div class="fee-sum-lbl">إجمالي الاشتراكات</div></div>
- <div class="fee-sum-card"><div class="fee-sum-val" style="color:var(--success)" id="fee-paid">0</div><div class="fee-sum-lbl">المسدد</div></div>
+ <div class="fee-sum-card"><div class="fee-sum-val" style="color:var(--gold)" id="fee-total">0</div><div class="fee-sum-lbl">قيمة الاشتراكات الحالية</div></div>
+ <div class="fee-sum-card"><div class="fee-sum-val" style="color:var(--success)" id="fee-paid">0</div><div class="fee-sum-lbl">المسدد من الاشتراكات الحالية</div></div>
  <div class="fee-sum-card"><div class="fee-sum-val" style="color:var(--danger)" id="fee-rem">0</div><div class="fee-sum-lbl">المتبقي</div></div>
  </div>
  <div class="search-bar"><input class="search-input" type="text" placeholder="بحث بالاسم..." id="fee-search" oninput="_debounce('fee-search',renderFees,180)"></div>
@@ -3890,12 +3897,12 @@ html[data-theme=light] .rs-att-time-field{color-scheme:light}
  <!-- EXPENSES -->
  <div class="page" id="page-expenses">
  <div class="sec-header">
- <span class="sec-title"><span style="display:inline-flex;align-items:center;gap:6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 1 0 0 7h5a3.5 3.5 0 1 1 0 7H6"/></svg> المصروفات وصافي الربح</span></span>
+ <span class="sec-title"><span style="display:inline-flex;align-items:center;gap:6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 1 0 0 7h5a3.5 3.5 0 1 1 0 7H6"/></svg> المالية والتدفقات النقدية</span></span>
  <button class="btn btn-gold btn-sm" style="display:inline-flex;align-items:center;gap:6px" onclick="openModal('add-expense')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 1 0 0 7h5a3.5 3.5 0 1 1 0 7H6"/></svg> إضافة مصروف</button>
  </div>
 
  <!-- Financial Summary -->
- <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px" id="fin-summary"></div>
+ <div class="rf-panel" id="fin-summary" hidden></div>
  <div class="tab-bar">
  <button class="tab-btn active" onclick="switchExpTab('expenses',this)"><span style="display:inline-flex;align-items:center;gap:5px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 1 0 0 7h5a3.5 3.5 0 1 1 0 7H6"/></svg> المصروفات</span></button>
  <button class="tab-btn" onclick="switchExpTab('salaries',this)"><span style="display:inline-flex;align-items:center;gap:5px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/></svg> رواتب المدرسين</span></button>
@@ -3907,6 +3914,7 @@ html[data-theme=light] .rs-att-time-field{color-scheme:light}
  </div>
  </div>
  <div id="exp-tab-salaries" class="tab-content">
+ <p class="rf-caption">كشوف الرواتب أدناه حسب شهر الاستحقاق المختار في بطاقة المدرس، أما الملخص المالي أعلاه فحسب تاريخ الدفع الفعلي.</p>
  <div class="cards-grid" id="salaries-cards"></div>
  </div>
  </div>
@@ -3990,6 +3998,7 @@ html[data-theme=light] .rs-att-time-field{color-scheme:light}
  <div class="page" id="page-reports">
  <div class="sec-header"><span class="sec-title"><span style="display:inline-flex;align-items:center;gap:6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg> تقارير شاملة</span></span></div>
  <div class="search-bar"><input class="search-input" type="text" placeholder="بحث..." id="report-search" oninput="renderReports()"></div>
+ <div class="rf-panel" id="rf-reports" hidden></div>
  <div class="cards-grid" id="reports-grid"></div>
  </div>
 
@@ -6463,8 +6472,7 @@ function renderCommandCenter() {
     var curKey = mkey(now);
     var prevKey = mkey(new Date(now.getFullYear(), now.getMonth() - 1, 1));
     function collected(key) {
-      return (data.subPayments || []).filter(function (p) {return (p.date || '').indexOf(key) === 0;}).
-      reduce(function (a, p) {return a + (p.amount || 0);}, 0);
+      return rfAccess()?rfSum(rfLedger(data),rfMonthRange(key)).sub:0;
     }
     function attRate(key) {
       var recs = data.attendance.filter(function (a) {return (a.date || '').indexOf(key) === 0;});
@@ -6482,7 +6490,7 @@ function renderCommandCenter() {
       var tC = ccTrend(colCur, colPrev, true);
       insights.push({ color: 'var(--gold)',
         icon: '<line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 1 0 0 7h5a3.5 3.5 0 1 1 0 7H6"/>',
-        txt: 'حُصِّل هذا الشهر <b>' + fmt(colCur) + '</b>' + (tC.word ? ' — <span style="color:' + tC.color + ';font-weight:800">' + tC.svg + ' ' + tC.word + (tC.pct !== null ? ' ' + tC.pct + '%' : '') + '</span> عن الشهر الماضي' : '') });
+        txt: 'تحصيل الاشتراكات هذا الشهر <b>' + fmt(colCur) + '</b>' + (tC.word ? ' — <span style="color:' + tC.color + ';font-weight:800">' + tC.svg + ' ' + tC.word + (tC.pct !== null ? ' ' + tC.pct + '%' : '') + '</span> عن الشهر الماضي' : '') });
     }
     // متوسط الحضور
     var arCur = attRate(curKey),arPrev = attRate(prevKey);
@@ -7751,6 +7759,54 @@ function rzSpark(vals, color) {
   '</svg>';
 }
 
+/* RASID FINANCE V4 — read-only cash-basis reporting; no schema or stored-data changes. */
+function rfDate(v){
+ if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v)||v.slice(0,4)==='0000')return '';
+ var d=new Date(v+'T00:00:00Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===v?v:'';
+}
+function rfMonth(m){return typeof m==='string'&&/^\d{4}-(0[1-9]|1[0-2])$/.test(m)&&m.slice(0,4)!=='0000';}
+function rfBaghdadDay(){try{var p=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Baghdad',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()),v={};p.forEach(function(x){v[x.type]=x.value;});return v.year+'-'+v.month+'-'+v.day;}catch(e){return today();}}
+function rfMonthRange(m){if(!rfMonth(m))return null;var y=Number(m.slice(0,4)),n=Number(m.slice(5)),end=new Date(0);end.setUTCFullYear(y,n,0);var d=end.getUTCDate();return {from:m+'-01',to:m+'-'+String(d).padStart(2,'0'),label:m};}
+function rfAmount(v){if(typeof v!=='number'&&typeof v!=='string'||String(v).trim()==='')return null;var n=Number(v);return Number.isFinite(n)&&n>=0&&n<=Number.MAX_SAFE_INTEGER?n:null;}
+function rfLedger(d){
+ var issues={invalid:0,duplicates:0,conflicts:0,undated:0,undatedIncome:0,undatedOut:0,unlogged:0,unloggedStudents:0,salaryLinks:0},rows=[],studentTotals=new Map();
+ function read(k){var seen=new Map();return (Array.isArray(d[k])?d[k]:[]).filter(function(r){if(!r||typeof r!=='object'||rfAmount(r.amount)===null){issues.invalid++;return false;}if(r.id==null||String(r.id).trim()===''){issues.invalid++;return false;}var id=String(r.id),old=seen.get(id);if(old){issues.duplicates++;if(String(old.date)!==String(r.date)||Number(old.amount)!==Number(r.amount)||String(old.studentId)!==String(r.studentId)||String(old.teacherId)!==String(r.teacherId)||String(old.feeId)!==String(r.feeId)||String(old.cat)!==String(r.cat)||String(old.expenseId)!==String(r.expenseId)||String(old.salaryPaymentId)!==String(r.salaryPaymentId))issues.conflicts++;return false;}seen.set(id,r);return true;});}
+ function add(r,k){var amount=rfAmount(r.amount),date=rfDate(r.date);if(!date){issues.undated++;if(k==='sub'||k==='fee')issues.undatedIncome+=amount;else issues.undatedOut+=amount;}rows.push({kind:k,date:date,amount:amount,id:String(r.id)});}
+ read('subPayments').forEach(function(p){add(p,'sub');var id=String(p.studentId);studentTotals.set(id,(studentTotals.get(id)||0)+Number(p.amount));});
+ read('payments').forEach(function(p){add(p,'fee');});
+ var ex=read('expenses'),sal=read('salaryPayments'),used=new Set(),matched=new Set();
+ // Link modern payroll entries first, before attempting legacy matching.
+ sal.forEach(function(p,i){var candidates=ex.map(function(e,j){return {e:e,j:j};}).filter(function(x){return x.e.cat==='رواتب'&&((p.expenseId!=null&&String(p.expenseId)===String(x.e.id))||(x.e.salaryPaymentId!=null&&String(x.e.salaryPaymentId)===String(p.id)));});
+ if(candidates.length===1&&!used.has(candidates[0].j)){var x=candidates[0],e=x.e;used.add(x.j);matched.add(i);if(Number(e.amount)!==Number(p.amount)||e.date!==p.date||(e.teacherId!=null&&String(e.teacherId)!==String(p.teacherId))||(p.expenseId!=null&&String(p.expenseId)!==String(e.id))||(e.salaryPaymentId!=null&&String(e.salaryPaymentId)!==String(p.id)))issues.salaryLinks++;}
+ else if(candidates.length){issues.salaryLinks++;matched.add(i);} // ambiguous explicit links: expense entries remain authoritative, flag for review
+ });
+ sal.forEach(function(p,i){if(matched.has(i))return;if(p.expenseId!=null){issues.salaryLinks++;return;}
+ var t=(d.teachers||[]).find(function(x){return String(x.id)===String(p.teacherId);}),name=t?('راتب '+t.fname+' '+t.lname).trim():'';
+ var c=ex.map(function(e,j){return {e:e,j:j};}).filter(function(x){var e=x.e;return !used.has(x.j)&&e.cat==='رواتب'&&e.salaryPaymentId==null&&rfDate(p.date)&&e.date===p.date&&Number(e.amount)===Number(p.amount)&&(e.teacherId!=null?String(e.teacherId)===String(p.teacherId):name&&String(e.desc||'').trim()===name);});
+ if(c.length){used.add(c[0].j);matched.add(i);if(c.length>1)issues.salaryLinks++;}
+ else if(ex.some(function(e){return e.cat==='رواتب'&&e.salaryPaymentId==null&&e.date===p.date&&Number(e.amount)===Number(p.amount);}))issues.salaryLinks++;
+ });
+ ex.forEach(function(e){add(e,e.cat==='رواتب'?'salary':'expense');});sal.forEach(function(p,i){if(!matched.has(i))add(p,'salary');});
+ (d.students||[]).forEach(function(s){var a=rfAmount(s.subPaid);if(a!==null){var gap=Math.max(0,a-(studentTotals.get(String(s.id))||0));if(gap>0){issues.unlogged+=gap;issues.unloggedStudents++;}}});
+ return {rows:rows,issues:issues};
+}
+function rfSum(ledger,range){var v={sub:0,fee:0,expense:0,salary:0,income:0,outgoing:0,net:0,count:0};ledger.rows.forEach(function(r){if(!r.date||(range&&range.from&&r.date<range.from)||(range&&range.to&&r.date>range.to))return;v[r.kind]+=r.amount;v.count++;});v.income=v.sub+v.fee;v.outgoing=v.expense+v.salary;v.net=v.income-v.outgoing;return v;}
+var rfState={owner:null,mode:'current',month:'',year:'',from:'',to:''};
+function rfPeriod(){var owner=String((typeof currentUser!=='undefined'&&currentUser&&currentUser.id)||(data.settings&&(data.settings._ownerId||data.settings._ownerUserId))||'')+'|'+String(data.activeProfileId||'');if(rfState.owner!==owner){rfState={owner:owner,mode:'current',month:'',year:'',from:'',to:''};}var td=rfBaghdadDay(),m=td.slice(0,7),r=rfMonthRange(m);if(rfState.mode==='month')return rfMonthRange(rfState.month)||r;if(rfState.mode==='year'&&/^\d{4}$/.test(rfState.year)&&rfState.year!=='0000')return {from:rfState.year+'-01-01',to:rfState.year+'-12-31',label:rfState.year};if(rfState.mode==='all')return {from:'',to:'',label:'كل الفترات المؤرخة'};if(rfState.mode==='custom'&&rfDate(rfState.from)&&rfDate(rfState.to)&&rfState.from<=rfState.to)return {from:rfState.from,to:rfState.to,label:rfState.from+' — '+rfState.to};return r;}
+function rfAccess(){return typeof Perms!=='undefined'&&Perms.canFinance()&&(!Perms.isScoped||!Perms.isScoped());}
+function rfSet(mode,root){if(!rfAccess())return;rfPeriod();var get=function(k){return root.querySelector('[data-rf="'+k+'"]');};var m=get('month').value,y=get('year').value,f=get('from').value,t=get('to').value;if(mode==='month'&&!rfMonth(m)||mode==='year'&&(!/^\d{4}$/.test(y)||y==='0000')||mode==='custom'&&(!rfDate(f)||!rfDate(t)||f>t)){toast('اختر فترة زمنية صحيحة');return;}rfState.mode=mode;rfState.month=m;rfState.year=y;rfState.from=f;rfState.to=t;if(currentPage==='dashboard')renderDashboard();else if(currentPage==='expenses')renderExpenses();else if(currentPage==='fees')renderFees();else if(currentPage==='reports')renderReports();}
+function rfWarn(l){var i=l.issues,a=[];if(i.unlogged)a.push('أرصدة مدفوعة بلا إيصالات مسجلة: '+fmt(i.unlogged)+' ('+i.unloggedStudents+' طالب) — غير مضافة للإيرادات.');if(i.undated)a.push('عمليات بلا تاريخ صالح: '+i.undated+' | وارد '+fmt(i.undatedIncome)+' | صادر '+fmt(i.undatedOut)+' — مستبعدة من الإجماليات.');if(i.invalid||i.duplicates||i.salaryLinks)a.push('تحتاج مراجعة: '+i.invalid+' سجل غير صالح، '+i.duplicates+' سجل مكرر بالمعرّف، '+i.salaryLinks+' مطابقة راتب غير مؤكدة'+(i.conflicts?'، منها '+i.conflicts+' تكرار متعارض':'')+'.');return a;}
+function rfPanel(id,full){var el=document.getElementById(id);if(!el)return;if(!rfAccess()){el.hidden=true;el.replaceChildren();return;}el.hidden=false;var r=rfPeriod(),l=rfLedger(data),s=rfSum(l,r),td=rfBaghdadDay(),month=rfState.month||td.slice(0,7),year=rfState.year||td.slice(0,4),from=rfState.from||td.slice(0,7)+'-01',to=rfState.to||td;
+ el.replaceChildren();function node(tag,txt,parent,cls){var n=document.createElement(tag);if(txt!==null)n.textContent=txt;if(cls)n.className=cls;(parent||el).appendChild(n);return n;}
+ var controls=node('div',null,el,'rf-controls');controls.onclick=function(e){e.stopPropagation();};var mode=node('select',null,controls);mode.setAttribute('aria-label','الفترة المالية');[['current','الشهر الحالي'],['month','شهر محدد'],['year','سنة محددة'],['all','كل الفترات'],['custom','فترة مخصصة']].forEach(function(o){var n=node('option',o[1],mode);n.value=o[0];});mode.value=rfState.mode;
+ function field(k,type,val,label){var n=node('input',null,controls);n.type=type;n.value=val;n.dataset.rf=k;n.setAttribute('aria-label',label);return n;}var mi=field('month','month',month,'الشهر والسنة'),yi=field('year','number',year,'السنة'),fi=field('from','date',from,'من تاريخ'),ti=field('to','date',to,'إلى تاريخ');yi.min='1000';yi.max='9999';yi.step='1';function toggle(){mi.hidden=mode.value!=='month';yi.hidden=mode.value!=='year';fi.hidden=ti.hidden=mode.value!=='custom';}mode.onchange=toggle;toggle();var apply=node('button','عرض',controls,'btn btn-gold btn-sm');apply.type='button';apply.onclick=function(){rfSet(mode.value,controls);};
+ node('div','الفترة: '+r.label+' • أساس نقدي حسب تاريخ الدفعة الفعلية؛ السجلات المؤرخة المتاحة فقط',el,'rf-caption');if(full){var grid=node('div',null,el,'rf-grid');[['إيرادات الاشتراكات',s.sub,'success'],['دفعات الرسوم الأخرى',s.fee,'success'],['إجمالي الإيرادات',s.income,'success'],['مصروفات غير الرواتب',s.expense,'danger'],['الرواتب المدفوعة',s.salary,'danger'],['إجمالي الصادر',s.outgoing,'danger'],['صافي التدفق النقدي',s.net,s.net<0?'danger':'success']].forEach(function(x){var c=node('div',null,grid,'fee-sum-card');var v=node('div',fmt(x[1]),c,'fee-sum-val');v.style.color='var(--'+x[2]+')';node('div',x[0],c,'fee-sum-lbl');});}
+ else if(id==='rf-fees')node('div','اشتراكات محصلة خلال الفترة: '+fmt(s.sub)+' — الأرصدة أدناه تخص الاشتراكات الحالية، وليست إجمالي الإيرادات.',el,'rf-caption');
+ rfWarn(l).forEach(function(w){node('div',w,el,'rf-warning');});
+ if(full){var btn=node('button','تصدير التقرير CSV',el,'btn btn-outline btn-sm');btn.type='button';btn.onclick=function(e){e.stopPropagation();rfExport();};var monthMap=new Map();l.rows.forEach(function(x){if(x.date&&(!r.from||x.date>=r.from)&&(!r.to||x.date<=r.to)){var k=x.date.slice(0,7),v=monthMap.get(k)||{sub:0,fee:0,expense:0,salary:0};v[x.kind]+=x.amount;monthMap.set(k,v);}});var keys=Array.from(monthMap.keys()).sort().reverse();if(keys.length){var det=node('details',null,el,'rf-detail');node('summary','المقارنة الشهرية ضمن الفترة ('+keys.length+' شهر)',det);var wrap=node('div',null,det,'table-wrap'),table=node('table',null,wrap),head=node('thead',null,table),tr=node('tr',null,head);['الشهر','الإيرادات','الصادر','الصافي'].forEach(function(x){node('th',x,tr);});var body=node('tbody',null,table);keys.forEach(function(k){var v=monthMap.get(k),tr=node('tr',null,body);[k,fmt(v.sub+v.fee),fmt(v.expense+v.salary),fmt(v.sub+v.fee-v.expense-v.salary)].forEach(function(x){node('td',x,tr);});});}}
+}
+function rfExport(){if(!rfAccess())return;var r=rfPeriod(),l=rfLedger(data),s=rfSum(l,r),out=[['التقرير المالي النقدي',r.label],['من',r.from||'كل الفترات المؤرخة'],['إلى',r.to||'كل الفترات المؤرخة'],['إيرادات الاشتراكات',s.sub],['دفعات الرسوم الأخرى',s.fee],['إجمالي الإيرادات',s.income],['مصروفات غير الرواتب',s.expense],['الرواتب المدفوعة',s.salary],['إجمالي الصادر',s.outgoing],['صافي التدفق النقدي',s.net],['ملاحظات','الأرقام من السجلات المؤرخة المتاحة؛ لا تمثل ربح الاستحقاق المحاسبي']];rfWarn(l).forEach(function(w){out.push(['تنبيه',w]);});out.push([],['الشهر','الاشتراكات','الرسوم الأخرى','المصروفات','الرواتب','الصافي']);var map=new Map();l.rows.forEach(function(x){if(!x.date||r.from&&x.date<r.from||r.to&&x.date>r.to)return;var m=x.date.slice(0,7),v=map.get(m)||{sub:0,fee:0,expense:0,salary:0};v[x.kind]+=x.amount;map.set(m,v);});Array.from(map.keys()).sort().forEach(function(k){var v=map.get(k);out.push([k,v.sub,v.fee,v.expense,v.salary,v.sub+v.fee-v.expense-v.salary]);});var csv='\uFEFF'+out.map(function(row){return row.map(function(x){return '"'+String(x).replace(/"/g,'""')+'"';}).join(',');}).join('\r\n');var url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='rasid-finance-'+(r.from||'all')+'-'+(r.to||'all')+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},10000);}
+
 function rsUnmatchedSalaryTotal(){
   var expenses=data.expenses||[],used={};
   return (data.salaryPayments||[]).reduce(function(sum,p){
@@ -7776,9 +7832,10 @@ function renderDashboard() {
   var notSet = data.students.length - todayAtt.length;
   var allSubPrice = data.students.reduce(function (a, s) {return a + (s.subPrice || 0);}, 0);
   var allSubPaid = data.students.reduce(function (a, s) {return a + (s.subPaid || 0);}, 0);
-  var allExpenses = (data.expenses || []).reduce(function (a, e) {return a + e.amount;}, 0);
-  var allSalaries = rsUnmatchedSalaryTotal();
-  var netProfit = allSubPaid - allExpenses - allSalaries;
+  var rfDash = rfSum(rfLedger(data),rfPeriod());
+  var allExpenses = rfDash.expense;
+  var allSalaries = rfDash.salary;
+  var netProfit = rfDash.net;
 
   // ── التحية وتاريخ اليوم ──
   var now = new Date();
@@ -7828,7 +7885,7 @@ function renderDashboard() {
   '</div>' + (
   typeof Perms === 'undefined' || Perms.canFinance() ?
   '<div class="stat-card" onclick="showPage(\'fees\')" style="cursor:pointer">' +
-  '<div class="stat-icon" style="background:rgba(168,134,90,.10);border:1px solid rgba(168,134,90,.20)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/><circle cx="16" cy="15" r="1.5" fill="#c8a878" stroke="none"/></svg></div><div class="stat-label">الاشتراكات</div>' +
+  '<div class="stat-icon" style="background:rgba(168,134,90,.10);border:1px solid rgba(168,134,90,.20)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/><circle cx="16" cy="15" r="1.5" fill="#c8a878" stroke="none"/></svg></div><div class="stat-label">المسدد من الاشتراكات الحالية</div>' +
   '<div class="stat-value" style="font-size:16px">' + fmt(allSubPaid) + '</div>' +
   '<div class="stat-sub" style="color:var(--danger)">متبقي: ' + fmt(allSubPrice - allSubPaid) + '</div>' +
   '</div>' : '') +
@@ -7883,26 +7940,28 @@ function renderDashboard() {
 
   // ── الملخص المالي ── (المالك/المدير/المحاسب فقط)
   var _finCard = document.getElementById('dash-finance-card');
-  if (_finCard) {_finCard.style.display = Perms.canFinance() ? '' : 'none';}
+  if (_finCard) {_finCard.style.display = rfAccess() ? '' : 'none';}
   var _dq = document.getElementById('dash-quick');if (_dq) {_dq.style.gridTemplateColumns = Perms.canFinance() ? '1fr 1fr' : '1fr';}
-  if (Perms.canFinance()) {
+  if (rfAccess()) {
     document.getElementById('dash-finance').innerHTML =
     '<div style="display:grid;grid-template-columns:1fr;gap:7px">' +
     '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;background:var(--card2);border-radius:8px">' +
-    '<span style="font-size:10px;color:var(--muted)">إيرادات الاشتراكات</span>' +
-    '<span style="font-size:11px;font-weight:700;color:var(--success)">' + fmt(allSubPaid) + '</span>' +
+    '<span style="font-size:10px;color:var(--muted)">إجمالي الإيرادات المحصلة</span>' +
+    '<span style="font-size:11px;font-weight:700;color:var(--success)">' + fmt(rfDash.income) + '</span>' +
     '</div>' +
     '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;background:var(--card2);border-radius:8px">' +
     '<span style="font-size:10px;color:var(--muted)">المصروفات والرواتب</span>' +
     '<span style="font-size:11px;font-weight:700;color:var(--danger)">' + fmt(allExpenses + allSalaries) + '</span>' +
     '</div>' +
     '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:' + (netProfit >= 0 ? 'rgba(52,211,153,0.1)' : 'rgba(248,113,113,0.1)') + ';border-radius:8px;border:1px solid ' + (netProfit >= 0 ? 'rgba(52,211,153,0.3)' : 'rgba(248,113,113,0.3)') + ' ">' +
-    '<span style="font-size:10px;font-weight:700;color:var(--muted)">صافي الربح</span>' +
+    '<span style="font-size:10px;font-weight:700;color:var(--muted)">صافي التدفق النقدي</span>' +
     '<span style="font-size:13px;font-weight:900;color:' + (netProfit >= 0 ? 'var(--success)' : 'var(--danger)') + '">' + fmt(netProfit) + '</span>' +
     '</div>' +
     '</div>';
   }
 
+  if(!rfAccess())document.getElementById("dash-finance").replaceChildren();
+  rfPanel("rf-dashboard",false);
   // ── آخر النتائج ──
   var recentRes = data.results.slice().reverse().slice(0, 4);
   var resEl = document.getElementById('dash-recent-results');
@@ -8064,49 +8123,6 @@ function toggleAttFilter() {
 var _stuPageSize = 40;
 var _stuShown = _stuPageSize;
 function _stuShowMore() {_stuShown += _stuPageSize;renderStudents();}
-// ── Experimental Minimal Premium SaaS directory cards (presentation only) ──
-function rzpcIcon(name) {
-  var paths = {
-    more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
-    phone:'<path d="M22 16.9v3a2 2 0 0 1-2.2 2A18 18 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7l.5 3a2 2 0 0 1-.6 2l-1.3 1.3a14 14 0 0 0 6.3 6.3l1.3-1.3a2 2 0 0 1 2-.6l3 .5a2 2 0 0 1 1.7 2z"/>',
-    arrow:'<path d="m14 6-6 6 6 6"/>',
-    edit:'<path d="M12 20H4V4h12v4M14 16l-4 1 1-4 7-7 3 3z"/>',
-    warning:'<path d="M12 3 2 20h20L12 3zM12 9v4M12 16h.01"/>',
-    trash:'<path d="M3 6h18M8 6V3h8v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/>'
-  };
-  return '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+paths[name]+'</svg>';
-}
-function rzpcAction(label, icon, action, danger) {
-  return '<button type="button" class="rzpc-action'+(danger?' rzpc-danger':'')+'" onclick="'+action+'">'+rzpcIcon(icon)+rzEscHTML(label)+'</button>';
-}
-function rzpcMenu(actions) {
-  return '<details class="rzpc-menu"><summary aria-label="إجراءات البطاقة" title="إجراءات البطاقة">'+rzpcIcon('more')+'</summary><div class="rzpc-menu-panel">'+actions+'</div></details>';
-}
-function rzpcMetric(label, value, note, tone, percent) {
-  var bar = typeof percent === 'number' && Number.isFinite(percent) ? '<span class="rzpc-track" aria-hidden="true"><i style="width:'+Math.max(0,Math.min(100,percent))+'%"></i></span>' : '';
-  return '<div class="rzpc-metric '+(tone || '')+'"><span class="rzpc-metric-label">'+rzEscHTML(label)+'</span><strong class="rzpc-metric-value">'+rzEscHTML(value)+'</strong>'+(note?'<span class="rzpc-metric-note">'+rzEscHTML(note)+'</span>':'')+bar+'</div>';
-}
-function rzpcPercent(label, value, good, average) {
-  var valid = value !== null && value !== undefined && Number.isFinite(Number(value));
-  var pct = valid ? Math.max(0,Math.min(100,Math.round(Number(value)))) : null;
-  var tone = !valid?'':pct>=good?'rzpc-good':pct>=average?'rzpc-warn':'rzpc-bad';
-  return rzpcMetric(label,valid?pct+'%':'—',valid?'':'لا توجد بيانات',tone,pct);
-}
-function rzpcContact(label, phone, whatsapp) {
-  if (!phone) return '';
-  var n = rzEscHTML(phone), digits = String(phone).replace(/\D/g,'');
-  return '<div class="rzpc-contact">'+rzpcIcon('phone')+'<span>'+label+'</span>'+(whatsapp&&digits?'<a class="rzpc-wa" href="https://wa.me/'+digits+'" dir="ltr">'+n+'</a>':'<b dir="ltr">'+n+'</b>')+'</div>';
-}
-// Close a directory action menu when another action/menu is used or focus is dismissed.
-document.addEventListener('click',function(e){
-  document.querySelectorAll('.rzpc-menu[open]').forEach(function(menu){
-    if (!menu.contains(e.target) || e.target.closest('.rzpc-menu-panel button')) menu.open=false;
-  });
-});
-document.addEventListener('keydown',function(e){
-  if(e.key==='Escape') document.querySelectorAll('.rzpc-menu[open]').forEach(function(menu){menu.open=false;});
-});
-
 function renderStudents() {
   var el0 = document.getElementById('students-cards');if (el0 && !el0.dataset.loaded) {showCardsLoading('students-cards', 3);}
   var _finView = typeof Perms !== 'undefined' ? Perms.canFinance() : true;
@@ -8148,21 +8164,33 @@ function renderStudents() {
     var violCnt = getViolations(s.id).length;
     var rc = rate === null ? 'var(--muted)' : rate >= 75 ? 'var(--success)' : 'var(--danger)';
     var ac = avg === null ? 'var(--muted)' : avg >= 75 ? 'var(--success)' : avg >= 50 ? 'var(--warning)' : 'var(--danger)';
-    var id = Number(s.id);
-    var profileAction = 'openStudentProfile('+id+')';
-    var actions = rzpcAction('تعديل بيانات الطالب','edit','openEditStudent('+id+')')+
-      rzpcAction('إضافة مخالفة','warning','openAddViolationModal('+id+')')+
-      rsStudentSubRenewButton(s)+rzpcAction('حذف الطالب','trash','delStudent('+id+')',true);
-    var status = getSubStatus(s);
-    var fee = !_finView ? '' : total > 0 ? (remaining > 0 ? rzpcMetric('متبقي الرسوم',fmt(remaining),'','rzpc-bad') : rzpcMetric('الرسوم','مسددة','بالكامل','rzpc-good')) : rzpcMetric('الرسوم','—','لا توجد رسوم');
-    var subRemaining = (s.subPrice || 0)-(s.subPaid || 0);
-    return '<article class="item-card rzpc-card rzpc-student">'+
-      '<div class="rzpc-head"><button type="button" class="rzpc-avatar" aria-label="فتح ملف الطالب" onclick="'+profileAction+'">'+rzInitial(s.fname)+(violCnt>0?'<span class="rzpc-count" title="عدد المخالفات">'+violCnt+'</span>':'')+'</button>'+
-      '<div class="rzpc-identity"><button type="button" class="rzpc-name rzpc-name-link" onclick="'+profileAction+'">'+rzEscHTML(s.fname)+' '+rzEscHTML(s.lname)+'</button><div class="rzpc-meta"><span>'+rzEscHTML(s.stage || 'ابتدائي')+'</span>'+(status?'<span class="rzpc-status">'+status+'</span>':'')+'</div></div>'+rzpcMenu(actions)+'</div>'+
-      '<div class="rzpc-contacts">'+(rzpcContact('الطالب',s.phone,false)+rzpcContact('ولي الأمر',s.parentPhone,true) || '<span class="rzpc-no-contact">لا يوجد رقم هاتف</span>')+'</div>'+
-      '<div class="rzpc-metrics'+(_finView?'':' rzpc-two')+'">'+rzpcPercent('الحضور',rate,75,50)+rzpcPercent('المعدل',avg,75,50)+fee+'</div>'+
-      (_finView&&subRemaining>0?'<div class="rzpc-balance"><span>متبقي الاشتراك</span><strong>'+rzEscHTML(fmt(subRemaining))+'</strong></div>':'')+
-      '<div class="rzpc-foot"><div class="rzpc-beh"><span class="beh-indicator '+behStatus.cls+'">'+rzEscHTML(behStatus.label)+'</span>'+(beh?'<span class="rzpc-stars">'+starsHtml(beh.stars)+'</span>':'')+'</div><button type="button" class="rzpc-profile" onclick="'+profileAction+'">ملف الطالب '+rzpcIcon('arrow')+'</button></div></article>';
+    return "<div class=\"item-card\">\n <div class=\"item-card-header\">\n <div class=\"item-card-info\">\n <div class=\"avatar avatar-gold\" style=\"cursor:pointer;position:relative\" onclick=\"openStudentProfile(" +
+
+
+    s.id + ")\">" + rzInitial(s.fname) + (violCnt > 0 ? "<span style=\"position:absolute;top:-3px;left:-3px;width:14px;height:14px;border-radius:50%;background:var(--danger);color:white;font-size:8px;font-weight:800;display:flex;align-items:center;justify-content:center;border:2px solid var(--bg)\">" + violCnt + "</span>" : '') + "</div>\n <div>\n <div class=\"item-name\" style=\"cursor:pointer\" onclick=\"openStudentProfile(" +
+
+    s.id + ")\">" + rzEscHTML(s.fname) + " " + rzEscHTML(s.lname) + "</div>\n <div class=\"item-sub\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/><polyline points=\"9 22 9 12 15 12 15 22\"/></svg> " +
+    rzEscHTML(s.stage || 'ابتدائي') + " " + getSubStatus(s) + "</div>\n <div class=\"item-sub\">" +
+    rzEscHTML(s.phone || '') + " " + (s.parentPhone ? "| <a href=\"https://wa.me/" + s.parentPhone.replace(/\D/g, '') + "\" style=\"color:var(--wa);text-decoration:none\"> " + rzEscHTML(s.parentPhone) + "</a>" : '') + "</div>\n <div style=\"margin-top:3px;display:flex;align-items:center;gap:5px;flex-wrap:wrap\">\n " + (
+
+    beh ? "<span style=\"font-size:10px\">" + starsHtml(beh.stars) + "</span>" : '') + "\n <span class=\"beh-indicator " +
+    behStatus.cls + "\" style=\"font-size:9px;padding:2px 7px\">" + behStatus.label + "</span>\n </div>\n </div>\n </div>\n <div class=\"item-card-actions\">\n <button class=\"btn btn-gold btn-sm\" onclick=\"openAddViolationModal(" +
+
+
+
+
+    s.id + ")\" title=\"إضافة مخالفة\" style=\"display:inline-flex;align-items:center;gap:4px\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z\"/></svg></button>\n <button class=\"btn btn-info btn-sm\" onclick=\"openEditStudent(" +
+    s.id + ")\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7\"/><path d=\"M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z\"/></svg></button>\n " + rsStudentSubRenewButton(s) + "\n <button class=\"btn btn-danger btn-sm\" onclick=\"delStudent(" +
+    s.id + ")\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polyline points=\"3 6 5 6 21 6\"/><path d=\"M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6\"/><line x1=\"10\" y1=\"11\" x2=\"10\" y2=\"17\"/><line x1=\"14\" y1=\"11\" x2=\"14\" y2=\"17\"/></svg></button>\n </div>\n </div>\n <div class=\"item-stats\">\n <div class=\"item-stat\" style=\"display:flex;justify-content:center;align-items:center\">" +
+
+
+
+    radialProgress(rate, { size: 50, stroke: 12, label: 'الحضور' }) + "</div>\n <div class=\"item-stat\" style=\"display:flex;justify-content:center;align-items:center\">" +
+    radialProgress(avg, { size: 50, stroke: 12, label: 'المعدل' }) + "</div>\n <div class=\"item-stat\"><div class=\"item-stat-val\" style=\"color:" + (
+    remaining > 0 ? 'var(--danger)' : 'var(--success)') + ";font-size:11px\">" + (_finView ? total > 0 ? remaining === 0 ? '' : fmt(remaining) : '—' : '—') + "</div><div class=\"item-stat-lbl\">الرسوم</div></div>\n </div>\n " + (
+
+    _finView && function () {var sp = s.subPrice || 0;var spd = s.subPaid || 0;var srem = sp - spd;return srem > 0 ? '<div style="margin-top:8px;padding:7px 10px;background:rgba(248,113,113,0.08);border:1px solid rgba(248,113,113,0.2);border-radius:8px;display:flex;justify-content:space-between;align-items:center"><span style="font-size:10px;color:var(--danger)">متبقي من الاشتراك</span><span style="font-size:11px;font-weight:700;color:var(--danger)">' + fmt(srem) + '</span></div>' : '';}() || '') + "\n </div>";
+
   }).join('');
   /* PERF: "Load More" button if more students exist */
   if (showCount < totalCount) {
@@ -9864,12 +9892,23 @@ function renderTeachers() {
     var summary = teacherAttendanceSummary(t.id, month);
     var rate = summary.rate, present = summary.present, absent = summary.absent;
     var rc = rate === null ? 'var(--muted)' : rate >= 80 ? 'var(--success)' : rate >= 60 ? 'var(--warning)' : 'var(--danger)';
-    var id = Number(t.id);
-    return '<article class="item-card rzpc-card rzpc-teacher">'+
-      '<div class="rzpc-head"><div class="rzpc-avatar">'+rzInitial(t.fname)+'</div><div class="rzpc-identity"><div class="rzpc-name">'+rzEscHTML(t.fname)+' '+rzEscHTML(t.lname)+'</div><div class="rzpc-meta">'+rzEscHTML(t.subject || 'لم تحدد المادة')+'</div></div>'+rzpcMenu(rzpcAction('تعديل بيانات المدرس','edit','openEditTeacher('+id+')')+rzpcAction('حذف المدرس','trash','delTeacher('+id+')',true))+'</div>'+
-      '<div class="rzpc-contacts">'+(rzpcContact('الهاتف',t.phone,false)||'<span class="rzpc-no-contact">لا يوجد رقم هاتف</span>')+'</div>'+
-      '<div class="rzpc-metrics">'+rzpcPercent('الحضور',rate,80,60)+rzpcMetric('أيام حضور',present,'','rzpc-good')+rzpcMetric('أيام غياب',absent,'','rzpc-bad')+'</div>'+
-      '<div class="rzpc-foot"><span class="rzpc-period">سجل الحضور · <b dir="ltr">'+rzEscHTML(month)+'</b></span></div></article>';
+    return "<div class=\"item-card\">\n <div class=\"item-card-header\">\n <div class=\"item-card-info\">\n <div class=\"avatar avatar-purple\">" +
+
+
+    t.fname[0] + "</div>\n <div><div class=\"item-name\">" +
+    t.fname + " " + t.lname + "</div><div class=\"item-sub\">" + t.subject + " | " + (t.phone || '—') + "</div></div>\n </div>\n <div class=\"item-card-actions\">\n <button class=\"btn btn-info btn-sm\" onclick=\"openEditTeacher(" +
+
+
+    t.id + ")\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7\"/><path d=\"M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z\"/></svg></button>\n <button class=\"btn btn-danger btn-sm\" onclick=\"delTeacher(" +
+    t.id + ")\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polyline points=\"3 6 5 6 21 6\"/><path d=\"M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6\"/><line x1=\"10\" y1=\"11\" x2=\"10\" y2=\"17\"/><line x1=\"14\" y1=\"11\" x2=\"14\" y2=\"17\"/></svg></button>\n </div>\n </div>\n <div class=\"item-stats\">\n <div class=\"item-stat\" style=\"display:flex;justify-content:center;align-items:center\">" +
+
+
+
+    radialProgress(rate, { size: 50, stroke: 12, label: 'الحضور' }) + "</div>\n <div class=\"item-stat\"><div class=\"item-stat-val\" style=\"color:var(--success)\">" +
+    present + "</div><div class=\"item-stat-lbl\">أيام حضور</div></div>\n <div class=\"item-stat\"><div class=\"item-stat-val\" style=\"color:var(--danger)\">" +
+    absent + "</div><div class=\"item-stat-lbl\">أيام غياب</div></div>\n </div>\n </div>";
+
+
   }).join('');
 }
 
@@ -10244,6 +10283,7 @@ async function addSubPayment() {
 }
 
 function renderFees() {
+  rfPanel("rf-fees",false);
   var q = (document.getElementById('fee-search') || { value: '' }).value.toLowerCase();
   var list = data.students.filter(function (s) {
     return (s.fname + ' ' + s.lname).toLowerCase().includes(q);
@@ -11611,6 +11651,7 @@ function sendCustomWA() {
 // REPORTS
 // ══════════════════════════════════════════════
 function renderReports() {
+  rfPanel("rf-reports",true);
   var q = gVal('report-search').toLowerCase();
   var list = data.students.filter(function (s) {return (s.fname + " " + s.lname).toLowerCase().includes(q);});
   var el = document.getElementById('reports-grid');
@@ -12653,18 +12694,7 @@ function loadHistDate(date) {
 // EXPENSES & PROFIT
 // ══════════════════════════════════════════════
 function renderExpenses() {
-  // Financial summary
-  var totalIncome = data.payments.reduce(function (a, p) {return a + p.amount;}, 0);
-  var totalExp = data.expenses.reduce(function (a, e) {return a + e.amount;}, 0);
-  var totalSalariesPaid = rsUnmatchedSalaryTotal();
-  // Salaries included in expenses are not added a second time.
-  var totalExpAll = totalExp + totalSalariesPaid;
-  var netProfit = totalIncome - totalExpAll;
-  document.getElementById('fin-summary').innerHTML = "\n <div class=\"fee-sum-card\"><div class=\"fee-sum-val\" style=\"color:var(--success);font-size:16px\">" +
-  fmt(totalIncome) + "</div><div class=\"fee-sum-lbl\"> إجمالي الإيرادات</div></div>\n <div class=\"fee-sum-card\"><div class=\"fee-sum-val\" style=\"color:var(--danger);font-size:16px\">" +
-  fmt(totalExpAll) + "</div><div class=\"fee-sum-lbl\"> إجمالي المصروفات</div></div>\n <div class=\"fee-sum-card\"><div class=\"fee-sum-val\" style=\"color:" + (
-  netProfit >= 0 ? 'var(--success)' : 'var(--danger)') + ";font-size:16px\">" + fmt(netProfit) + "</div><div class=\"fee-sum-lbl\"> صافي الربح</div></div>\n ";
-
+  rfPanel('fin-summary',true);
   renderExpTable();
   renderSalariesCards();
 }
@@ -12676,8 +12706,9 @@ function switchExpTab(tab, btn) {
 }
 function renderExpTable() {
   var tbody = document.getElementById('expenses-table');
-  if (!data.expenses.length) {tbody.innerHTML = "<tr><td colspan=\"5\"><div class=\"empty\"><div class=\"empty-icon\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"><line x1=\"12\" y1=\"1\" x2=\"12\" y2=\"23\"/><path d=\"M17 5H9.5a3.5 3.5 0 1 0 0 7h5a3.5 3.5 0 1 1 0 7H6\"/></svg></div><p>لا يوجد مصروفات مسجلة</p></div></td></tr>";return;}
-  tbody.innerHTML = [].concat(data.expenses).reverse().map(function (e) {return "<tr>\n <td><b>" +
+  var rfR=rfPeriod();var rfRows=(data.expenses||[]).filter(function(e){var d=rfDate(e.date);return !!d&&(!rfR.from||d>=rfR.from)&&(!rfR.to||d<=rfR.to);});
+  if (!rfRows.length) {tbody.innerHTML = "<tr><td colspan=\"5\"><div class=\"empty\"><div class=\"empty-icon\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"><line x1=\"12\" y1=\"1\" x2=\"12\" y2=\"23\"/><path d=\"M17 5H9.5a3.5 3.5 0 1 0 0 7h5a3.5 3.5 0 1 1 0 7H6\"/></svg></div><p>لا توجد مصروفات مؤرخة في الفترة المحددة</p></div></td></tr>";return;}
+  tbody.innerHTML = [].concat(rfRows).reverse().map(function (e) {return "<tr>\n <td><b>" +
     e.desc + "</b>" + (e.note ? "<div style=\"font-size:9px;color:var(--muted)\">" + e.note + "</div>" : '') + "</td>\n <td><span class=\"badge badge-warning\">" +
     e.cat + "</span></td>\n <td style=\"color:var(--danger);font-weight:700\">" +
     fmt(e.amount) + "</td>\n <td>" +
@@ -14830,17 +14861,9 @@ function renderKPIDashboard() {
   }
   var weekAbsent = weekRecords.filter(function (a) {return a.status === 'absent';}).length;
 
-  // المالية
-  var currentMonth = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
-  var monthPayments = (data.payments || []).filter(function (p) {return (p.date || '').startsWith(currentMonth);});
-  var monthSubPayments = (data.subPayments || []).filter(function (p) {return (p.date || '').startsWith(currentMonth);});
-  var monthRevenue = 0;
-  monthPayments.forEach(function (p) {monthRevenue += p.amount || 0;});
-  monthSubPayments.forEach(function (p) {monthRevenue += p.amount || 0;});
-  var monthExpenses = (data.expenses || []).filter(function (e) {return (e.date || '').startsWith(currentMonth);});
-  var monthExpTotal = 0;
-  monthExpenses.forEach(function (e) {monthExpTotal += e.amount || 0;});
-  var netProfit = monthRevenue - monthExpTotal;
+  // Same selected reporting period as dashboard and financial screens.
+  var rfKpiPeriod=rfPeriod(),rfKpi=rfSum(rfLedger(data),rfKpiPeriod);
+  var monthRevenue=rfKpi.income,monthExpTotal=rfKpi.outgoing,netProfit=rfKpi.net;
 
   // رسائل واتساب
   var waCount = (data.waLog || []).length;
@@ -14863,10 +14886,10 @@ function renderKPIDashboard() {
   html += kpiRingCard('متوسط تقدّم الدورات', avgCoursePct, 'متوسط نسبة إنجاز جميع الدورات');
   html += kpiRingCard('نسبة الحضور العامة', overallAttRate, 'نسبة الحضور خلال الفترة');
   html += kpiCard('غيابات الأسبوع', weekAbsent, weekAbsent > 5 ? 'var(--danger)' : 'var(--muted)', '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>');
-  if (typeof Perms === 'undefined' || Perms.canFinance()) {
-    html += kpiCard('الإيرادات', fmt(monthRevenue), 'var(--success)', '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 1 0 0 7h5a3.5 3.5 0 1 1 0 7H6"/></svg>');
-    html += kpiCard('المصروفات', fmt(monthExpTotal), 'var(--danger)', '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 1 0 0 7h5a3.5 3.5 0 1 1 0 7H6"/></svg>');
-    html += kpiCard('صافي الربح', fmt(netProfit), netProfit >= 0 ? 'var(--success)' : 'var(--danger)', netProfit >= 0 ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>' : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg>');
+  if (rfAccess()) {
+    html += kpiCard('الإيرادات — '+rfKpiPeriod.label, fmt(monthRevenue), 'var(--success)', '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 1 0 0 7h5a3.5 3.5 0 1 1 0 7H6"/></svg>');
+    html += kpiCard('الصادر — '+rfKpiPeriod.label, fmt(monthExpTotal), 'var(--danger)', '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 1 0 0 7h5a3.5 3.5 0 1 1 0 7H6"/></svg>');
+    html += kpiCard('الصافي النقدي — '+rfKpiPeriod.label, fmt(netProfit), netProfit >= 0 ? 'var(--success)' : 'var(--danger)', netProfit >= 0 ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>' : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg>');
   }
 
   html += '</div>';
@@ -20478,10 +20501,6 @@ var prevAddExpense=window.addExpense;
 window.addExpense=function(){var cat=e('exp-cat')&&e('exp-cat').value;if(cat==='رواتب'){if(!rsAllow('finance.manage'))return;var tid=nId(e('exp-teacher').value);if(!owns(tid)){toast('اختر المدرس');return;}closeModal('add-expense');openPaySalary(tid);toast('تُسجل الرواتب حصراً من كشف الراتب المعتمد');return;}return prevAddExpense.apply(this,arguments);};
 var prevDelExpense=window.delExpense;
 window.delExpense=function(id){var record=(data.expenses||[]).find(function(x){return x.id===id;});if(record&&record.cat==='سلف'&&record.payrollAdjustmentId){toast('لحذف السلفة استخدم شاشة المكافآت والخصومات المرتبطة بالمدرس');return;}if(record&&record.cat==='رواتب'){var related=(data.salaryPayments||[]).find(function(p){return p.expenseId===id||record.salaryPaymentId===p.id;});if(related){toast('لإلغاء مصروف الراتب، استخدم «إلغاء الدفعة» من كشف المدرس');return;}toast('مصروف راتب قديم؛ لا يمكن حذفه من دون مطابقة سجله. راجع دفعات المدرس أولاً');return;}return prevDelExpense.apply(this,arguments);};
-var prevRenderExpenses=window.renderExpenses;
-window.renderExpenses=function(){prevRenderExpenses.apply(this,arguments);var summary=e('fin-summary');if(!summary)return;var income=(data.payments||[]).reduce(function(a,p){return a+Number(p.amount||0);},0);var expenses=(data.expenses||[]).reduce(function(a,x){return a+Number(x.amount||0);},0);var standalone=typeof rsUnmatchedSalaryTotal==='function'?rsUnmatchedSalaryTotal():0;
- var outgoing=expenses+standalone;var cards=summary.querySelectorAll('.fee-sum-val');if(cards.length>=3){cards[1].textContent=money(outgoing);cards[2].textContent=money(income-outgoing);cards[2].style.color=income-outgoing>=0?'var(--success)':'var(--danger)';}
-};
 var prevSaveTAtt=window.saveTAttendance;
 window.saveTAttendance=function(){if(!rsAllow('teachers.manage'))return;var date=e('tatt-date')&&e('tatt-date').value;if(!validDate(date))return toast('حدد التاريخ الصحيح');var blockedTeachers=(data.teachers||[]).filter(function(t){return blocked(t.id,date.slice(0,7));});if(blockedTeachers.length===(data.teachers||[]).length&&blockedTeachers.length){toast('كل كشوف هذا الشهر مقفلة؛ لا يمكن تعديل الحضور');return;}
  // Keep leave approval as the authoritative status; do not overwrite it with a default absent.
@@ -21498,68 +21517,5 @@ setTimeout(rsPaint,0);
 })();
 
 </script>
-
-<style id="rasid-experimental-premium-directory-cards">
-/* Scoped to the two directory grids. Other item-card components are untouched. */
-html :is(#students-cards,#teachers-cards){align-items:start!important;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))!important;gap:12px!important}
-html :is(#students-cards,#teachers-cards) > .rzpc-card{
- --rzpc-bg:#20242B;--rzpc-line:#363B44;--rzpc-soft:#292E36;--rzpc-text:#EFF0F2;--rzpc-muted:#A3AAB5;--rzpc-gold:#D4A65A;--rzpc-good:#76C7A0;--rzpc-warn:#E3B76A;--rzpc-bad:#F19999;
- box-sizing:border-box!important;display:flex!important;flex-direction:column!important;gap:12px!important;align-self:start!important;min-height:0!important;height:auto!important;max-height:none!important;min-width:0!important;overflow:visible!important;
- padding:15px!important;border-radius:16px!important;background:var(--rzpc-bg)!important;border:1px solid var(--rzpc-line)!important;box-shadow:none!important;color:var(--rzpc-text);direction:rtl;transform:none!important;
-}
-html[data-theme=light] :is(#students-cards,#teachers-cards) > .rzpc-card{--rzpc-bg:#FAF7F1;--rzpc-line:#E2DACD;--rzpc-soft:#F0EBE2;--rzpc-text:#30291F;--rzpc-muted:#706657;--rzpc-gold:#88672F;--rzpc-good:#27764E;--rzpc-warn:#946013;--rzpc-bad:#B34343}
-html :is(#students-cards,#teachers-cards) > .rzpc-card:hover{border-color:var(--rzpc-gold)!important;transform:none!important;box-shadow:none!important;background:var(--rzpc-bg)!important}
-.rzpc-card:has(.rzpc-menu[open]){z-index:5}
-.rzpc-card .rzpc-head{display:grid;grid-template-columns:44px minmax(0,1fr) 40px;gap:10px;align-items:start;min-width:0}
-.rzpc-card .rzpc-avatar{width:44px;height:44px;min-width:0;padding:0;display:grid;place-items:center;position:relative;border:1px solid var(--rzpc-line);border-radius:12px;background:var(--rzpc-soft);color:var(--rzpc-gold);font:800 21px var(--font);line-height:1}
-.rzpc-card button.rzpc-avatar{cursor:pointer}
-.rzpc-card .rzpc-count{position:absolute;inset-block-start:-5px;inset-inline-end:-5px;min-width:17px;height:17px;padding-inline:3px;display:grid;place-items:center;border-radius:20px;background:#B34343;color:white;font:700 10px var(--font);border:1px solid var(--rzpc-bg)}
-.rzpc-card .rzpc-identity{min-width:0;display:grid;gap:4px;padding-block:2px}
-.rzpc-card .rzpc-name{font-family:inherit;font-size:15px;font-weight:800;line-height:1.55;color:var(--rzpc-text);overflow-wrap:anywhere;white-space:normal;text-align:right;margin:0}
-.rzpc-card .rzpc-name-link{background:none;border:0;padding:0;cursor:pointer;width:100%;display:block}
-.rzpc-card .rzpc-meta{font-size:11px;color:var(--rzpc-muted);display:flex;flex-wrap:wrap;align-items:center;gap:6px;line-height:1.6}
-.rzpc-card .rzpc-status{display:inline-flex;align-items:center;border:1px solid var(--rzpc-line);border-radius:6px;padding:1px 5px;background:var(--rzpc-soft)}
-.rzpc-card .rzpc-status span{font-size:10px!important;margin:0!important;font-weight:700}
-.rzpc-card .rzpc-menu{position:relative;min-width:0;justify-self:end}
-.rzpc-card .rzpc-menu summary{list-style:none;display:grid;place-items:center;width:40px;height:40px;border:1px solid var(--rzpc-line);border-radius:10px;color:var(--rzpc-muted);cursor:pointer;background:var(--rzpc-bg)}
-.rzpc-card .rzpc-menu summary::-webkit-details-marker{display:none}
-.rzpc-card .rzpc-menu[open] summary{color:var(--rzpc-gold);border-color:var(--rzpc-gold)}
-.rzpc-card .rzpc-menu-panel{position:absolute;inset-inline-end:0;top:calc(100% + 5px);width:190px;max-width:calc(100vw - 42px);padding:5px;border:1px solid var(--rzpc-line);border-radius:12px;background:var(--rzpc-bg);box-shadow:0 10px 24px #0003;z-index:10;display:grid;gap:2px}
-.rzpc-card .rzpc-menu-panel :is(.rzpc-action,.btn){box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;width:100%!important;min-height:40px!important;padding:8px 10px!important;text-align:right!important;font:600 12px var(--font)!important;color:var(--rzpc-text)!important;background:none!important;border:0!important;border-radius:7px!important;box-shadow:none!important;cursor:pointer}
-.rzpc-card .rzpc-menu-panel :is(.rzpc-action,.btn):hover{background:var(--rzpc-soft)!important}
-.rzpc-card .rzpc-menu-panel .rzpc-danger{color:var(--rzpc-bad)!important}
-.rzpc-card .rzpc-menu-panel .btn-success{color:var(--rzpc-good)!important}
-.rzpc-card .rzpc-menu-panel [data-rs-denied="1"]{opacity:.55!important}
-.rzpc-card .rzpc-contacts{display:flex;flex-wrap:wrap;gap:5px 12px;min-width:0}
-.rzpc-card .rzpc-contact{display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:11px;color:var(--rzpc-muted);line-height:1.6;min-width:0}
-.rzpc-card .rzpc-contact svg{width:13px;height:13px;flex-shrink:0}
-.rzpc-card .rzpc-contact :is(b,a){font-size:11px;font-weight:650;font-variant-numeric:tabular-nums;color:var(--rzpc-text);overflow-wrap:anywhere;text-decoration:none}
-.rzpc-card .rzpc-contact .rzpc-wa{color:var(--rzpc-good)}
-.rzpc-card .rzpc-no-contact{font-size:11px;color:var(--rzpc-muted)}
-.rzpc-card .rzpc-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;padding:11px 0;border-block:1px solid var(--rzpc-line)}
-.rzpc-card .rzpc-metrics.rzpc-two{grid-template-columns:repeat(2,minmax(0,1fr))}
-.rzpc-card .rzpc-metric{display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding-inline:10px;min-width:0;line-height:1.4;--rzpc-metric-tone:var(--rzpc-gold)}
-.rzpc-card .rzpc-metric:first-child{padding-inline-start:0}
-.rzpc-card .rzpc-metric:last-child{padding-inline-end:0}
-.rzpc-card .rzpc-metric+.rzpc-metric{border-inline-start:1px solid var(--rzpc-line)}
-.rzpc-card .rzpc-metric-label{font-size:11px;color:var(--rzpc-muted);font-weight:600;overflow-wrap:anywhere}
-.rzpc-card .rzpc-metric-value{font-size:18px;font-weight:800;color:var(--rzpc-metric-tone);font-variant-numeric:tabular-nums;max-width:100%;overflow-wrap:anywhere;line-height:1.45}
-.rzpc-card .rzpc-metric-note{font-size:10px;color:var(--rzpc-muted);line-height:1.4}
-.rzpc-card .rzpc-good{--rzpc-metric-tone:var(--rzpc-good)}.rzpc-card .rzpc-warn{--rzpc-metric-tone:var(--rzpc-warn)}.rzpc-card .rzpc-bad{--rzpc-metric-tone:var(--rzpc-bad)}
-.rzpc-card .rzpc-track{display:block;width:100%;max-width:84px;height:4px;border-radius:4px;background:var(--rzpc-line);overflow:hidden}
-.rzpc-card .rzpc-track i{display:block;height:100%;background:var(--rzpc-metric-tone);border-radius:4px}
-.rzpc-card .rzpc-balance{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;color:var(--rzpc-bad);padding:7px 9px;border-radius:8px;background:var(--rzpc-soft);overflow-wrap:anywhere}
-.rzpc-card .rzpc-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;flex-wrap:wrap}
-.rzpc-card .rzpc-beh{display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0}
-.rzpc-card .rzpc-beh .beh-indicator{font-size:10px;padding:3px 7px;line-height:1.4}
-.rzpc-card .rzpc-stars{font-size:10px;color:var(--rzpc-gold)}
-.rzpc-card .rzpc-profile{border:0;background:none;color:var(--rzpc-gold);font:700 12px var(--font);display:flex;align-items:center;gap:4px;cursor:pointer;padding:4px 0;min-height:32px;margin-inline-start:auto}
-.rzpc-card .rzpc-profile svg{width:14px;height:14px}
-.rzpc-card .rzpc-period{color:var(--rzpc-muted);font-size:11px}
-.rzpc-card :is(button,summary,a):focus-visible{outline:2px solid var(--rzpc-gold);outline-offset:2px}
-@media(max-width:768px){html :is(#students-cards,#teachers-cards){grid-template-columns:1fr!important}html :is(#students-cards,#teachers-cards)>.rzpc-card{padding:13px!important}.rzpc-card .rzpc-menu summary{width:44px;height:44px}.rzpc-card .rzpc-head{grid-template-columns:44px minmax(0,1fr) 44px}.rzpc-card .rzpc-profile{min-height:44px}}
-@media(max-width:360px){.rzpc-card .rzpc-metric{padding-inline:6px}.rzpc-card .rzpc-metric-value{font-size:16px}.rzpc-card .rzpc-head{gap:7px}.rzpc-card .rzpc-name{font-size:14px}}
-</style>
-
 </body>
 </html>
