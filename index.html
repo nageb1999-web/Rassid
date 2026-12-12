@@ -4504,6 +4504,7 @@ html[data-theme=light] .rs-att-time-field{color-scheme:light}
  <option value="صيانة">صيانة</option>
  <option value="تسويق">تسويق</option>
  <option value="رواتب">رواتب</option>
+ <option value="سلف">سلفة راتب مدرس</option>
  <option value="أخرى">أخرى</option>
  </select>
  </div>
@@ -4550,9 +4551,14 @@ html[data-theme=light] .rs-att-time-field{color-scheme:light}
  <input type="number" id="sal-amount" min="0" placeholder="مثال: 300000" oninput="updateSalPreview()">
  </div>
  <div class="form-group">
- <label>أيام العمل في الشهر</label>
- <input type="number" id="sal-workdays" min="1" max="31" placeholder="مثال: 26" value="30" oninput="updateSalPreview()">
+ <label>أساس احتساب الراتب (يوم ثابت)</label>
+ <input type="number" id="sal-workdays" value="30" readonly>
  </div>
+ </div>
+ <div class="form-group" id="sal-absence-setting">
+ <label>استقطاع كل يوم غياب (د.ع) — يحدده المالك</label>
+ <input type="number" min="0" step="1" id="sal-absence-deduction" placeholder="افتراضي: الراتب ÷ 30" oninput="updateSalPreview()">
+ <small style="color:var(--muted)">اتركه فارغاً للاستقطاع اليومي الافتراضي؛ الصفر يلغي استقطاع الغياب.</small>
  </div>
  <!-- إعداد أيام الجمعة -->
  <div style="background:rgba(240,192,96,0.06);border:1px solid rgba(240,192,96,0.18);border-radius:10px;padding:12px;margin-bottom:12px">
@@ -5353,7 +5359,7 @@ function gS(id) {_ensureIdx();return _dataIdx.stu[id] || null;}
 function gT(id) {_ensureIdx();return _dataIdx.tea[id] || null;}
 function sName(id) {var s = gS(id);return s ? s.fname + ' ' + s.lname : '—';}
 function tName(id) {var t = gT(id);return t ? t.fname + ' ' + t.lname : '—';}
-function attRate(sid) {_ensureIdx();var r = _dataIdx.att[sid];if (!r || !r.length) return null;var p = 0;for (var i = 0; i < r.length; i++) {if (r[i].status === 'present') p++;}return Math.round(p / r.length * 100);}
+function attRate(sid) {_ensureIdx();var r = (_dataIdx.att[sid]||[]).filter(rsSubAttendanceRecordActive);if (!r.length) return null;var p = 0;for (var i = 0; i < r.length; i++) {if (r[i].status === 'present') p++;}return Math.round(p / r.length * 100);}
 function attStatusLabel(status) {return status === 'present' ? 'حاضر' : status === 'excused' ? 'غياب بعلم ولي الأمر' : status === 'late' ? 'متأخر' : 'غائب';}
 function attStatusColor(status) {return status === 'present' ? 'var(--success)' : status === 'excused' ? '#d4a017' : status === 'late' ? 'var(--purple)' : 'var(--danger)';}
 function attStatusBg(status) {return status === 'present' ? 'rgba(52,211,153,0.12)' : status === 'excused' ? 'rgba(212,160,23,0.12)' : status === 'late' ? 'rgba(139,92,246,0.12)' : 'rgba(248,113,113,0.12)';}
@@ -5746,7 +5752,7 @@ function getSubBadge(subEnd) {
 
 // تجديد اشتراك الطالب لمدة 30 يوماً من تاريخ الضغط على زر التجديد.
 function rsStudentSubExpired(s) {
-  var days = s && s.subEnd ? daysDiff(s.subEnd) : null;
+  var days = s && !rsSubFrozen(s) && s.subEnd ? daysDiff(s.subEnd) : null;
   return days !== null && days <= 0;
 }
 function rsStudentSubAddDays(dateStr,days) {
@@ -5756,13 +5762,69 @@ function rsStudentSubAddDays(dateStr,days) {
   date.setUTCDate(date.getUTCDate() + Number(days || 0));
   return date.getUTCFullYear() + '-' + String(date.getUTCMonth()+1).padStart(2,'0') + '-' + String(date.getUTCDate()).padStart(2,'0');
 }
+// Freeze intervals are inclusive at the start and exclusive at resumption.
+// Embed them in the existing student record so sync and backup retain the history.
+function rsSubFreezeHistory(s) {return s && Array.isArray(s.subFreezeHistory) ? s.subFreezeHistory : [];}
+function rsSubFrozen(s) {
+  return rsSubFreezeHistory(s).find(function(x){return x && x.frozenOn && !x.resumedOn;}) || null;
+}
+function rsSubFrozenOn(s,date) {
+  return !!date && rsSubFreezeHistory(s).some(function(x){return x && x.frozenOn && x.frozenOn<=date && (!x.resumedOn || date<x.resumedOn);});
+}
+function rsSubAttendanceAllowed(s,date) {return !!s && !rsSubFrozenOn(s,date);}
+function rsSubAttendanceRecordActive(a){var s=gS(a.studentId);return !s || !rsSubFrozenOn(s,a.date);}
+function rsSubFrozenBadge(s) {
+  var f=rsSubFrozen(s);
+  return f ? '<span class="badge badge-warning">مجمد — متبقي '+Number(f.remainingDays)+' يوم</span>' : '';
+}
+function rsSubFreezeControls(s) {
+  if(!s || !rsCan('students.edit') || !rsCan('payments.edit'))return '';
+  var f=rsSubFrozen(s),days=daysDiff(s.subEnd);
+  if(f)return '<button type="button" class="btn btn-success btn-sm" onclick="rsChangeSubFreeze('+Number(s.id)+',true)">إعادة التفعيل</button>';
+  if(days===null || days<0 || (s.subStart && s.subStart>today()))return '';
+  return '<button type="button" class="btn btn-outline btn-sm" onclick="rsChangeSubFreeze('+Number(s.id)+',false)">تجميد الاشتراك</button>';
+}
+function rsChangeSubFreeze(sid,resume) {
+  if(!rsAllowStudent(sid)||!rsAllow('students.edit')||!rsAllow('payments.edit'))return;
+  var s=gS(sid),f=rsSubFrozen(s);
+  if(!s || (!!f!==resume))return;
+  var day=today(),remaining=f?Number(f.remainingDays):daysDiff(s.subEnd)+1;
+  if(!Number.isInteger(remaining)||remaining<1||(!resume&&(daysDiff(s.subEnd)===null||(s.subStart&&s.subStart>day)))){toast('لا توجد أيام اشتراك صالحة للتجميد أو التفعيل');return;}
+  var end=rsStudentSubAddDays(day,remaining-1);
+  showConfirm({title:resume?'إعادة تفعيل الاشتراك':'تجميد الاشتراك',msg:resume?'سيبدأ احتساب '+remaining+' يوم من '+day+' حتى '+end+'.':'سيُحفظ '+remaining+' يوم من الاشتراك اعتباراً من '+day+'، ولن يسجّل حضور أو غياب خلال التجميد.',confirmText:resume?'إعادة التفعيل':'تجميد'},function(){
+    if(!rsAllowStudent(sid)||!rsAllow('students.edit')||!rsAllow('payments.edit'))return;
+    var current=gS(sid),active=rsSubFrozen(current);
+    if(!current||!!active!==resume||today()!==day){toast('تغيّرت حالة الاشتراك؛ أعد المحاولة');return;}
+    var before=cloneFinancialData(current), history=rsSubFreezeHistory(current).map(function(x){return Object.assign({},x);});
+    if(resume){
+      if(Number(active.remainingDays)!==remaining || active.frozenOn>day)return;
+      var entry=history.find(function(x){return !x.resumedOn;});
+      entry.resumedOn=day;entry.resumedEnd=end;current.subStart=day;current.subEnd=end;
+    }else{
+      if(daysDiff(current.subEnd)!==remaining-1 || (current.subStart&&current.subStart>day))return;
+      history.push({frozenOn:day,remainingDays:remaining,previousStart:current.subStart||'',previousEnd:current.subEnd,by:financialAuditActor()});
+    }
+    current.subFreezeHistory=history;
+    if(save()===false){Object.assign(current,before);if(!before.subFreezeHistory)delete current.subFreezeHistory;return;}
+    try{logActivity((resume?'إعادة تفعيل':'تجميد')+' اشتراك '+sName(sid)+' — '+remaining+' يوم','الاشتراكات');}catch(e){}
+    try{if(currentPage==='student-profile')openStudentProfile(sid);else renderCurrentPage();}catch(e){}
+    toast(resume?'تمت إعادة تفعيل الاشتراك حتى '+end:'تم تجميد الاشتراك وحفظ '+remaining+' يوم');
+  });
+}
+function rsSubFreezeHistoryHTML(s) {
+  var history=rsSubFreezeHistory(s);
+  if(!history.length)return '';
+  return '<div style="font-size:10px;margin-top:5px;color:var(--muted)"><b>سجل تجميد الاشتراك</b>'+history.map(function(x){return '<div>'+rzEscHTML(x.frozenOn)+' — '+(x.resumedOn?'استؤنف '+rzEscHTML(x.resumedOn)+' | الانتهاء '+rzEscHTML(x.resumedEnd||''):'مجمد حالياً')+' | '+Number(x.remainingDays)+' يوم</div>';}).join('')+'</div>';
+}
 function rsStudentSubRenewButton(s) {
-  if (!rsStudentSubExpired(s)) return '';
+  var controls=rsSubFreezeControls(s);
+  if(s && s.subLastRenewal && !rsSubFrozen(s) && rsSubHasGuardianPhone(s))controls+='<button type="button" class="btn btn-wa btn-sm" onclick="rsSubReminderOpen(\'renewed\','+Number(s.id)+')">وصل التجديد</button>';
+  if (!rsStudentSubExpired(s)) return controls;
   var allowed = rsCan('students.edit') && rsCan('payments.edit');
   var title = allowed ? 'تجديد الاشتراك لمدة 30 يوماً' : 'يتطلب صلاحية تعديل الطلبة والدفعات';
   return '<button type="button" class="btn btn-success btn-sm" title="' + title + '"' +
     (allowed ? '' : ' style="opacity:.68"') +
-    ' onclick="renewStudentSubscription(' + Number(s.id) + ')">تجديد الاشتراك</button>';
+    ' onclick="renewStudentSubscription(' + Number(s.id) + ')">تجديد الاشتراك</button>'+controls;
 }
 function renewStudentSubscription(sid) {
   sid = Number(sid);
@@ -5771,7 +5833,7 @@ function renewStudentSubscription(sid) {
   if (!s) {toast('الطالب غير موجود');return false;}
   if (!rsStudentSubExpired(s)) {toast('يظهر التجديد بعد انتهاء اشتراك الطالب');return false;}
   var start = today();
-  var end = rsStudentSubAddDays(start,30);
+  var end = rsStudentSubAddDays(start,29);
   if (!end) {toast('تعذر حساب تاريخ انتهاء الاشتراك');return false;}
   var studentName = ((s.fname || '') + ' ' + (s.lname || '')).trim();
   showConfirm({
@@ -5785,11 +5847,13 @@ function renewStudentSubscription(sid) {
     var beforeStudent = cloneFinancialData(current);
     current.subStart = start;
     current.subEnd = end;
+    current.subLastRenewal = {start:start,end:end};
     await logFinancialAudit('student_subscription_renewal',financialAuditActor(),beforeStudent,cloneFinancialData(current));
     if (save() === false) return;
     try {logActivity('تجديد اشتراك الطالب ' + studentName + ' من ' + start + ' إلى ' + end,'الاشتراكات');} catch (e) {}
     try {renderCurrentPage();} catch (e) {}
     toast('تم تجديد اشتراك ' + studentName + ' لمدة 30 يوماً');
+    if(rsSubHasGuardianPhone(current))rsSubReminderOpen('renewed',sid);
   });
   return true;
 }
@@ -5808,7 +5872,7 @@ function rsSubCanDue(s) {
   return rsSubHasGuardianPhone(s) && rsSubHasDue(s) && (rsCan('fees.view') || rsCan('payments.add'));
 }
 function rsSubCanRenew(s) {
-  if (!rsSubHasGuardianPhone(s) || !s.subEnd) return false;
+  if (!rsSubHasGuardianPhone(s) || !s.subEnd || rsSubFrozen(s)) return false;
   var days = daysDiff(s.subEnd);
   return days !== null && days <= RS_SUB_RENEWAL_NOTICE_DAYS;
 }
@@ -5835,6 +5899,10 @@ function rsSubReminderBuild(kind,s) {
       'نرجو تسديد المبلغ المتبقي أو التواصل مع الإدارة عند الحاجة.\n'+
       'مع تحيات '+inst;
     details = 'المبلغ المتبقي: '+fmt(remaining)+' دينار عراقي';
+  } else if(kind==='renewed') {
+    var period=s.subLastRenewal;
+    details='الفترة الجديدة: '+period.start+' إلى '+period.end;
+    msg='السلام عليكم ولي أمر الطالب '+name+'\n\nتم تجديد اشتراك الطالب في '+inst+'.\nبداية الاشتراك الجديد: '+period.start+'\nنهاية الاشتراك الجديد: '+period.end+'\n\nمع تحيات '+inst;
   } else {
     var days = daysDiff(s.subEnd);
     var status = days < 0 ? 'انتهى منذ '+Math.abs(days)+' يوم' : days === 0 ? 'ينتهي اليوم' : 'ينتهي خلال '+days+' يوم';
@@ -5855,15 +5923,18 @@ function rsSubReminderOpen(kind,sid) {
     if (!rsCan('fees.view') && !rsCan('payments.add')) {toast('لا توجد صلاحية لعرض الأقساط');return false;}
     if (!rsSubHasDue(s)) {toast('لا يوجد مبلغ متبقٍ من الاشتراك');return false;}
   } else if (kind === 'renew') {
+    if(rsSubFrozen(s)){toast('اشتراك الطالب مجمد');return false;}
     var days = daysDiff(s.subEnd);
     if (days === null) {toast('لم يُحدّد تاريخ انتهاء اشتراك صالح');return false;}
     if (days > RS_SUB_RENEWAL_NOTICE_DAYS) {toast('لم يقترب موعد انتهاء الاشتراك بعد');return false;}
+  } else if(kind==='renewed') {
+    if(rsSubFrozen(s)||!s.subLastRenewal)return false;
   } else return false;
   if (!rsSubHasGuardianPhone(s)) {toast('أضف رقم ولي أمر عراقي صالحاً لإرسال الإشعار');return false;}
   var built = rsSubReminderBuild(kind,s);
   var phone = waPhone(s.parentPhone);
   rsSubReminderCurrent = {kind:kind,studentId:s.id,phone:s.parentPhone,message:built.message};
-  document.getElementById('rs-sub-reminder-title').textContent = kind === 'due' ? 'تذكير بالقسط المستحق' : 'تذكير بتجديد الاشتراك';
+  document.getElementById('rs-sub-reminder-title').textContent = kind === 'due' ? 'تذكير بالقسط المستحق' : kind==='renewed'?'وصل تجديد الاشتراك':'تذكير بتجديد الاشتراك';
   document.getElementById('rs-sub-reminder-info').textContent = 'الطالب: '+built.name+'\n'+built.details;
   document.getElementById('rs-sub-reminder-message').textContent = built.message;
   var url = 'https://wa.me/'+phone+'?text='+encodeURIComponent(built.message);
@@ -5878,6 +5949,7 @@ function sendSubPaymentReminderWA(sid) { return rsSubReminderOpen('due',sid); }
 function sendSubExpiryWA(sid) { return rsSubReminderOpen('renew',sid); }
 function rsSubReminderLogClick(event) {
   var r = rsSubReminderCurrent;
+  if(r&&r.kind!=='due'&&rsSubFrozen(gS(r.studentId))){if(event)event.preventDefault();toast('اشتراك الطالب مجمد');return false;}
   if (!r || !/^9647\d{9}$/.test(waPhone(r.phone))) {
     if (event) event.preventDefault();
     toast('رقم ولي الأمر غير صالح');return false;
@@ -5887,7 +5959,7 @@ function rsSubReminderLogClick(event) {
     data.nextId.waLog = data.nextId.waLog || 1;
     var u = typeof Perms !== 'undefined' && Perms.activeUser ? Perms.activeUser() : null;
     data.waLog.push({id:data.nextId.waLog++,studentId:r.studentId,
-      type:r.kind==='due'?'تذكير بقسط اشتراك':'تذكير بتجديد اشتراك',source:'اشتراكات',
+      type:r.kind==='due'?'تذكير بقسط اشتراك':r.kind==='renewed'?'وصل تجديد اشتراك':'تذكير بتجديد اشتراك',source:'اشتراكات',
       phone:r.phone,msg:r.message,date:today(),sentAt:new Date().toISOString(),sentBy:u&&u.name||'المالك'});
     save();
   } catch(e) {console.warn('Subscription reminder log:',e);}
@@ -6382,7 +6454,7 @@ function renderCommandCenter() {
     var alerts = [];
 
     // 1) اشتراكات منتهية
-    var expired = students.filter(function (s) {var d = daysDiff(s.subEnd);return d !== null && d < 0;});
+    var expired = students.filter(function (s) {var d = daysDiff(s.subEnd);return !rsSubFrozen(s) && d !== null && d < 0;});
     if (expired.length) {
       alerts.push({ prio: 'crit', color: 'var(--danger)',
         icon: '<path d="M5 22h14"/><path d="M5 2h14"/><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/>',
@@ -6391,7 +6463,7 @@ function renderCommandCenter() {
         btn: 'متابعة', action: "showPage('whatsapp')" });
     }
     // 2) اشتراكات تقارب الانتهاء (خلال 7 أيام)
-    var soon = students.filter(function (s) {var d = daysDiff(s.subEnd);return d !== null && d >= 0 && d <= 7;});
+    var soon = students.filter(function (s) {var d = daysDiff(s.subEnd);return !rsSubFrozen(s) && d !== null && d >= 0 && d <= 7;});
     if (soon.length) {
       alerts.push({ prio: 'high', color: 'var(--warning)',
         icon: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
@@ -6412,17 +6484,18 @@ function renderCommandCenter() {
     // 4) حضور لم يُسجَّل اليوم
     var recordedIds = {};
     data.attendance.forEach(function (a) {if (a.date === td) recordedIds[a.studentId] = 1;});
-    var notRecorded = students.filter(function (s) {return !recordedIds[s.id];});
-    if (notRecorded.length && students.length) {
-      var prioAtt = notRecorded.length === students.length ? 'high' : 'med';
+    var expectedStudents=students.filter(function(s){return rsSubAttendanceAllowed(s,td);});
+    var notRecorded = expectedStudents.filter(function (s) {return !recordedIds[s.id];});
+    if (notRecorded.length && expectedStudents.length) {
+      var prioAtt = notRecorded.length === expectedStudents.length ? 'high' : 'med';
       alerts.push({ prio: prioAtt, color: 'var(--info)',
         icon: '<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',
         title: 'حضور لم يُسجَّل اليوم',
-        sub: notRecorded.length + ' من ' + students.length + ' طالب بانتظار تسجيل الحضور',
+        sub: notRecorded.length + ' من ' + expectedStudents.length + ' طالب بانتظار تسجيل الحضور',
         btn: 'تسجيل', action: "showPage('attendance')" });
     }
     // 5) نسبة حضور منخفضة اليوم
-    var todayAtt = data.attendance.filter(function (a) {return a.date === td;});
+    var todayAtt = data.attendance.filter(function (a) {return a.date === td && rsSubAttendanceRecordActive(a);});
     if (todayAtt.length >= 5) {
       var presToday = todayAtt.filter(function (a) {return a.status === 'present';}).length;
       var rateToday = Math.round(presToday / todayAtt.length * 100);
@@ -6437,7 +6510,7 @@ function renderCommandCenter() {
     // 6) مدرّسون لم يسجّلوا حضور طلابهم
     var idleTeachers = teachers.filter(function (t) {
       var hasStudents = false,hasRecord = false;
-      students.forEach(function (s) {
+      expectedStudents.forEach(function (s) {
         if (s.teacherId === t.id) {hasStudents = true;if (recordedIds[s.id]) hasRecord = true;}
       });
       return hasStudents && !hasRecord;
@@ -6475,7 +6548,7 @@ function renderCommandCenter() {
       return rfAccess()?rfSum(rfLedger(data),rfMonthRange(key)).sub:0;
     }
     function attRate(key) {
-      var recs = data.attendance.filter(function (a) {return (a.date || '').indexOf(key) === 0;});
+      var recs = data.attendance.filter(function (a) {return (a.date || '').indexOf(key) === 0 && rsSubAttendanceRecordActive(a);});
       if (!recs.length) return null;
       var p = recs.filter(function (a) {return a.status === 'present';}).length;
       return Math.round(p / recs.length * 100);
@@ -7091,7 +7164,7 @@ function rsListAllowed(before,after,collection,addPerm,editPerm,deletePerm,scope
         } else return false;
       }
       if(collection==='students' && o){
-        var f=['subPrice','subPaid','subStart','subEnd'];
+        var f=['subPrice','subPaid','subStart','subEnd','subFreezeHistory','subLastRenewal'];
         if(f.some(function(k){return rsStable(o[k])!==rsStable(n[k]);}) &&
            !rsHasFrom(before,'payments.edit') &&
            !rsAllowedStudentPaymentDelta(before,after,o,n))return false;
@@ -7119,6 +7192,9 @@ function rsSecurityValidate() {
     var bs=Object.assign({},before.settings||{}),as=Object.assign({},after.settings||{});
     ['_localSavedAt','_lastCloudBackup','_ownerUserId'].forEach(function(k){delete bs[k];delete as[k];});
     if(rsStable(bs)!==rsStable(as))throw new Error('إعدادات المعهد');
+    // A finance employee can manage ordinary salary data, but the owner sets the daily absence deduction.
+    var oldSalaries=before.salaries||[];
+    if((after.salaries||[]).some(function(n){var o=oldSalaries.find(function(x){return String(x.id)===String(n.id);});return rsStable(n.absenceDailyDeduction)!==rsStable(o&&o.absenceDailyDeduction);})){throw new Error('استقطاع الغياب — صلاحية المالك');}
     if(!rsListAllowed(before,after,'students','students.add','students.edit','students.delete'))throw new Error('ملفات الطلبة');
     if(!rsListAllowed(before,after,'teachers','teachers.manage','teachers.manage','teachers.manage'))throw new Error('ملفات المدرسين');
     var defs=[
@@ -7786,7 +7862,8 @@ function rfLedger(d){
  if(c.length){used.add(c[0].j);matched.add(i);if(c.length>1)issues.salaryLinks++;}
  else if(ex.some(function(e){return e.cat==='رواتب'&&e.salaryPaymentId==null&&e.date===p.date&&Number(e.amount)===Number(p.amount);}))issues.salaryLinks++;
  });
- ex.forEach(function(e){add(e,e.cat==='رواتب'?'salary':'expense');});sal.forEach(function(p,i){if(!matched.has(i))add(p,'salary');});
+ // Linked salary advances are actual cash outflows on their expense date. The adjustment only reduces payroll entitlement.
+ ex.forEach(function(e){add(e,e.cat==='رواتب'||(e.cat==='سلف'&&e.payrollAdjustmentId!=null)?'salary':'expense');});sal.forEach(function(p,i){if(!matched.has(i))add(p,'salary');});
  (d.students||[]).forEach(function(s){var a=rfAmount(s.subPaid);if(a!==null){var gap=Math.max(0,a-(studentTotals.get(String(s.id))||0));if(gap>0){issues.unlogged+=gap;issues.unloggedStudents++;}}});
  return {rows:rows,issues:issues};
 }
@@ -7802,6 +7879,7 @@ function rfPanel(id,full){var el=document.getElementById(id);if(!el)return;if(!r
  function field(k,type,val,label){var n=node('input',null,controls);n.type=type;n.value=val;n.dataset.rf=k;n.setAttribute('aria-label',label);return n;}var mi=field('month','month',month,'الشهر والسنة'),yi=field('year','number',year,'السنة'),fi=field('from','date',from,'من تاريخ'),ti=field('to','date',to,'إلى تاريخ');yi.min='1000';yi.max='9999';yi.step='1';function toggle(){mi.hidden=mode.value!=='month';yi.hidden=mode.value!=='year';fi.hidden=ti.hidden=mode.value!=='custom';}mode.onchange=toggle;toggle();var apply=node('button','عرض',controls,'btn btn-gold btn-sm');apply.type='button';apply.onclick=function(){rfSet(mode.value,controls);};
  node('div','الفترة: '+r.label+' • أساس نقدي حسب تاريخ الدفعة الفعلية؛ السجلات المؤرخة المتاحة فقط',el,'rf-caption');if(full){var grid=node('div',null,el,'rf-grid');[['إيرادات الاشتراكات',s.sub,'success'],['دفعات الرسوم الأخرى',s.fee,'success'],['إجمالي الإيرادات',s.income,'success'],['مصروفات غير الرواتب',s.expense,'danger'],['الرواتب المدفوعة',s.salary,'danger'],['إجمالي الصادر',s.outgoing,'danger'],['صافي التدفق النقدي',s.net,s.net<0?'danger':'success']].forEach(function(x){var c=node('div',null,grid,'fee-sum-card');var v=node('div',fmt(x[1]),c,'fee-sum-val');v.style.color='var(--'+x[2]+')';node('div',x[0],c,'fee-sum-lbl');});}
  else if(id==='rf-fees')node('div','اشتراكات محصلة خلال الفترة: '+fmt(s.sub)+' — الأرصدة أدناه تخص الاشتراكات الحالية، وليست إجمالي الإيرادات.',el,'rf-caption');
+ if(full)node('div','الرواتب المدفوعة تشمل السلف المرتبطة بالرواتب بتاريخ صرفها الفعلي. يظهر صافي مستحق المدرس بعد السلف في قسم الرواتب.',el,'rf-caption');
  rfWarn(l).forEach(function(w){node('div',w,el,'rf-warning');});
  if(full){var btn=node('button','تصدير التقرير CSV',el,'btn btn-outline btn-sm');btn.type='button';btn.onclick=function(e){e.stopPropagation();rfExport();};var monthMap=new Map();l.rows.forEach(function(x){if(x.date&&(!r.from||x.date>=r.from)&&(!r.to||x.date<=r.to)){var k=x.date.slice(0,7),v=monthMap.get(k)||{sub:0,fee:0,expense:0,salary:0};v[x.kind]+=x.amount;monthMap.set(k,v);}});var keys=Array.from(monthMap.keys()).sort().reverse();if(keys.length){var det=node('details',null,el,'rf-detail');node('summary','المقارنة الشهرية ضمن الفترة ('+keys.length+' شهر)',det);var wrap=node('div',null,det,'table-wrap'),table=node('table',null,wrap),head=node('thead',null,table),tr=node('tr',null,head);['الشهر','الإيرادات','الصادر','الصافي'].forEach(function(x){node('th',x,tr);});var body=node('tbody',null,table);keys.forEach(function(k){var v=monthMap.get(k),tr=node('tr',null,body);[k,fmt(v.sub+v.fee),fmt(v.expense+v.salary),fmt(v.sub+v.fee-v.expense-v.salary)].forEach(function(x){node('td',x,tr);});});}}
 }
@@ -7824,12 +7902,12 @@ function rsUnmatchedSalaryTotal(){
 
 function renderDashboard() {
   var td = today();
-  var todayAtt = data.attendance.filter(function (a) {return a.date === td;});
+  var todayAtt = data.attendance.filter(function (a) {return a.date === td && rsSubAttendanceRecordActive(a);});
   var present = todayAtt.filter(function (a) {return a.status === 'present';}).length;
   var absent = todayAtt.filter(function (a) {return a.status === 'absent';}).length;
   var excused = todayAtt.filter(function (a) {return a.status === 'excused';}).length;
   var late = todayAtt.filter(function (a) {return a.status === 'late';}).length;
-  var notSet = data.students.length - todayAtt.length;
+  var notSet = Math.max(0,data.students.filter(function(s){return rsSubAttendanceAllowed(s,td);}).length-todayAtt.length);
   var allSubPrice = data.students.reduce(function (a, s) {return a + (s.subPrice || 0);}, 0);
   var allSubPaid = data.students.reduce(function (a, s) {return a + (s.subPaid || 0);}, 0);
   var rfDash = rfSum(rfLedger(data),rfPeriod());
@@ -7871,7 +7949,7 @@ function renderDashboard() {
   '<div class="stat-card" onclick="showPage(\'students\')" style="cursor:pointer">' +
   '<div class="stat-icon" style="background:rgba(99,179,237,0.15);border:1px solid rgba(99,179,237,0.3)"><svg viewBox="0 0 24 24" fill="none" stroke="#63b3ed" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div><div class="stat-label">الطلبة</div>' +
   '<div class="stat-value">' + data.students.length + '</div>' +
-  '<div class="stat-sub" style="color:var(--success)">' + data.students.filter(function (s) {var r = data.attendance.find(function (a) {return a.studentId === s.id && a.date === td;});return r && r.status === "present";}).length + ' حاضر / ' + data.students.filter(function (s) {var r = data.attendance.find(function (a) {return a.studentId === s.id && a.date === td;});return r && r.status === "excused";}).length + ' بعلم ولي الأمر اليوم</div>' +
+  '<div class="stat-sub" style="color:var(--success)">' + present + ' حاضر / ' + excused + ' بعلم ولي الأمر اليوم</div>' +
   '</div>' +
   '<div class="stat-card" onclick="showPage(\'teachers\')" style="cursor:pointer">' +
   '<div class="stat-icon" style="background:rgba(159,122,234,0.15);border:1px solid rgba(159,122,234,0.3)"><svg viewBox="0 0 24 24" fill="none" stroke="#9f7aea" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/></svg></div><div class="stat-label">المدرسون</div>' +
@@ -7929,7 +8007,7 @@ function renderDashboard() {
   var _spkEl = document.getElementById('dash-att-spark');
   if (_spkEl) {
     var _bd = {};
-    data.attendance.forEach(function (a) {if (!_bd[a.date]) _bd[a.date] = { p: 0, t: 0 };_bd[a.date].t++;if (a.status === 'present') _bd[a.date].p++;});
+    data.attendance.forEach(function (a) {if(!rsSubAttendanceRecordActive(a))return;if (!_bd[a.date]) _bd[a.date] = { p: 0, t: 0 };_bd[a.date].t++;if (a.status === 'present') _bd[a.date].p++;});
     var _ds = Object.keys(_bd).sort();
     var _last = _ds.slice(-10);
     var _ser = _last.map(function (d) {var o = _bd[d];return o.t > 0 ? Math.round(o.p / o.t * 100) : 0;});
@@ -7984,7 +8062,7 @@ function renderDashboard() {
 
   // ── اشتراكات تنتهي قريباً ──
   var expiring = data.students.filter(function (s) {
-    if (!s.subEnd) return false;
+    if (!s.subEnd || rsSubFrozen(s)) return false;
     var d = daysDiff(s.subEnd);
     return d !== null && d <= 14;
   }).sort(function (a, b) {return daysDiff(a.subEnd) - daysDiff(b.subEnd);}).slice(0, 4);
@@ -8014,7 +8092,7 @@ function renderDashboard() {
   for (var i = 5; i >= 0; i--) {
     var d = new Date(now.getFullYear(), now.getMonth() - i, 1);
     var y = d.getFullYear(),m = String(d.getMonth() + 1).padStart(2, '0');
-    var recs = data.attendance.filter(function (a) {return a.date.startsWith(y + '-' + m);});
+    var recs = data.attendance.filter(function (a) {return a.date.startsWith(y + '-' + m) && rsSubAttendanceRecordActive(a);});
     var pres = recs.filter(function (a) {return a.status === 'present';}).length;
     chartData.push({ label: months2[d.getMonth()], pct: recs.length ? Math.round(pres / recs.length * 100) : 0 });
   }
@@ -8264,7 +8342,7 @@ function openEditStudent(id) {
   document.getElementById('edit-s-sub-paid').value = s.subPaid || '';
   var _rsFinAllowed=rsCan('payments.edit');
   ['edit-s-sub-start','edit-s-sub-end','edit-s-sub-price','edit-s-sub-paid'].forEach(function(fid){
-    var field=document.getElementById(fid);if(field){field.disabled=!_rsFinAllowed;field.title=_rsFinAllowed?'':'يحتاج إلى صلاحية مالية';}
+    var field=document.getElementById(fid),frozenDate=rsSubFrozen(s)&&(fid==='edit-s-sub-start'||fid==='edit-s-sub-end');if(field){field.disabled=!_rsFinAllowed||!!frozenDate;field.title=frozenDate?'أعد تفعيل الاشتراك لتعديل التواريخ':_rsFinAllowed?'':'يحتاج إلى صلاحية مالية';}
   });
   document.getElementById('modal-edit-student').classList.add('open');
 }
@@ -8280,8 +8358,8 @@ async function saveEditStudent() {
   var beforeStudent = cloneFinancialData(data.students[idx]);
   // Protected fields stay bit-for-bit unchanged for accounts without payments.edit.
   var canEditFinance = rsCan('payments.edit');
-  var nextSubStart = canEditFinance ? gVal('edit-s-sub-start') : beforeStudent.subStart;
-  var nextSubEnd = canEditFinance ? gVal('edit-s-sub-end') : beforeStudent.subEnd;
+  var nextSubStart = canEditFinance && !rsSubFrozen(beforeStudent) ? gVal('edit-s-sub-start') : beforeStudent.subStart;
+  var nextSubEnd = canEditFinance && !rsSubFrozen(beforeStudent) ? gVal('edit-s-sub-end') : beforeStudent.subEnd;
   var nextSubPrice = canEditFinance ? (parseFloat(gVal('edit-s-sub-price')) || 0) : beforeStudent.subPrice;
   var nextSubPaid = canEditFinance ? (parseFloat(gVal('edit-s-sub-paid')) || 0) : beforeStudent.subPaid;
   var financialChanged = canEditFinance && (
@@ -8435,7 +8513,7 @@ function s360BuildAlerts(sid) {
   var alerts = [];
   var cm = today().substring(0, 7);
   // Absence this month
-  var absMonth = (data.attendance || []).filter(function (a) {return a.studentId === sid && a.status === 'absent' && (a.date || '').startsWith(cm);}).length;
+  var absMonth = (data.attendance || []).filter(function (a) {return a.studentId === sid && a.status === 'absent' && (a.date || '').startsWith(cm) && rsSubAttendanceRecordActive(a);}).length;
   if (absMonth >= 3) alerts.push({ icon: '⚠', text: absMonth + ' غيابات هذا الشهر', color: '#f87171' });
   // Unpaid fees
   var fs = feeStats(sid);
@@ -8557,12 +8635,12 @@ function openStudentProfile(id) {
   var beh = getBeh(s.id);
   var behStatus = getBehaviorStatus(s.id);
   var sResults = data.results.filter(function (r) {return r.studentId === id;});
-  var subDays = s.subEnd ? daysDiff(s.subEnd) : null;
-  var subBadge = s.subEnd ? getSubBadge(s.subEnd) : '<span style="color:var(--muted);font-size:9px">لم يحدد</span>';
-  var present = data.attendance.filter(function (a) {return a.studentId === id && a.status === 'present';}).length;
-  var absent = data.attendance.filter(function (a) {return a.studentId === id && a.status === 'absent';}).length;
-  var excusedCnt = data.attendance.filter(function (a) {return a.studentId === id && a.status === 'excused';}).length;
-  var lateCnt = data.attendance.filter(function (a) {return a.studentId === id && a.status === 'late';}).length;
+  var subDays = s.subEnd && !rsSubFrozen(s) ? daysDiff(s.subEnd) : null;
+  var subBadge = rsSubFrozenBadge(s) || (s.subEnd ? getSubBadge(s.subEnd) : '<span style="color:var(--muted);font-size:9px">لم يحدد</span>');
+  var present = data.attendance.filter(function (a) {return a.studentId === id && a.status === 'present' && rsSubAttendanceRecordActive(a);}).length;
+  var absent = data.attendance.filter(function (a) {return a.studentId === id && a.status === 'absent' && rsSubAttendanceRecordActive(a);}).length;
+  var excusedCnt = data.attendance.filter(function (a) {return a.studentId === id && a.status === 'excused' && rsSubAttendanceRecordActive(a);}).length;
+  var lateCnt = data.attendance.filter(function (a) {return a.studentId === id && a.status === 'late' && rsSubAttendanceRecordActive(a);}).length;
   var attempts = sResults.filter(function (r) {return r.type === 'إعادة';}).length;
   var subjects = [];
   sResults.forEach(function (r) {if (subjects.indexOf(r.subject) === -1) subjects.push(r.subject);});
@@ -8573,7 +8651,7 @@ function openStudentProfile(id) {
 
   // ── Monthly counts ──
   var cm = today().substring(0, 7);
-  var absMonth = data.attendance.filter(function (a) {return a.studentId === id && a.status === 'absent' && (a.date || '').startsWith(cm);}).length;
+  var absMonth = data.attendance.filter(function (a) {return a.studentId === id && a.status === 'absent' && (a.date || '').startsWith(cm) && rsSubAttendanceRecordActive(a);}).length;
   var slipsMonth = (data.slips || []).filter(function (sl) {return sl.studentId === id && (sl.date || '').startsWith(cm);}).length;
 
   // ── Last payment ──
@@ -8610,6 +8688,7 @@ function openStudentProfile(id) {
   profileHtml += '<div style="margin-right:auto;display:flex;gap:7px;flex-wrap:wrap">';
   profileHtml += '<button class="btn btn-info btn-sm" onclick="openEditStudent(' + id + ')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> تعديل</button>';
   profileHtml += rsStudentSubRenewButton(s);
+  profileHtml += rsSubFreezeHistoryHTML(s);
   profileHtml += '<button class="btn btn-gold btn-sm" onclick="openAddViolationModal(' + id + ')" style="display:inline-flex;align-items:center;gap:5px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/></svg> مخالفة</button>';
   profileHtml += '<button class="btn btn-purple btn-sm" onclick="openBehModal(' + id + ')" style="display:inline-flex;align-items:center;gap:5px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> تقييم</button>';
   if (s.parentPhone) profileHtml += '<button class="btn btn-wa btn-sm" onclick="sendCustomWAStudent(' + id + ')"> واتساب</button>';
@@ -9583,6 +9662,7 @@ function rsOpenAttendanceTimeEditor(type,id){
   if(!person){toast('السجل غير موجود');return;}
   var rec, st, times;
   if(type==='student'){
+    if(!rsSubAttendanceAllowed(person,date)){toast('اشتراك الطالب مجمد في هذا التاريخ');return;}
     rec=(data.attendance||[]).find(function(a){return String(a.studentId)===String(id)&&a.date===date;});
     st=attState[id]||(rec&&rec.status)||'absent';
     times=rsStudentTimes(id,date);
@@ -9636,6 +9716,7 @@ function rsSaveAttendanceTimeCorrection(){
   var rec,st,person,name,beforeIn,beforeOut;
   if(ctx.type==='student'){
     person=gS(ctx.id);if(!person)return fail('الطالب غير موجود');
+    if(!rsSubAttendanceAllowed(person,ctx.date))return fail('اشتراك الطالب مجمد في هذا التاريخ');
     rec=data.attendance.find(function(a){return String(a.studentId)===String(ctx.id)&&a.date===ctx.date;});
     st=attState[ctx.id]||(rec&&rec.status)||'absent';
     if(st!=='present'&&st!=='late')return fail('لا يمكن تعديل وقت طالب غير حاضر');
@@ -11336,6 +11417,7 @@ function sendResultWA(rid) {
 }
 function sendAbsentWA(sid) {
   var s = gS(sid);if (!s) {toast('طالب غير موجود');return;}
+  if(!rsSubAttendanceAllowed(s,today())){toast('اشتراك الطالب مجمد');return;}
   var rate = attRate(sid);
   var tmpl = data.settings && data.settings.templates ? data.settings.templates.absent : '';
   var msg = tmpl ? tmpl.replace('{اسم}', s.fname + ' ' + s.lname).replace('{تاريخ}', today()) : 'السلام عليكم ولي أمر الطالب ' + s.fname + ' ' + s.lname + '\n\nغائب اليوم ' + today() + '\n' + (rate !== null ? 'نسبة الحضور: ' + rate + '%\n' : '') + '\nنرجو التواصل معنا.\nمع تحيات ' + (data.settings.instName || 'راصد') + ' ';
@@ -11361,6 +11443,7 @@ function sendCustomWAStudent(sid) {
 // SUBSCRIPTION HELPERS
 // ══════════════════════════════════════════════
 function getSubStatus(s) {
+  if(rsSubFrozen(s))return rsSubFrozenBadge(s);
   if (!s.subEnd) return '';
   var today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -11377,7 +11460,7 @@ function getSubStatus(s) {
 function getExpiringStudents(days) {
   var today = new Date();today.setHours(0, 0, 0, 0);
   return data.students.filter(function (s) {
-    if (!s.subEnd) return false;
+    if (!s.subEnd || rsSubFrozen(s)) return false;
     var end = new Date(s.subEnd);end.setHours(0, 0, 0, 0);
     var diff = Math.round((end - today) / (1000 * 60 * 60 * 24));
     return diff <= days;
@@ -11437,11 +11520,11 @@ function renderWaTab(tab) {
   } else
   if (tab === 'absent') {
     var el = document.getElementById('wa-tab-absent');
-    var td = today();var abs = data.attendance.filter(function (a) {return a.date === td && a.status === 'absent';});
+    var td = today();var abs = data.attendance.filter(function (a) {return a.date === td && a.status === 'absent' && rsSubAttendanceAllowed(gS(a.studentId),td);});
     el.innerHTML = abs.length ? abs.map(function (a) {var s = gS(a.studentId);if (!s) return '';return "<div class=\"wa-card\"><div><div style=\"font-weight:700;font-size:12px\"> " + s.fname + " " + s.lname + "</div><div style=\"font-size:10px;color:var(--muted)\">غائب اليوم | معدل الحضور: " + (attRate(s.id) !== null ? attRate(s.id) + '%' : '—') + "</div>" + (!s.parentPhone ? "<div style=\"font-size:9px;color:var(--danger)\">لا يوجد رقم ولي أمر</div>" : '') + "</div>" + (s.parentPhone ? "<button class=\"btn btn-wa btn-sm\" onclick=\"sendAbsentWA(" + s.id + ")\">إشعار</button>" : '—') + "</div>";}).join('') : "<div class=\"empty\"><div class=\"empty-icon\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"><polyline points=\"20 6 9 17 4 12\"/></svg></div><p>لا يوجد غياب اليوم</p></div>";
   } else if (tab === 'excused') {
     var el2 = document.getElementById('wa-tab-excused');
-    var td2 = today();var exc = data.attendance.filter(function (a) {return a.date === td2 && a.status === 'excused';});
+    var td2 = today();var exc = data.attendance.filter(function (a) {return a.date === td2 && a.status === 'excused' && rsSubAttendanceAllowed(gS(a.studentId),td2);});
     el2.innerHTML = exc.length ? exc.map(function (a) {var s = gS(a.studentId);if (!s) return '';return "<div class=\"wa-card\" style=\"border-color:rgba(212,160,23,0.3)\"><div><div style=\"font-weight:700;font-size:12px\">🟡 " + s.fname + " " + s.lname + "</div><div style=\"font-size:10px;color:var(--muted)\">غياب بعلم ولي الأمر | معدل الحضور: " + (attRate(s.id) !== null ? attRate(s.id) + '%' : '—') + "</div>" + (!s.parentPhone ? "<div style=\"font-size:9px;color:var(--danger)\">لا يوجد رقم ولي أمر</div>" : '') + "</div>" + (s.parentPhone ? "<button class=\"btn btn-sm\" style=\"background:rgba(212,160,23,0.15);color:#d4a017;border:1px solid rgba(212,160,23,0.3)\" onclick=\"notifyExcused(" + s.id + ")\"> إشعار واتساب</button>" : '—') + "</div>";}).join('') : "<div class=\"empty\"><div class=\"empty-icon\">🟡</div><p>لا يوجد غياب بعلم ولي الأمر اليوم</p></div>";
   } else
   if (tab === 'fees') {
@@ -11491,7 +11574,7 @@ function renderWaTab(tab) {
   } else
   if (tab === 'expiry') {
     var el = document.getElementById('wa-tab-expiry');
-    var all = data.students.filter(function (s) {return s.subEnd;}).map(function (s) {
+    var all = data.students.filter(function (s) {return s.subEnd && !rsSubFrozen(s);}).map(function (s) {
       return { s: s, days: daysDiff(s.subEnd) };
     }).sort(function (a, b) {return a.days - b.days;});
     if (!all.length) {el.innerHTML = '<div class="empty"><div class="empty-icon"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"18\" rx=\"2\"/><line x1=\"16\" y1=\"2\" x2=\"16\" y2=\"6\"/><line x1=\"8\" y1=\"2\" x2=\"8\" y2=\"6\"/><line x1=\"3\" y1=\"10\" x2=\"21\" y2=\"10\"/></svg></div><p>لا يوجد طلبة لديهم تاريخ انتهاء اشتراك</p></div>';return;}
@@ -11659,10 +11742,10 @@ function renderReports() {
   el.innerHTML = list.map(function (s) {
     var rate = attRate(s.id),avg = avgGrade(s.id);
     var _fs = feeStats(s.id);var total = _fs.total;var paid = _fs.paid;var remaining = _fs.remaining;
-    var present = data.attendance.filter(function (a) {return a.studentId === s.id && a.status === 'present';}).length;
-    var absent = data.attendance.filter(function (a) {return a.studentId === s.id && a.status === 'absent';}).length;
-    var excusedR = data.attendance.filter(function (a) {return a.studentId === s.id && a.status === 'excused';}).length;
-    var lateR = data.attendance.filter(function (a) {return a.studentId === s.id && a.status === 'late';}).length;
+    var present = data.attendance.filter(function (a) {return a.studentId === s.id && a.status === 'present' && rsSubAttendanceRecordActive(a);}).length;
+    var absent = data.attendance.filter(function (a) {return a.studentId === s.id && a.status === 'absent' && rsSubAttendanceRecordActive(a);}).length;
+    var excusedR = data.attendance.filter(function (a) {return a.studentId === s.id && a.status === 'excused' && rsSubAttendanceRecordActive(a);}).length;
+    var lateR = data.attendance.filter(function (a) {return a.studentId === s.id && a.status === 'late' && rsSubAttendanceRecordActive(a);}).length;
     var grades = data.results.filter(function (r) {return r.studentId === s.id;});
     var beh = getBeh(s.id);
     var attempts = grades.filter(function (r) {return r.type === 'إعادة';}).length;
@@ -12352,8 +12435,9 @@ function renderAttGrid() {
     var ar = data.attendance[ai];
     if (ar.date === dv) _attByDate[ar.studentId] = ar;
   }
-  data.students.forEach(function (s) {if (attState[s.id] === undefined) {var ex = _attByDate[s.id];attState[s.id] = ex ? ex.status : 'absent';}});
+  data.students.forEach(function (s) {if (!rsSubAttendanceAllowed(s,dv)){delete attState[s.id];return;}if (attState[s.id] === undefined) {var ex = _attByDate[s.id];attState[s.id] = ex ? ex.status : 'absent';}});
   var filtered = data.students.filter(function (s) {
+    if(!rsSubAttendanceAllowed(s,dv))return false;
     if (attSearch) {var h = (s.fname + ' ' + s.lname + ' ' + (s.phone || '') + ' ' + (s.parentPhone || '')).toLowerCase();if (!h.includes(attSearch)) return false;}
     if (stageF && (s.stage || 'ابتدائي') !== stageF) return false;
     if (statusF && (attState[s.id] || 'absent') !== statusF) return false;
@@ -12423,6 +12507,7 @@ var _attNotifType = null;
 function openAttNotifyModal(sid, type, msg) {
   var s = gS(sid);
   if (!s) {toast('طالب غير موجود');return;}
+  if(!rsSubAttendanceAllowed(s,today())){toast('اشتراك الطالب مجمد');return;}
   _attNotifSid = sid;
   _attNotifType = type;
   var nameEl = document.getElementById('att-notify-student');
@@ -12438,6 +12523,7 @@ function openAttNotifyModal(sid, type, msg) {
 
 function sendAttNotifWA() {
   if (!_attNotifSid) return;
+  if(!rsSubAttendanceAllowed(gS(_attNotifSid),today())){toast('اشتراك الطالب مجمد');return;}
   var s = gS(_attNotifSid);
   if (!s || !s.parentPhone) {toast('لا يوجد رقم ولي أمر');return;}
   var msg = document.getElementById('att-notify-msg').value;
@@ -12457,6 +12543,7 @@ function sendAttendanceWA(sid, type) {
   if(!rsAllow('attendance.manage')||!rsAllowStudent(sid))return;
   var s=gS(sid);if(!s)return;
   var date=today();
+  if(!rsSubAttendanceAllowed(s,date)){toast('اشتراك الطالب مجمد');return;}
   var shown=document.getElementById('att-date');
   if(shown && shown.value && shown.value!==date){toast('إشعار الوصول والانصراف متاح لتاريخ اليوم فقط');return;}
   var rec=data.attendance.find(function(a){return String(a.studentId)===String(sid)&&a.date===date;});
@@ -12500,6 +12587,7 @@ function notifyDeparture(sid) {
 function notifyExcused(sid) {
   var s = gS(sid);
   if (!s) {toast('طالب غير موجود');return;}
+  if(!rsSubAttendanceAllowed(s,today())){toast('اشتراك الطالب مجمد');return;}
   var nl = '\n';
   var msg = 'السلام عليكم ولي أمر الطالب ' + s.fname + ' ' + s.lname + nl;
   msg += nl + 'نُعلمكم بأن غياب ابنكم اليوم ' + today() + ' قد تم تسجيله بعلمكم.' + nl;
@@ -12511,6 +12599,7 @@ function notifyExcused(sid) {
 function notifyLate(sid) {
   var s = gS(sid);
   if (!s) {toast('طالب غير موجود');return;}
+  if(!rsSubAttendanceAllowed(s,today())){toast('اشتراك الطالب مجمد');return;}
   var nl = '\n';
   var msg = 'السلام عليكم ولي أمر الطالب ' + s.fname + ' ' + s.lname + nl;
   msg += nl + 'نُعلمكم بأن ابنكم حضر متأخراً اليوم ' + today() + '.' + nl;
@@ -12546,12 +12635,13 @@ function notifyAllDeparture() {
 
 function cycleAtt(id) {
   if (!rsAllow('attendance.manage') || !rsAllowStudent(id))return;
+  var dateEl=document.getElementById('att-date'), date=dateEl&&dateEl.value||today();
+  if(!rsSubAttendanceAllowed(gS(id),date)){toast('اشتراك الطالب مجمد في هذا التاريخ');return;}
   var order = ['absent', 'present', 'excused', 'late'];
   var cur = attState[id] || 'absent';
   var idx = order.indexOf(cur);
   var next=order[(idx + 1) % order.length];
   attState[id] = next;
-  var dateEl=document.getElementById('att-date'), date=dateEl&&dateEl.value||today();
   if((next==='present'||next==='late') && date===today()){
     var times=rsStudentTimes(id,date);
     if(!times.in)rsSetStudentTimes(id,date,currentTime24(),times.out);
@@ -12574,6 +12664,7 @@ function saveAttendance() {
   // find first present time to check 12h auto-notify
   var hadPresentBefore = data.attendance.some(function (a) {return a.studentId && a.date === dv && a.status === 'present';});
   (Perms.isScoped() ? Perms.scopeStudents(data.students) : data.students).forEach(function (s) {
+    if(!rsSubAttendanceAllowed(s,dv))return;
     var st = attState[s.id] || 'absent';
     var idx = data.attendance.findIndex(function (a) {return a.studentId === s.id && a.date === dv;});
     var time=rsStudentTimes(s.id,dv), rec;
@@ -12597,6 +12688,7 @@ function saveAttendance() {
 // ══════════════════════════════════════════════
 function scheduleAbsentNotifications() {
   var absentStudents = (Perms.isScoped() ? Perms.scopeStudents(data.students) : data.students).filter(function (s) {
+    if(!rsSubAttendanceAllowed(s,today()))return false;
     var rec = data.attendance.find(function (a) {return a.studentId === s.id && a.date === today();});
     return rec && rec.status === 'absent' && s.parentPhone; // 'excused' لا تُجدول تلقائياً
   });
@@ -12613,7 +12705,7 @@ function checkPendingNotifications() {
   if (Date.now() < pending.fireAt) return;
   if (pending.date !== today()) {localStorage.removeItem('pending_absent_notif');return;}
   // Fire notifications
-  var students = pending.studentIds.map(function (id) {return gS(id);}).filter(Boolean).filter(function (s) {return s.parentPhone;});
+  var students = pending.studentIds.map(function (id) {return gS(id);}).filter(Boolean).filter(function (s) {return s.parentPhone && rsSubAttendanceAllowed(s,pending.date);});
   if (students.length) {
     showAbsentNotifBanner(students);
   }
@@ -13052,7 +13144,7 @@ function onExpCatChange() {
   var teacherRow = document.getElementById('exp-teacher-row');
   var descRow = document.getElementById('exp-desc-row');
   var descInput = document.getElementById('exp-desc');
-  if (cat === 'رواتب') {
+  if (cat === 'رواتب' || cat==='سلف') {
     teacherRow.style.display = 'block';
     descRow.style.display = 'none';
     // Populate teachers
@@ -13095,7 +13187,7 @@ function onExpTeacherChange() {
     fmt(paid) + "</div><div style=\"font-size:9px;color:var(--muted)\">المدفوع</div></div>\n <div><div style=\"font-size:12px;font-weight:700;color:" + (
     rem > 0 ? 'var(--danger)' : 'var(--success)') + "\">" + fmt(Math.max(0, rem)) + "</div><div style=\"font-size:9px;color:var(--muted)\">المتبقي</div></div>\n </div>";
 
-    amountInput.value = rem > 0 ? rem : '';
+    amountInput.value = document.getElementById('exp-cat').value==='سلف'?'':rem > 0 ? rem : '';
   } else {
     preview.style.display = 'block';
     preview.innerHTML = "<div style=\"color:var(--warning);font-size:11px\"> لم يتم تحديد راتب لهذا المدرس — اذهب لقسم الرواتب لتحديده</div>";
@@ -14802,7 +14894,7 @@ function renderKPIDashboard() {
 
   // مؤشرات الطلاب
   var activeStudents = students.filter(function (s) {
-    return !s.subEnd || daysDiff(s.subEnd) >= 0;
+    return !rsSubFrozen(s) && (!s.subEnd || daysDiff(s.subEnd) >= 0);
   }).length;
 
   // مؤشرات الدورات
@@ -14852,10 +14944,10 @@ function renderKPIDashboard() {
   // الحضور
   var weekStart = new Date(now);weekStart.setDate(now.getDate() - now.getDay());
   var weekRecords = data.attendance.filter(function (a) {
-    return new Date(a.date) >= weekStart;
+    return new Date(a.date) >= weekStart && rsSubAttendanceRecordActive(a);
   });
   var overallAttRate = 0;
-  var allAtt = data.attendance;
+  var allAtt = data.attendance.filter(rsSubAttendanceRecordActive);
   if (allAtt.length) {
     overallAttRate = Math.round(allAtt.filter(function (a) {return a.status === 'present';}).length / allAtt.length * 100);
   }
@@ -20352,41 +20444,43 @@ function leaveAt(tid,date,all){return (all||activeLeaves(tid,date.slice(0,7))).f
 function calc(tid,month){
   var stored=getStmt(tid,month);if(stored)return JSON.parse(JSON.stringify(stored.calc));
   var sal=(data.salaries||[]).find(function(x){return Number(x.teacherId)===Number(tid);});
-  var empty={due:0,fixedSalary:0,dailyRate:0,workDays:0,presentDays:0,paidLeaves:[],unpaidLeaves:[],absences:[],unrecorded:[],upcoming:[],restDays:[],restPaidDays:0,scheduledDays:[],grossEarned:0,absenceDeduction:0,unpaidLeaveDeduction:0,extraDeductions:0,bonuses:0,adjustments:[],fridayPaid:true,fridayDays:0,hasPendingLeaves:false,approved:false,period:month,mode:'fixed'};
+  var empty={due:0,fixedSalary:0,dailyRate:0,payrollDivisor:30,absenceRate:0,workDays:0,presentDays:0,presentDates:[],paidLeaves:[],unpaidLeaves:[],absences:[],unrecorded:[],upcoming:[],restDays:[],restPaidDays:0,scheduledDays:[],accruedDays:0,accruedBase:0,grossEarned:0,absenceDeduction:0,unpaidLeaveDeduction:0,advanceTotal:0,extraDeductions:0,bonuses:0,adjustments:[],fridayPaid:true,fridayDays:0,hasPendingLeaves:false,approved:false,period:month,mode:'fixed'};
   if(!sal||!validMonth(month))return empty;
   var ret=empty, dates=allDates(month), scheduled=daysFor(sal), useSchedule=sal.calcMode==='schedule'&&scheduled!==null;
   ret.fixedSalary=Number(sal.amount)||0;ret.mode=useSchedule?'schedule':'fixed';ret.fridayPaid=sal.fridayPaid!==false;
   var attendance = teacherAttendanceByDay(tid, month);
-  var leaves=activeLeaves(tid,month), working=0, unpaidRest=0, todayStr=today();
+  var leaves=activeLeaves(tid,month), todayStr=today();
   dates.forEach(function(date){var isWork=useSchedule?scheduled.indexOf(weekday(date))!==-1:(ret.fridayPaid||weekday(date)!==5);var offPay=useSchedule&&!isWork&&!!sal.paidRest;
-    if(!isWork){ret.restDays.push(date);if(offPay)ret.restPaidDays++;return;}
-    working++;ret.scheduledDays.push(date);
+    if(!isWork){ret.restDays.push(date);if(offPay&&date<=todayStr)ret.restPaidDays++;return;}
+    ret.scheduledDays.push(date);
+    if(date>todayStr){ret.upcoming.push(date);return;}
     var leave=leaveAt(tid,date,leaves),att=attendance[date];
     if(leave){var rec={date:date,leaveId:leave.id,reason:leave.reason||'',type:leave.type==='paid'?'مدفوعة':'غير مدفوعة'};
       if(leave.type==='paid')ret.paidLeaves.push(rec);else ret.unpaidLeaves.push(rec);
-    }else if(att&&att.status==='present')ret.presentDays++;
+    }else if(att&&att.status==='present'){ret.presentDays++;ret.presentDates.push(date);}
     else if(att&&att.status==='absent')ret.absences.push(date);
-    else if(useSchedule&&date>todayStr)ret.upcoming.push(date);
-    else if(useSchedule)ret.unrecorded.push(date);
+    else ret.unrecorded.push(date);
   });
-  if(!useSchedule){
-    // Old contracts specify a numerical denominator, not necessarily explicit working weekdays.
-    ret.workDays=Math.max(1,Number(sal.workDays)||30);
-    var accounted=ret.presentDays+ret.paidLeaves.length+ret.unpaidLeaves.length+ret.absences.length;
-    var remaining=Math.max(0,ret.workDays-accounted);
-    for(var i=0;i<remaining;i++)ret.unrecorded.push('غير مسجل '+(i+1));
-  }else ret.workDays=working+(sal.paidRest?ret.restPaidDays:0);
-  ret.dailyRate=ret.workDays>0?ret.fixedSalary/ret.workDays:0;
+  ret.workDays=ret.payrollDivisor;
+  ret.dailyRate=ret.fixedSalary/ret.payrollDivisor;
+  ret.absenceRate=sal.absenceDailyDeduction!=null && sal.absenceDailyDeduction!=='' && Number.isFinite(Number(sal.absenceDailyDeduction)) && Number(sal.absenceDailyDeduction)>=0 ? Number(sal.absenceDailyDeduction) : ret.dailyRate;
   ret.fridayDays = Object.keys(attendance).filter(function(date) {
     return attendance[date].status === 'present' && weekday(date) === 5;
   }).length;
-  ret.absenceDeduction=Math.round(ret.dailyRate*ret.absences.length);
+  ret.absenceDeduction=Math.round(ret.absenceRate*ret.absences.length);
   ret.unpaidLeaveDeduction=Math.round(ret.dailyRate*ret.unpaidLeaves.length);
-  ret.grossEarned=Math.min(ret.fixedSalary,Math.round(ret.dailyRate*(ret.presentDays+ret.paidLeaves.length+ret.restPaidDays)));
+  // Accrue only elapsed, explicitly recorded payroll days; missing and future dates earn nothing.
+  // Include recorded absences/unpaid leave in the base before deducting them once.
+  // Real calendar dates remain available for attendance/audit; the monthly accrual is capped at 30 days.
+  ret.accruedDays=Math.min(ret.payrollDivisor,ret.presentDays+ret.paidLeaves.length+ret.restPaidDays+ret.absences.length+ret.unpaidLeaves.length);
+  ret.accruedBase=ret.dailyRate*ret.accruedDays;
   ret.adjustments=(data.payrollAdjustments||[]).filter(function(a){return Number(a.teacherId)===Number(tid)&&a.month===month;}).map(function(a){return {id:a.id,type:a.type,amount:Number(a.amount)||0,reason:a.reason||'',date:a.date};});
   ret.extraDeductions=ret.adjustments.filter(function(a){return a.type==='deduction'||a.type==='advance';}).reduce(function(sum,a){return sum+a.amount;},0);
+  ret.advanceTotal=ret.adjustments.filter(function(a){return a.type==='advance';}).reduce(function(sum,a){return sum+a.amount;},0);
   ret.bonuses=ret.adjustments.filter(function(a){return a.type==='bonus';}).reduce(function(sum,a){return sum+a.amount;},0);
-  ret.due=Math.max(0,Math.round(ret.grossEarned+ret.bonuses-ret.extraDeductions));
+  ret.due=Math.max(0,Math.round(ret.accruedBase-ret.absenceRate*ret.absences.length-ret.dailyRate*ret.unpaidLeaves.length+ret.bonuses-ret.extraDeductions));
+  ret.grossEarned=Math.max(0,Math.round(ret.accruedBase-ret.absenceRate*ret.absences.length-ret.dailyRate*ret.unpaidLeaves.length));
+  ret.excessDeductions=Math.max(0,Math.round(ret.absenceRate*ret.absences.length+ret.dailyRate*ret.unpaidLeaves.length+ret.extraDeductions-ret.accruedBase-ret.bonuses));
   ret.hasPendingLeaves=anyPendingLeave(tid,month);
   return ret;
 }
@@ -20402,22 +20496,28 @@ function previewCard(tid,month){var c=calc(tid,month), paid=amountPaid(tid,month
 window.rsPayrollMonth = function () {return teacherAttendanceMonth('rs-pay-period');};
 function payStatus(c){if(c.hasPendingLeaves)return 'توجد إجازات بانتظار الموافقة';if(c.unrecorded.length)return 'أيام عمل غير مسجلة: '+c.unrecorded.length;if(c.upcoming.length)return 'أيام العمل القادمة: '+c.upcoming.length;return '';}
 function pill(k,v,color){return '<div class="rs-p-stat"><span>'+esc(k)+'</span><b style="color:'+ (color||'var(--text)') +'">'+esc(v)+'</b></div>';}
+function advanceTotal(c){return (c.adjustments||[]).filter(function(a){return a.type==='advance';}).reduce(function(sum,a){return sum+Number(a.amount||0);},0);}
+function absenceRate(c){return c.absenceRate==null?c.dailyRate:c.absenceRate;}
 window.renderSalariesCards=function(){
  var target=e('salaries-cards');if(!target)return;var month=window.rsPayrollMonth();
  if(!data.teachers.length){target.innerHTML='<p style="padding:20px;text-align:center">لا يوجد مدرسون بعد</p>';return;}
  target.innerHTML=data.teachers.map(function(t){var id=t.id,sal=(data.salaries||[]).find(function(s){return Number(s.teacherId)===Number(id);}),r=previewCard(id,month),c=r.c;
   var pending=payStatus(c), hasSal=!!sal, addr=esc(t.fname+' '+t.lname);var history=(data.salaryPayments||[]).filter(function(p){return Number(p.teacherId)===Number(id)&&p.month===month;}).slice().reverse();
-  return '<article class="rs-pay-card"><div class="rs-pay-card-header"><div><strong>'+addr+'</strong><small>'+esc(t.subject||'')+'</small></div><div class="rs-pay-actions">'+
+   var advanceHistory=(c.adjustments||[]).filter(function(a){return a.type==='advance';});
+   return '<article class="rs-pay-card"><div class="rs-pay-card-header"><div><strong>'+addr+'</strong><small>'+esc(t.subject||'')+'</small></div><div class="rs-pay-actions">'+
    '<button class="btn btn-info btn-sm" onclick="openSetSalary('+id+')">'+(hasSal?'إعدادات الراتب':'تحديد الراتب')+'</button>'+ 
    '<button class="btn btn-outline btn-sm" onclick="rsOpenLeaves('+id+')">الإجازات</button></div></div>'+
-   (hasSal?'<div class="rs-pay-stats">'+pill('الراتب الأساسي',money(c.fixedSalary)+' د.ع')+pill('أيام العمل',c.workDays)+pill('حضور',c.presentDays)+pill('إجازات مدفوعة',c.paidLeaves.length,'var(--success)')+pill('غياب',c.absences.length,'var(--danger)')+pill('إجازات بلا أجر',c.unpaidLeaves.length,'var(--danger)')+pill('الاستقطاعات',money(c.absenceDeduction+c.unpaidLeaveDeduction+c.extraDeductions)+' د.ع','var(--danger)')+pill('المدفوع',money(r.paid)+' د.ع','var(--success)')+'</div>'+ 
-   '<div class="rs-pay-due"><span>المستحق لهذا الشهر</span><strong>'+money(c.due)+' د.ع</strong><small>المتبقي '+money(r.remain)+' د.ع</small></div>'+ 
+   (hasSal?'<div class="rs-pay-stats">'+pill('الراتب الأساسي',money(c.fixedSalary)+' د.ع')+pill('أيام العمل (أساس شهري)',c.workDays)+pill('حضور',c.presentDays)+pill('إجازات مدفوعة',c.paidLeaves.length,'var(--success)')+pill('غياب',c.absences.length,'var(--danger)')+pill('إجازات بلا أجر',c.unpaidLeaves.length,'var(--danger)')+pill('الاستقطاعات',money(c.absenceDeduction+c.unpaidLeaveDeduction+c.extraDeductions)+' د.ع','var(--danger)')+pill('المدفوع',money(r.paid)+' د.ع','var(--success)')+'</div>'+ 
+    '<div class="rs-pay-stats">'+pill('أساس الحساب',c.payrollDivisor?c.payrollDivisor+' يوم':'كشف سابق')+pill('استقطاع يوم الغياب',money(absenceRate(c))+' د.ع')+pill('السلف المصروفة',money(advanceTotal(c))+' د.ع','var(--danger)')+'</div>'+
+    '<div class="rs-pay-due"><span>'+ (c.accruedDays==null?'المستحق بعد الاستقطاعات والسلف':'المستحق التراكمي حسب الدوام بعد الاستقطاعات والسلف') +'</span><strong>'+money(c.due)+' د.ع</strong><small>المتبقي '+money(r.remain)+' د.ع</small></div>'+ 
+    (c.excessDeductions?'<div class="rs-pay-note warning">الاستقطاعات تتجاوز الاستحقاق بـ '+money(c.excessDeductions)+' د.ع؛ راجع تسوية الشهر يدوياً.</div>':'')+
    (r.locked?'<div class="rs-pay-note success">✓ كشف شهر '+month+' معتمد ومقفل</div>':pending?'<div class="rs-pay-note warning">⚠ '+esc(pending)+'؛ لا يمكن اعتماد الكشف حتى استكمال البيانات</div>':'<div class="rs-pay-note">الكشف جاهز للمراجعة والاعتماد</div>')+
    '<div class="rs-pay-actions" style="margin-top:10px"><button class="btn btn-outline btn-sm" onclick="rsOpenPayrollDetail('+id+',\''+month+'\')">تفاصيل وكشف</button>'+
    (!r.locked?'<button class="btn btn-info btn-sm" onclick="rsOpenAdjustments('+id+',\''+month+'\')">المكافآت والخصومات</button><button class="btn btn-gold btn-sm" onclick="rsApprovePayroll('+id+',\''+month+'\')">اعتماد الكشف</button>':'')+
    '<button class="btn btn-success btn-sm" '+(!r.locked||!r.remain?'disabled title="اعتمد الكشف أولاً" ':'')+'onclick="openPaySalary('+id+')">تسليم راتب</button>'+
    '<button class="btn btn-outline btn-sm" onclick="rsPayrollPrint('+id+',\''+month+'\')">طباعة الكشف</button></div>'+
-   (history.length?'<div class="rs-pay-history"><b>دفعات '+esc(month)+'</b>'+history.map(function(p){return '<div><span>'+esc(p.date||'')+' — '+money(p.amount)+' د.ع</span><span><button class="btn btn-success btn-xs" onclick="rsShowPayReceipt('+p.id+')">واتساب / وصل</button> <button class="btn btn-danger btn-xs" onclick="rsCancelSalaryPay('+p.id+')">إلغاء الدفعة</button></span></div>';}).join('')+'</div>':'')
+    (advanceHistory.length?'<div class="rs-pay-history"><b>السلف المصروفة</b>'+advanceHistory.map(function(a){return '<div><span>'+esc(a.date||'')+' — '+money(a.amount)+' د.ع</span><button class="btn btn-wa btn-xs" onclick="rsShowAdvanceReceipt('+Number(a.id)+')">واتساب / وصل السلفة</button></div>';}).join('')+'</div>':'')+
+    (history.length?'<div class="rs-pay-history"><b>دفعات '+esc(month)+'</b>'+history.map(function(p){return '<div><span>'+esc(p.date||'')+' — '+money(p.amount)+' د.ع</span><span><button class="btn btn-success btn-xs" onclick="rsShowPayReceipt('+p.id+')">واتساب / وصل</button> <button class="btn btn-danger btn-xs" onclick="rsCancelSalaryPay('+p.id+')">إلغاء الدفعة</button></span></div>';}).join('')+'</div>':'')
    :'<div class="rs-pay-note">حدد راتب المدرس وجدول دوامه للبدء</div>')+'</article>';
  }).join('');
 };
@@ -20428,23 +20528,28 @@ function setPayModals(){
  '<div class="modal-overlay" id="modal-rs-detail"><div class="modal rs-pay-modal"><h3>كشف راتب المدرس</h3><div id="rs-payroll-detail"></div><div class="modal-footer"><button class="btn btn-outline" onclick="rsClosePayModal(\'rs-detail\')">إغلاق</button><button class="btn btn-info" onclick="rsPrintCurrentDetail()">طباعة</button></div></div></div>'+
  '<div class="modal-overlay" id="modal-rs-receipt"><div class="modal rs-pay-modal"><h3>وصل تسليم الراتب</h3><div id="rs-pay-receipt"></div><div class="modal-footer" style="flex-wrap:wrap"><button class="btn btn-outline" onclick="rsClosePayModal(\'rs-receipt\')">إغلاق</button><button class="btn btn-outline" onclick="rsCopySalaryMessage()">نسخ الرسالة</button><button class="btn btn-info" onclick="rsOpenSalaryWA(false)">فتح واتساب هنا</button><button class="btn btn-success" onclick="rsOpenSalaryWA(true)">فتح واتساب</button></div></div></div>'+
  '<div id="rs-print-sheet"></div>';document.body.appendChild(container);}
-  if(!e('sal-calc-mode')){var target=e('sal-preview');var div=document.createElement('div');div.innerHTML='<div class="rs-pay-block"><label>طريقة حساب أيام العمل</label><select id="sal-calc-mode" onchange="rsSalaryModeChanged();updateSalPreview()"><option value="schedule">جدول أسبوعي حسب أيام الدوام</option><option value="fixed">أيام ثابتة (للعقود القديمة)</option></select><div id="sal-weekdays-group"><div class="rs-pay-days">'+_weekNames.map(function(x,i){return '<label><input type="checkbox" class="rs-sal-day" value="'+i+'" onchange="updateSalPreview()"> '+x+'</label>';}).join('')+'</div><label class="rs-pay-check"><input type="checkbox" id="sal-paid-rest" onchange="updateSalPreview()"> أيام الراحة الأسبوعية مدفوعة ضمن الراتب الشهري</label></div><small>تُحتسب الإجازات المدفوعة فقط إذا اعتمدتها الإدارة، ولا يُخصم اليوم غير المسجل بوصفه غياباً تلقائياً.</small></div>';target.parentNode.insertBefore(div,target);}
+  if(!e('sal-calc-mode')){var target=e('sal-preview');var div=document.createElement('div');div.innerHTML='<div class="rs-pay-block"><label>جدول الدوام (أساس الراتب ثابت: 30 يوم)</label><select id="sal-calc-mode" onchange="rsSalaryModeChanged();updateSalPreview()"><option value="schedule">جدول أسبوعي حسب أيام الدوام</option><option value="fixed">دوام يومي مع إعداد الجمعة</option></select><div id="sal-weekdays-group"><div class="rs-pay-days">'+_weekNames.map(function(x,i){return '<label><input type="checkbox" class="rs-sal-day" value="'+i+'" onchange="updateSalPreview()"> '+x+'</label>';}).join('')+'</div><label class="rs-pay-check"><input type="checkbox" id="sal-paid-rest" onchange="updateSalPreview()"> أيام الراحة الأسبوعية مدفوعة ضمن الراتب الشهري</label></div><small>تُحتسب الإجازات المدفوعة فقط إذا اعتمدتها الإدارة، ولا يُخصم اليوم غير المسجل بوصفه غياباً تلقائياً.</small></div>';target.parentNode.insertBefore(div,target);}
   var btn=e('psal-pay-note');if(!btn){var msg=document.createElement('div');msg.id='psal-pay-note';msg.className='rs-pay-note';var foot=e('psal-info');foot.parentNode.insertBefore(msg,foot.nextSibling);}
 }
-window.rsSalaryModeChanged=function(){var mode=e('sal-calc-mode').value;e('sal-weekdays-group').style.display=mode==='schedule'?'block':'none';e('sal-workdays').closest('.form-group').style.display=mode==='fixed'?'block':'none';};
+window.rsSalaryModeChanged=function(){var mode=e('sal-calc-mode').value;e('sal-weekdays-group').style.display=mode==='schedule'?'block':'none';e('sal-workdays').closest('.form-group').style.display='block';};
 window.openSetSalary=function(tid){if(!rsAllow('finance.manage'))return;setPayModals();var t=owns(tid),sal=(data.salaries||[]).find(function(x){return Number(x.teacherId)===Number(tid);});if(!t)return;
- e('sal-teacher-id').value=tid;e('sal-teacher-name').textContent=t.fname+' '+t.lname+' — '+(t.subject||'');e('sal-amount').value=sal?sal.amount:'';e('sal-workdays').value=sal?sal.workDays:26;
+ e('sal-teacher-id').value=tid;e('sal-teacher-name').textContent=t.fname+' '+t.lname+' — '+(t.subject||'');e('sal-amount').value=sal?sal.amount:'';e('sal-workdays').value=30;
+ e('sal-absence-deduction').value=sal&&sal.absenceDailyDeduction!=null?sal.absenceDailyDeduction:'';e('sal-absence-deduction').disabled=!Perms.isOwner();
  e('sal-friday-paid').checked=sal?sal.fridayPaid!==false:true;e('sal-friday-unpaid').checked=sal?sal.fridayPaid===false:false;
  e('sal-calc-mode').value=sal?(sal.calcMode==='schedule'?'schedule':'fixed'):'schedule';var chosen=sal&&Array.isArray(sal.weekdays)?sal.weekdays:[0,1,2,3,4,6];document.querySelectorAll('.rs-sal-day').forEach(function(input){input.checked=chosen.indexOf(Number(input.value))>=0;});e('sal-paid-rest').checked=!!(sal&&sal.paidRest);
  window.rsSalaryModeChanged();updateSalPreview();e('modal-set-salary').classList.add('open');};
-window.updateSalPreview=function(){var tid=nId(e('sal-teacher-id').value),amount=Number(e('sal-amount').value)||0,days=Number(e('sal-workdays').value)||26,mode=e('sal-calc-mode')?e('sal-calc-mode').value:'fixed';var weekdays=Array.from(document.querySelectorAll('.rs-sal-day:checked')).map(function(x){return nId(x.value);});var v=e('sal-preview');if(!v)return;v.style.display='block';if(!amount){v.textContent='أدخل الراتب لمعاينة الحساب';return;}
- var month=window.rsPayrollMonth(),sched=allDates(month).filter(function(x){return weekdays.indexOf(weekday(x))>=0;}).length,denom=mode==='schedule'?(sched+((e('sal-paid-rest')&&e('sal-paid-rest').checked)?allDates(month).length-sched:0)):days;
- v.innerHTML='<div>قيمة اليوم بحسب '+esc(month)+': <b>'+money(denom?amount/denom:0)+' د.ع</b> — الأيام المعتمدة: '+denom+'</div><small>التقدير الأولي فقط؛ الحساب النهائي يعرض الحضور والإجازات والغياب لكل تاريخ.</small>';};
-window.saveSalary=function(){if(!rsAllow('finance.manage'))return;var tid=nId(e('sal-teacher-id').value),amount=Number(e('sal-amount').value),workDays=Number(e('sal-workdays').value),mode=e('sal-calc-mode').value,weekdays=Array.from(document.querySelectorAll('.rs-sal-day:checked')).map(function(x){return nId(x.value);});
+window.updateSalPreview=function(){var amount=Number(e('sal-amount').value)||0,v=e('sal-preview');if(!v)return;v.style.display='block';if(!amount){v.textContent='أدخل الراتب لمعاينة الحساب';return;}
+ var custom=e('sal-absence-deduction').value,rate=custom===''?amount/30:Number(custom);
+ v.innerHTML='<div>قيمة اليوم: <b>'+money(amount/30)+' د.ع</b> — أساس ثابت 30 يوم</div><div>استقطاع الغياب لكل يوم: <b>'+money(rate)+' د.ع</b></div><small>يتراكم الاستحقاق بحسب الحضور والإجازات والراحة المدفوعة والأيام المسجلة بعد الاستقطاعات، بحد أقصى 30 يوماً للحساب. الأيام غير المسجلة والقادمة لا تستحق أجراً بعد. تبقى تواريخ الدوام الفعلية محفوظة.</small>';};
+window.saveSalary=function(){if(!rsAllow('finance.manage'))return;var tid=nId(e('sal-teacher-id').value),amount=Number(e('sal-amount').value),mode=e('sal-calc-mode').value,weekdays=Array.from(document.querySelectorAll('.rs-sal-day:checked')).map(function(x){return nId(x.value);});
  if(!owns(tid)||!Number.isFinite(amount)||amount<=0||!Number.isSafeInteger(Math.round(amount))){toast('أدخل راتباً صحيحاً');return;}
- if(mode==='fixed'&&(!Number.isInteger(workDays)||workDays<1||workDays>31)){toast('أدخل أيام العمل بين 1 و31');return;}
  if(mode==='schedule'&&!weekdays.length){toast('اختر يوم دوام واحداً على الأقل');return;}
- var before=JSON.parse(JSON.stringify(data));var record=(data.salaries||[]).find(function(x){return Number(x.teacherId)===tid;});var fields={teacherId:tid,amount:amount,workDays:workDays||26,fridayPaid:e('sal-friday-paid').checked,type:'fixed',calcMode:mode,weekdays:weekdays,paidRest:!!e('sal-paid-rest').checked};
+ var before=JSON.parse(JSON.stringify(data));var record=(data.salaries||[]).find(function(x){return Number(x.teacherId)===tid;});var fields={teacherId:tid,amount:amount,workDays:30,fridayPaid:e('sal-friday-paid').checked,type:'fixed',calcMode:mode,weekdays:weekdays,paidRest:!!e('sal-paid-rest').checked};
+ if(Perms.isOwner()){
+   var deduction=e('sal-absence-deduction').value;
+   if(deduction!==''&&(!Number.isSafeInteger(Number(deduction))||Number(deduction)<0)){toast('أدخل استقطاع غياب صحيحاً أو اترك الحقل فارغاً');return;}
+   fields.absenceDailyDeduction=deduction===''?null:Number(deduction);
+ }
  if(record)Object.assign(record,fields);else{fields.id=data.nextId.salary++;data.salaries.push(fields);}if(!saveOrRollback(before))return;
  closeModal('set-salary');renderSalariesCards();activity('تعديل إعدادات راتب المدرس '+tid);toast('تم حفظ إعدادات الراتب؛ الكشوف المعتمدة سابقاً لا تتغيّر');};
 function openP(name){e('modal-'+name).classList.add('open');}
@@ -20466,16 +20571,36 @@ window.rsDecideLeave=function(id,state){if(!rsAllow('finance.manage'))return;var
  activity((state==='approved'?'اعتماد':state==='rejected'?'رفض':'إلغاء')+' إجازة '+id);e('rs-leave-list').innerHTML=leaveListHTML(lv.teacherId);renderSalariesCards();toast('تم تحديث حالة الإجازة');};
 window.rsOpenAdjustments=function(tid,month){if(!rsAllow('finance.manage'))return;if(blocked(tid,month)){toast('الكشف معتمد ولا يمكن تعديل الاستحقاق');return;}setPayModals();e('rs-adj-teacher').value=tid;e('rs-adj-month').value=month;e('rs-adj-context').textContent=(owns(tid)||{}).fname+' — '+month;e('rs-adj-list').innerHTML=adjList(tid,month);e('rs-adj-amount').value='';e('rs-adj-reason').value='';openP('rs-adjustments');};
 function adjList(tid,month){var ls=(data.payrollAdjustments||[]).filter(function(x){return Number(x.teacherId)===Number(tid)&&x.month===month;});return ls.length?ls.map(function(x){return '<div class="rs-pay-listitem"><span>'+(x.type==='bonus'?'مكافأة':x.type==='advance'?'سلفة مصروفة':'استقطاع')+' — '+money(x.amount)+' د.ع<br><small>'+esc(x.reason)+'</small></span><button class="btn btn-danger btn-xs" onclick="rsDeleteAdjustment('+x.id+')">حذف</button></div>';}).join(''):'<p>لا توجد مكافآت أو استقطاعات إضافية</p>';}
-window.rsAddAdjustment=function(){if(!rsAllow('finance.manage'))return;var tid=nId(e('rs-adj-teacher').value),month=e('rs-adj-month').value,type=e('rs-adj-type').value,amount=Number(e('rs-adj-amount').value),reason=e('rs-adj-reason').value.trim();if(blocked(tid,month)){toast('الكشف مغلق');return;}if(!validMonth(month)||!owns(tid)||!['bonus','deduction','advance'].includes(type)||!Number.isFinite(amount)||amount<=0||!reason){toast('أدخل النوع والمبلغ والسبب');return;}
- var before=JSON.parse(JSON.stringify(data));var aid=data.nextId.payrollAdjustment++,expid=type==='advance'?data.nextId.expense++:null;data.payrollAdjustments.push({id:aid,teacherId:tid,month:month,type:type,amount:amount,reason:reason,date:today(),expenseId:expid,by:payrollActor()});if(expid){var t=owns(tid);data.expenses.push({id:expid,desc:'سلفة راتب '+t.fname+' '+t.lname,amount:amount,cat:'سلف',date:today(),note:month+' — '+reason,teacherId:tid,payrollAdjustmentId:aid});}if(!saveOrRollback(before))return;activity('تعديل راتب '+month+': '+type+' '+amount+' '+reason);if(type==='advance')renderExpenses();e('rs-adj-list').innerHTML=adjList(tid,month);e('rs-adj-amount').value='';e('rs-adj-reason').value='';renderSalariesCards();toast('تم تسجيل التعديل');};
+window.rsAddAdjustment=function(){
+ if(!rsAllow('finance.manage'))return;
+ var tid=nId(e('rs-adj-teacher').value),month=e('rs-adj-month').value,type=e('rs-adj-type').value,amount=Number(e('rs-adj-amount').value),reason=e('rs-adj-reason').value.trim();
+ if(blocked(tid,month)){toast('الكشف مغلق');return;}
+ if(!validMonth(month)||!owns(tid)||!['bonus','deduction','advance'].includes(type)||!Number.isSafeInteger(amount)||amount<=0||!reason){toast('أدخل النوع والمبلغ الصحيح والسبب');return;}
+ var preview=previewCard(tid,month);
+ var advanceLimit=Math.max(0,Math.round(preview.c.fixedSalary-preview.c.absenceDeduction-preview.c.unpaidLeaveDeduction+preview.c.bonuses-preview.c.extraDeductions)-preview.paid);
+  if(type==='advance'&&(!preview.c.fixedSalary||amount>advanceLimit)){toast('السلفة أكبر من الرصيد المتاح من الراتب الشهري بعد الخصومات والدفعات');return;}
+ var before=JSON.parse(JSON.stringify(data)),aid=data.nextId.payrollAdjustment++,expid=type==='advance'?data.nextId.expense++:null;
+ var adjustment={id:aid,teacherId:tid,month:month,type:type,amount:amount,reason:reason,date:today(),expenseId:expid,by:payrollActor()};
+ if(expid){
+   var t=owns(tid);adjustment.netBefore=preview.c.due;adjustment.netAfter=Math.max(0,preview.c.due-amount);adjustment.remainingAfter=Math.max(0,preview.remain-amount);adjustment.advanceThrough=advanceTotal(preview.c)+amount;
+   data.expenses.push({id:expid,desc:'سلفة راتب '+t.fname+' '+t.lname,amount:amount,cat:'سلف',date:adjustment.date,note:month+' — '+reason,teacherId:tid,payrollAdjustmentId:aid});
+ }
+ data.payrollAdjustments.push(adjustment);
+ if(!saveOrRollback(before))return;
+ activity('تعديل راتب '+month+': '+type+' '+amount+' '+reason);
+ if(expid)renderExpenses();
+ e('rs-adj-list').innerHTML=adjList(tid,month);e('rs-adj-amount').value='';e('rs-adj-reason').value='';renderSalariesCards();
+ if(expid){rsClosePayModal('rs-adjustments');rsShowAdvanceReceipt(aid);}
+ toast(expid?'تم تسجيل السلفة وخصمها من الراتب':'تم تسجيل التعديل');
+};
 window.rsDeleteAdjustment=function(id){if(!rsAllow('finance.manage'))return;var a=(data.payrollAdjustments||[]).find(function(x){return x.id===id;});if(!a||blocked(a.teacherId,a.month))return;showConfirm({title:'حذف التعديل المالي',msg:'حذف استقطاع أو مكافأة: '+money(a.amount)+' د.ع؟',confirmText:'حذف'},function(){if(!rsAllow('finance.manage')||blocked(a.teacherId,a.month))return;var before=JSON.parse(JSON.stringify(data));data.payrollAdjustments=data.payrollAdjustments.filter(function(x){return x.id!==id;});if(a.type==='advance')data.expenses=data.expenses.filter(function(x){return x.payrollAdjustmentId!==id&&!(a.expenseId&&x.id===a.expenseId);});if(!saveOrRollback(before))return;activity('حذف تعديل راتب '+a.month+' للمدرس '+a.teacherId);if(a.type==='advance')renderExpenses();e('rs-adj-list').innerHTML=adjList(a.teacherId,a.month);renderSalariesCards();toast('تم حذف التعديل');});};
 window.rsApprovePayroll=function(tid,month){if(!rsAllow('finance.manage'))return;if(blocked(tid,month)){toast('الكشف معتمد مسبقاً');return;}var c=calc(tid,month),reason=payStatus(c);if(!c.fixedSalary||!c.workDays){toast('حدد الراتب وجدول العمل أولاً');return;}if(reason){toast('لا يمكن اعتماد الكشف: '+reason);return;}
  showConfirm({title:'اعتماد كشف الراتب',msg:'سيتم قفل حساب شهر '+month+' للمدرس '+(owns(tid)?owns(tid).fname:'')+'، ولن تتغير قيمته بعد ذلك. المستحق: '+money(c.due)+' د.ع. هل تعتمد الكشف؟',confirmText:'اعتماد وإقفال'},function(){if(!rsAllow('finance.manage')||blocked(tid,month))return;var fresh=calc(tid,month);if(payStatus(fresh))return toast('تغيّرت بيانات الدوام؛ أعد المراجعة');var before=JSON.parse(JSON.stringify(data));fresh.approved=true;data.payrollStatements.push({id:data.nextId.payrollStatement++,teacherId:tid,month:month,status:'approved',calc:fresh,approvedAt:new Date().toISOString(),approvedBy:payrollActor()});if(!saveOrRollback(before))return;activity('اعتماد كشف راتب '+month+' للمدرس '+tid);renderSalariesCards();toast('تم اعتماد كشف الراتب وإقفاله');});};
 function payrollDetailHTML(tid,month){var r=previewCard(tid,month),c=r.c,t=owns(tid);if(!t)return '<p>لا يوجد مدرس</p>';var entries=[];
- c.paidLeaves.forEach(function(x){entries.push({date:x.date,type:'إجازة مدفوعة',amount:0});});c.unpaidLeaves.forEach(function(x){entries.push({date:x.date,type:'إجازة غير مدفوعة',amount:c.dailyRate});});c.absences.forEach(function(date){entries.push({date:date,type:'غياب',amount:c.dailyRate});});entries.sort(function(a,b){return a.date.localeCompare(b.date);});
- return '<div class="rs-pay-detail"><h4>'+esc(t.fname+' '+t.lname)+'</h4><small>شهر '+esc(month)+' — '+(r.locked?'كشف معتمد':'معاينة غير معتمدة')+'</small><div class="rs-pay-stats">'+pill('الراتب الأساسي',money(c.fixedSalary)+' د.ع')+pill('أيام الاستحقاق',c.workDays)+pill('الحضور',c.presentDays)+pill('الإجازات المدفوعة',c.paidLeaves.length)+pill('الغيابات',c.absences.length)+pill('الإجازات غير المدفوعة',c.unpaidLeaves.length)+pill('العطلة الأسبوعية المدفوعة',c.restPaidDays)+pill('استقطاع الغياب',money(c.absenceDeduction)+' د.ع')+pill('استقطاع الإجازات',money(c.unpaidLeaveDeduction)+' د.ع')+pill('الخصومات الإضافية',money(c.extraDeductions)+' د.ع')+pill('المكافآت',money(c.bonuses)+' د.ع')+pill('المسدد',money(r.paid)+' د.ع')+'</div><div class="rs-pay-due"><span>صافي الراتب: </span><strong>'+money(c.due)+' د.ع</strong><small>المتبقي: '+money(r.remain)+' د.ع</small></div>'+
+ presentDates(c,tid,month).forEach(function(date){entries.push({date:date,type:'حضور',amount:0});});c.paidLeaves.forEach(function(x){entries.push({date:x.date,type:'إجازة مدفوعة',amount:0});});c.unpaidLeaves.forEach(function(x){entries.push({date:x.date,type:'إجازة غير مدفوعة',amount:c.dailyRate});});c.absences.forEach(function(date){entries.push({date:date,type:'غياب',amount:absenceRate(c)});});entries.sort(function(a,b){return a.date.localeCompare(b.date);});
+ return '<div class="rs-pay-detail"><h4>'+esc(t.fname+' '+t.lname)+'</h4><small>شهر '+esc(month)+' — '+(r.locked?'كشف معتمد':'معاينة غير معتمدة')+'</small><div class="rs-pay-stats">'+pill('الراتب الأساسي',money(c.fixedSalary)+' د.ع')+pill('أساس أيام العمل',c.workDays)+(c.accruedDays==null?'':pill('الأيام المسجلة للحساب',c.accruedDays)+pill('المبلغ المتراكم قبل الخصم',money(c.accruedBase)+' د.ع'))+pill('الحضور',c.presentDays)+pill('الإجازات المدفوعة',c.paidLeaves.length)+pill('الغيابات',c.absences.length)+pill('الإجازات غير المدفوعة',c.unpaidLeaves.length)+pill('العطلة الأسبوعية المدفوعة',c.restPaidDays)+pill('استقطاع الغياب',money(c.absenceDeduction)+' د.ع')+pill('استقطاع الإجازات',money(c.unpaidLeaveDeduction)+' د.ع')+pill('الخصومات الإضافية',money(c.extraDeductions)+' د.ع')+pill('المكافآت',money(c.bonuses)+' د.ع')+pill('المسدد',money(r.paid)+' د.ع')+'</div><div class="rs-pay-due"><span>صافي الراتب: </span><strong>'+money(c.due)+' د.ع</strong><small>المتبقي: '+money(r.remain)+' د.ع</small></div>'+
  (payStatus(c)?'<div class="rs-pay-note warning">'+esc(payStatus(c))+'</div>':'')+
- '<h4>سجل الإجازات والغياب بالتاريخ</h4>'+(entries.length?'<div class="rs-pay-detail-lines">'+entries.map(function(x){return '<div>'+esc(x.date)+' — '+esc(x.type)+(x.amount?' — استقطاع '+money(x.amount)+' د.ع':'')+'</div>';}).join('')+'</div>':'<small>لا توجد إجازات أو غيابات مسجلة</small>')+
+ '<h4>سجل الحضور والإجازات والغياب بالتاريخ</h4>'+(entries.length?'<div class="rs-pay-detail-lines">'+entries.map(function(x){return '<div>'+esc(x.date)+' — '+esc(x.type)+(x.amount?' — استقطاع '+money(x.amount)+' د.ع':'')+'</div>';}).join('')+'</div>':'<small>لا توجد تواريخ مسجلة</small>')+
  (c.adjustments.length?'<h4>تعديلات مالية</h4><div>'+c.adjustments.map(function(x){return '<div>'+esc(x.reason)+' — '+(x.type==='bonus'?'+':'−')+money(x.amount)+' د.ع</div>';}).join('')+'</div>':'')+'</div>';}
 var _currentDetail={tid:0,month:''};
 window.rsOpenPayrollDetail=function(tid,month){if(!rsAllow('finance.manage'))return;setPayModals();_currentDetail={tid:tid,month:month};e('rs-payroll-detail').innerHTML=payrollDetailHTML(tid,month);openP('rs-detail');};
@@ -20485,20 +20610,63 @@ window.openPaySalary=function(tid){if(!rsAllow('finance.manage'))return;setPayMo
 window.calcSalaryForMonth=function(){var tid=nId(e('psal-teacher-id').value),month=e('psal-month').value;if(!validMonth(month))return;var r=previewCard(tid,month),c=r.c;var msg=!r.locked?'⚠ يجب اعتماد كشف الشهر أولاً':r.remain<=0?'تم تسديد كامل المستحق':'كشف معتمد وجاهز للتسديد';e('psal-info').innerHTML='<div class="rs-pay-stats">'+pill('الحضور',c.presentDays)+pill('إجازة مدفوعة',c.paidLeaves.length)+pill('غياب',c.absences.length)+pill('إجازة بلا أجر',c.unpaidLeaves.length)+pill('استقطاعات',money(c.absenceDeduction+c.unpaidLeaveDeduction+c.extraDeductions)+' د.ع')+pill('صافي الراتب',money(c.due)+' د.ع')+pill('المدفوع سابقاً',money(r.paid)+' د.ع')+pill('المتبقي',money(r.remain)+' د.ع')+'</div>';e('psal-pay-note').textContent=msg;e('psal-amount').value=r.locked&&r.remain>0?r.remain:'';};
 function recordPayment(tid,month,amount,note,date){var r=previewCard(tid,month),t=owns(tid);if(!r.locked||!t)return null;if(!Number.isFinite(amount)||amount<=0||amount>r.remain)return null;var stmt=getStmt(tid,month);var before=JSON.parse(JSON.stringify(data));var pid=data.nextId.salaryPayment++,eid=data.nextId.expense++;var p={id:pid,teacherId:tid,month:month,amount:amount,note:note||'',date:date||today(),statementId:stmt.id,expenseId:eid,paidThrough:r.paid+amount,remainingAfter:Math.max(0,r.remain-amount),createdAt:new Date().toISOString()};data.salaryPayments.push(p);data.expenses.push({id:eid,desc:'راتب '+t.fname+' '+t.lname,amount:amount,cat:'رواتب',date:p.date,note:month+(note?' — '+note:''),salaryPaymentId:pid,teacherId:tid});if(!saveOrRollback(before))return null;activity('تسليم راتب '+t.fname+' '+t.lname+' شهر '+month+' مبلغ '+money(amount));return pid;}
 window.paySalary=function(){if(!rsAllow('finance.manage'))return;var tid=nId(e('psal-teacher-id').value),month=e('psal-month').value,amount=Number(e('psal-amount').value),note=e('psal-note').value.trim();var r=previewCard(tid,month);if(!r.locked){toast('يجب اعتماد كشف الشهر بعد تسجيل الحضور والإجازات أولاً');return;}if(!Number.isFinite(amount)||amount<=0||amount>r.remain){toast('المبلغ المدخل غير صالح أو أكبر من المتبقي');return;}var pid=recordPayment(tid,month,amount,note,today());if(!pid)return toast('تعذر حفظ الدفعة');closeModal('pay-salary');renderExpenses();rsShowPayReceipt(pid);toast('تم حفظ الدفعة — يمكنك إرسال الوصل للمدرس');};
-function payrollMessage(p){var stmt=getStmt(p.teacherId,p.month),c=stmt&&stmt.calc||calc(p.teacherId,p.month),t=owns(p.teacherId)||{fname:'',lname:''};var paid=p.paidThrough!==undefined?p.paidThrough:amountPaid(p.teacherId,p.month),left=p.remainingAfter!==undefined?p.remainingAfter:Math.max(0,c.due-paid);var out=['الأستاذ/ة '+t.fname+' '+t.lname+' المحترم/ة،','تحية طيبة من '+(data.settings&&data.settings.instName||'إدارة المعهد')+'.','','إشعار تسجيل دفعة راتب شهر '+p.month,'الراتب الأساسي: '+money(c.fixedSalary)+' د.ع','أيام العمل: '+c.workDays,'الحضور: '+c.presentDays,'الإجازات المدفوعة: '+c.paidLeaves.length,'الإجازات غير المدفوعة: '+c.unpaidLeaves.length,'الغيابات: '+c.absences.length];
+function presentDates(c,tid,month){
+ if(Array.isArray(c.presentDates))return c.presentDates;
+ // Old approved snapshots stored a count, not exact present dates. Reuse the available locked attendance only if it matches that count.
+ var att=teacherAttendanceByDay(tid,month),dates=(c.scheduledDays||[]).filter(function(d){return att[d]&&att[d].status==='present'&&!c.absences.includes(d)&&!c.paidLeaves.some(function(l){return l.date===d;})&&!c.unpaidLeaves.some(function(l){return l.date===d;});});
+ return dates.length===c.presentDays?dates:[];
+}
+function payrollMessage(p){var stmt=getStmt(p.teacherId,p.month),c=stmt&&stmt.calc||calc(p.teacherId,p.month),t=owns(p.teacherId)||{fname:'',lname:''};var paid=p.paidThrough!==undefined?p.paidThrough:amountPaid(p.teacherId,p.month),left=p.remainingAfter!==undefined?p.remainingAfter:Math.max(0,c.due-paid);var out=['الأستاذ/ة '+t.fname+' '+t.lname+' المحترم/ة،','تحية طيبة من '+(data.settings&&data.settings.instName||'إدارة المعهد')+'.','','إشعار تسجيل دفعة راتب شهر '+p.month,'الراتب الأساسي: '+money(c.fixedSalary)+' د.ع','أساس الحساب: '+(c.payrollDivisor?c.payrollDivisor+' يوم':'حسب الكشف السابق'),'استقطاع يوم الغياب: '+money(absenceRate(c))+' د.ع','أيام العمل: '+c.workDays,'الحضور: '+c.presentDays,'الإجازات المدفوعة: '+c.paidLeaves.length,'الإجازات غير المدفوعة: '+c.unpaidLeaves.length,'الغيابات: '+c.absences.length];
+ if(c.accruedDays!=null)out.push('الأيام المسجلة للحساب (بحد أقصى 30): '+c.accruedDays,'المبلغ المتراكم قبل الخصم: '+money(c.accruedBase)+' د.ع');
+ if(!stmt)out.push('ملاحظة: لا يتوفر كشف معتمد لهذه الدفعة القديمة؛ تفاصيل الحساب الحالية تقديرية.');
+ var dates=presentDates(c,p.teacherId,p.month);
+ if(dates.length)out.push('تواريخ الحضور: '+dates.join('، '));else if(c.presentDays)out.push('تواريخ الحضور التفصيلية غير محفوظة في الكشف القديم.');
+ if(c.restDays&&c.restDays.length)out.push('أيام الراحة: '+c.restDays.join('، '));
  if(c.paidLeaves.length){out.push('تواريخ الإجازات المدفوعة:');c.paidLeaves.forEach(function(x){out.push('• '+x.date+' — مدفوعة');});}
  if(c.unpaidLeaves.length){out.push('تواريخ الإجازات غير المدفوعة:');c.unpaidLeaves.forEach(function(x){out.push('• '+x.date+' — استقطاع '+money(c.dailyRate)+' د.ع');});}
- if(c.absences.length){out.push('تواريخ الغياب:');c.absences.forEach(function(x){out.push('• '+x+' — استقطاع '+money(c.dailyRate)+' د.ع');});}
+ if(c.absences.length){out.push('تواريخ الغياب:');c.absences.forEach(function(x){out.push('• '+x+' — استقطاع '+money(absenceRate(c))+' د.ع');});}
  if(c.adjustments.length){out.push('التعديلات المالية:');c.adjustments.forEach(function(a){out.push('• '+(a.type==='advance'?'سلفة بتاريخ '+a.date+' — ':'')+a.reason+': '+(a.type==='bonus'?'+':'−')+money(a.amount)+' د.ع');});}
- out.push('إجمالي الخصومات: '+money(c.absenceDeduction+c.unpaidLeaveDeduction+c.extraDeductions)+' د.ع','المكافآت: '+money(c.bonuses)+' د.ع','صافي الراتب المستحق: '+money(c.due)+' د.ع','','مبلغ هذه الدفعة: '+money(p.amount)+' د.ع','تاريخها: '+p.date,'مجموع ما تم تسليمه للشهر: '+money(paid)+' د.ع','المتبقي من الراتب: '+money(left)+' د.ع','','مع التقدير، إدارة المعهد.');return out.join('\n');}
-var _receiptPaymentId=null;
-window.rsShowPayReceipt=function(pid){if(!rsAllow('finance.manage'))return;setPayModals();var p=(data.salaryPayments||[]).find(function(x){return Number(x.id)===Number(pid);});if(!p){toast('الدفعة غير موجودة');return;}_receiptPaymentId=p.id;var t=owns(p.teacherId),phone=t&&t.phone||'';e('rs-pay-receipt').innerHTML='<div class="rs-pay-note">المدرس: <b>'+esc(t?t.fname+' '+t.lname:'—')+'</b> | '+esc(p.month)+'<br>المبلغ المسجل: <b>'+money(p.amount)+' د.ع</b> | '+esc(p.date)+'<br>'+(phone?'رقم واتساب: '+esc(phone):'⚠ لا يوجد رقم هاتف مسجل للمدرس؛ يمكن نسخ الرسالة فقط')+'</div><textarea readonly class="rs-receipt-text">'+esc(payrollMessage(p))+'</textarea><small>فتح واتساب لا يعني إرسال الرسالة تلقائياً. يجب الضغط على إرسال داخل واتساب.</small>';openP('rs-receipt');};
-window.rsCopySalaryMessage=function(){if(!rsAllow('finance.manage'))return;var p=(data.salaryPayments||[]).find(function(x){return Number(x.id)===Number(_receiptPaymentId);});if(!p)return;var msg=payrollMessage(p);if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(msg).then(function(){toast('تم نسخ الوصل');}).catch(function(){fallback();});}else fallback();function fallback(){var ta=e('rs-pay-receipt').querySelector('textarea');if(ta){ta.select();try{document.execCommand('copy');toast('تم نسخ الوصل');}catch(ex){toast('انسخ النص من مربع الرسالة');}}}};
-window.rsOpenSalaryWA=function(newTab){if(!rsAllow('finance.manage'))return;var p=(data.salaryPayments||[]).find(function(x){return Number(x.id)===Number(_receiptPaymentId);});if(!p)return;var t=owns(p.teacherId),phone=t&&waPhone(t.phone||'');if(!phone||!/^9647\d{9}$/.test(phone)){toast('رقم هاتف المدرس غير متاح أو غير صالح');return;}var url='https://wa.me/'+phone+'?text='+encodeURIComponent(payrollMessage(p));if(newTab){var w=window.open(url,'_blank');if(!w){toast('المتصفح منع نافذة واتساب؛ استخدم «فتح واتساب هنا» أو نسخ الرسالة');return;}}else window.location.href=url;toast('تم فتح واتساب؛ أكد الإرسال داخل المحادثة');};
+ out.push('إجمالي السلف المصروفة: '+money(advanceTotal(c))+' د.ع','إجمالي الخصومات: '+money(c.absenceDeduction+c.unpaidLeaveDeduction+c.extraDeductions)+' د.ع','المكافآت: '+money(c.bonuses)+' د.ع','صافي الراتب المستحق: '+money(c.due)+' د.ع','','مبلغ هذه الدفعة: '+money(p.amount)+' د.ع','تاريخها: '+p.date,'مجموع دفعات الراتب للشهر: '+money(paid)+' د.ع','المتبقي من الراتب: '+money(left)+' د.ع','','مع التقدير، إدارة المعهد.');return out.join('\n');}
+function advanceMessage(a){
+ var t=owns(a.teacherId)||{fname:'',lname:''};
+ var out=['الأستاذ/ة '+t.fname+' '+t.lname+' المحترم/ة،','تم صرف سلفة راتب من '+(data.settings&&data.settings.instName||'إدارة المعهد')+'.','مبلغ السلفة: '+money(a.amount)+' د.ع','تاريخ الصرف: '+a.date,'شهر الاستقطاع: '+a.month,'السبب: '+(a.reason||'—')];
+ if(a.advanceThrough!=null)out.push('مجموع السلف عند تسجيلها: '+money(a.advanceThrough)+' د.ع','صافي الاستحقاق بعد هذه السلفة (معاينة): '+money(a.netAfter)+' د.ع','المتبقي وقت الصرف (معاينة): '+money(a.remainingAfter)+' د.ع');
+ out.push('تم خصم مبلغ السلفة من استحقاق الشهر المذكور.','مع التقدير، إدارة المعهد.');
+ return out.join('\n');
+}
+var _receiptPaymentId=null,_receiptKind='salary';
+function receiptRecord(){return (_receiptKind==='advance'?(data.payrollAdjustments||[]).filter(function(a){return a.type==='advance';}):(data.salaryPayments||[])).find(function(x){return Number(x.id)===Number(_receiptPaymentId);});}
+function receiptMessage(p){return _receiptKind==='advance'?advanceMessage(p):payrollMessage(p);}
+function showTeacherReceipt(id,kind){
+ if(!rsAllow('finance.manage'))return;
+ setPayModals();_receiptPaymentId=id;_receiptKind=kind;var p=receiptRecord();
+ if(!p){toast('الدفعة غير موجودة');return;}
+ var t=owns(p.teacherId),phone=t&&t.phone||'';
+ e('modal-rs-receipt').querySelector('h3').textContent=kind==='advance'?'وصل صرف سلفة':'وصل تسليم الراتب';
+ e('rs-pay-receipt').innerHTML='<div class="rs-pay-note">المدرس: <b>'+esc(t?t.fname+' '+t.lname:'—')+'</b> | '+esc(p.month)+'<br>المبلغ المسجل: <b>'+money(p.amount)+' د.ع</b> | '+esc(p.date)+'<br>'+(phone?'رقم واتساب: '+esc(phone):'⚠ لا يوجد رقم هاتف مسجل للمدرس؛ يمكن نسخ الرسالة فقط')+'</div><textarea readonly class="rs-receipt-text">'+esc(receiptMessage(p))+'</textarea><small>فتح واتساب لا يعني إرسال الرسالة تلقائياً. يجب الضغط على إرسال داخل واتساب.</small>';
+ openP('rs-receipt');
+}
+window.rsShowPayReceipt=function(pid){showTeacherReceipt(pid,'salary');};
+window.rsShowAdvanceReceipt=function(aid){showTeacherReceipt(aid,'advance');};
+window.rsCopySalaryMessage=function(){if(!rsAllow('finance.manage'))return;var p=receiptRecord();if(!p)return;var msg=receiptMessage(p);if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(msg).then(function(){toast('تم نسخ الوصل');}).catch(function(){fallback();});}else fallback();function fallback(){var ta=e('rs-pay-receipt').querySelector('textarea');if(ta){ta.select();try{document.execCommand('copy');toast('تم نسخ الوصل');}catch(ex){toast('انسخ النص من مربع الرسالة');}}}};
+window.rsOpenSalaryWA=function(newTab){if(!rsAllow('finance.manage'))return;var p=receiptRecord();if(!p)return;var t=owns(p.teacherId),phone=t&&waPhone(t.phone||'');if(!phone||!/^9647\d{9}$/.test(phone)){toast('رقم هاتف المدرس غير متاح أو غير صالح');return;}var url='https://wa.me/'+phone+'?text='+encodeURIComponent(receiptMessage(p));if(newTab){var w=window.open(url,'_blank');if(!w){toast('المتصفح منع نافذة واتساب؛ استخدم «فتح واتساب هنا» أو نسخ الرسالة');return;}}else window.location.href=url;toast('تم فتح واتساب؛ أكد الإرسال داخل المحادثة');};
 window.rsCancelSalaryPay=function(pid){if(!rsAllow('finance.manage'))return;var p=(data.salaryPayments||[]).find(function(x){return x.id===pid;});if(!p)return;showConfirm({title:'إلغاء دفعة راتب',msg:'سيتم إلغاء الدفعة '+money(p.amount)+' د.ع وحذف المصروف المرتبط بها، مع توثيق الإلغاء. هل تريد المتابعة؟',confirmText:'إلغاء الدفعة'},function(){if(!rsAllow('finance.manage'))return;var exist=(data.salaryPayments||[]).find(function(x){return x.id===pid;});if(!exist)return;var before=JSON.parse(JSON.stringify(data));data.salaryPayments=data.salaryPayments.filter(function(x){return x.id!==pid;});data.expenses=data.expenses.filter(function(ex){return !(ex.salaryPaymentId===pid||(exist.expenseId&&ex.id===exist.expenseId&&ex.cat==='رواتب'));});if(!saveOrRollback(before))return;activity('إلغاء دفعة راتب رقم '+pid+' للمدرس '+exist.teacherId+' شهر '+exist.month+' مبلغ '+money(exist.amount));renderExpenses();toast('تم إلغاء الدفعة والمصروف المرتبط بها');});};
 // Salary expense entries must be created through the centralized approved-payroll path.
 var prevAddExpense=window.addExpense;
-window.addExpense=function(){var cat=e('exp-cat')&&e('exp-cat').value;if(cat==='رواتب'){if(!rsAllow('finance.manage'))return;var tid=nId(e('exp-teacher').value);if(!owns(tid)){toast('اختر المدرس');return;}closeModal('add-expense');openPaySalary(tid);toast('تُسجل الرواتب حصراً من كشف الراتب المعتمد');return;}return prevAddExpense.apply(this,arguments);};
+window.addExpense=function(){
+ var cat=e('exp-cat')&&e('exp-cat').value;
+ if(cat==='رواتب'||cat==='سلف'){
+   if(!rsAllow('finance.manage'))return;
+   var tid=nId(e('exp-teacher').value),month=window.rsPayrollMonth();
+   if(!owns(tid)){toast('اختر المدرس');return;}
+   if(cat==='رواتب'){closeModal('add-expense');openPaySalary(tid);toast('تُسجل الرواتب حصراً من كشف الراتب المعتمد');return;}
+   if(blocked(tid,month)){toast('اختر شهراً غير معتمد في قسم الرواتب لصرف السلفة');return;}
+   var amount=e('exp-amount').value,note=e('exp-note').value;
+   closeModal('add-expense');rsOpenAdjustments(tid,month);e('rs-adj-type').value='advance';e('rs-adj-amount').value=amount;e('rs-adj-reason').value=note;
+   toast('أكمل صرف السلفة لشهر '+month+'؛ يسجّل تاريخ الصرف اليوم');return;
+ }
+ return prevAddExpense.apply(this,arguments);
+};
 var prevDelExpense=window.delExpense;
 window.delExpense=function(id){var record=(data.expenses||[]).find(function(x){return x.id===id;});if(record&&record.cat==='سلف'&&record.payrollAdjustmentId){toast('لحذف السلفة استخدم شاشة المكافآت والخصومات المرتبطة بالمدرس');return;}if(record&&record.cat==='رواتب'){var related=(data.salaryPayments||[]).find(function(p){return p.expenseId===id||record.salaryPaymentId===p.id;});if(related){toast('لإلغاء مصروف الراتب، استخدم «إلغاء الدفعة» من كشف المدرس');return;}toast('مصروف راتب قديم؛ لا يمكن حذفه من دون مطابقة سجله. راجع دفعات المدرس أولاً');return;}return prevDelExpense.apply(this,arguments);};
 var prevSaveTAtt=window.saveTAttendance;
