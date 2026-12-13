@@ -3355,6 +3355,10 @@ html[data-theme=light] #salaries-cards .rs-pay-card.rs-pay-minimal{--rs-accent:#
  <div id="dash-license-badge" style="display:none;padding:5px 10px;border-radius:20px;font-size:10px;font-weight:700;cursor:default"></div>
  </div>
  </div>
+<!-- Mobile-first daily workspace; desktop dashboard preserved below. -->
+ <section id="rs-md-home" aria-label="ملخص اليوم" hidden></section>
+ <button type="button" id="rs-md-details-toggle" class="rs-md-toggle" aria-expanded="false" aria-controls="rs-md-legacy" onclick="rsMdToggle()"><span class="rs-md-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 19V12m5 7V5m5 14v-9m5 9V3"/></svg> <span id="rs-md-details-label">التفاصيل والتحليلات</span></span><svg class="rs-md-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+ <div id="rs-md-legacy">
  <!-- صف الإجراءات السريعة -->
  <div id="dash-quick-actions" style="display:flex;gap:8px;margin-bottom:18px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 0">
   <button type="button" onclick="openModal('add-student')" style="flex-shrink:0;display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:11px;background:rgba(100,181,246,.08);border:1px solid rgba(100,181,246,.18);color:var(--info);font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;transition:all .15s;white-space:nowrap">
@@ -3482,6 +3486,7 @@ html[data-theme=light] #salaries-cards .rs-pay-card.rs-pay-minimal{--rs-accent:#
  </div>
  <div style="padding:14px" id="kpi-dashboard-section"></div>
  </div>
+ </div><!-- rs-md-legacy -->
  <!-- فوتر الداشبورد -->
  <div class="rz-footer">
   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="opacity:.4"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
@@ -3493,16 +3498,10 @@ html[data-theme=light] #salaries-cards .rs-pay-card.rs-pay-minimal{--rs-accent:#
 
  <!-- STUDENTS -->
  <div class="page" id="page-students">
- <div class="sec-header">
- <span class="sec-title"><span style="display:inline-flex;align-items:center;gap:6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg> قائمة الطلبة</span></span>
- <div style="display:flex;align-items:center;gap:6px">
- <button id="students-filter-btn" onclick="toggleStudentFilter()" style="display:inline-flex;align-items:center;gap:5px;background:transparent;border:1px solid var(--border2);border-radius:10px;padding:7px 12px;color:var(--text-3);font-family:var(--font);font-size:11px;font-weight:600;cursor:pointer;transition:all .2s">
- <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> بحث متقدم
- </button>
- <button class="btn btn-gold btn-sm" style="display:inline-flex;align-items:center;gap:6px" onclick="openModal('add-student')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> إضافة طالب</button>
+ <div class="rs-un-toolbar">
+  <div class="rs-un-row"><div><h2>الطلبة الحاليون</h2><p id="rs-un-student-count" aria-live="polite"></p></div><button type="button" class="btn btn-gold" onclick="openModal('add-student')">＋ إضافة طالب</button></div>
+  <div class="rs-un-searchrow"><label class="rs-un-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></svg><input type="search" id="student-search" aria-label="بحث عن طالب" placeholder="الاسم أو رقم الهاتف" oninput="_stuShown=_stuPageSize;_debounce('stu-search',renderStudents,180)"></label><button type="button" id="students-filter-btn" class="rs-un-filter" aria-controls="students-adv-panel" aria-expanded="false" onclick="toggleStudentFilter()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M7 12h10m-7 5h4"/></svg> تصفية</button></div>
  </div>
- </div>
-
  <!-- بحث متقدم -->
  <div id="students-adv-panel" style="display:none;background:var(--card);border:2px solid rgba(168,134,90,0.35);border-radius:16px;padding:16px;margin-bottom:18px;">
  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
@@ -3514,30 +3513,28 @@ html[data-theme=light] #salaries-cards .rs-pay-card.rs-pay-minimal{--rs-accent:#
  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.32"/></svg> إعادة ضبط
  </button>
  </div>
- <input type="text" id="student-search" placeholder="بحث بالاسم أو الهاتف أو اسم ولي الأمر..." oninput="_debounce('stu-search',renderStudents,180)"
- style="width:100%;box-sizing:border-box;background:var(--card2);border:1px solid var(--border2);border-radius:10px;padding:10px 14px;color:var(--text);font-family:var(--font);font-size:12px;outline:none;margin-bottom:12px;">
  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:4px">
  <div>
  <div style="font-size:10px;color:var(--muted);margin-bottom:5px;font-weight:700">المرحلة</div>
- <select id="filter-stage" onchange="renderStudents()" style="width:100%;background:var(--card2);border:1px solid var(--border2);border-radius:8px;padding:8px 10px;color:var(--text);font-family:var(--font);font-size:12px;outline:none;">
+ <select id="filter-stage" onchange="_stuShown=_stuPageSize;renderStudents()" style="width:100%;background:var(--card2);border:1px solid var(--border2);border-radius:8px;padding:8px 10px;color:var(--text);font-family:var(--font);font-size:12px;outline:none;">
  <option value="">الكل</option><option value="ابتدائي">ابتدائي</option><option value="متوسط">متوسط</option><option value="اعدادي">اعدادي</option>
  </select>
  </div>
  <div id="filter-fees-wrap">
  <div style="font-size:10px;color:var(--muted);margin-bottom:5px;font-weight:700">حالة الرسوم</div>
- <select id="filter-fees" onchange="renderStudents()" style="width:100%;background:var(--card2);border:1px solid var(--border2);border-radius:8px;padding:8px 10px;color:var(--text);font-family:var(--font);font-size:12px;outline:none;">
+ <select id="filter-fees" onchange="_stuShown=_stuPageSize;renderStudents()" style="width:100%;background:var(--card2);border:1px solid var(--border2);border-radius:8px;padding:8px 10px;color:var(--text);font-family:var(--font);font-size:12px;outline:none;">
  <option value="">الكل</option><option value="paid">مسدد بالكامل</option><option value="partial">متبقي رسوم</option><option value="none">لا توجد رسوم</option>
  </select>
  </div>
  <div>
  <div style="font-size:10px;color:var(--muted);margin-bottom:5px;font-weight:700">نسبة الحضور</div>
- <select id="filter-att" onchange="renderStudents()" style="width:100%;background:var(--card2);border:1px solid var(--border2);border-radius:8px;padding:8px 10px;color:var(--text);font-family:var(--font);font-size:12px;outline:none;">
+ <select id="filter-att" onchange="_stuShown=_stuPageSize;renderStudents()" style="width:100%;background:var(--card2);border:1px solid var(--border2);border-radius:8px;padding:8px 10px;color:var(--text);font-family:var(--font);font-size:12px;outline:none;">
  <option value="">الكل</option><option value="excellent">ممتاز 75%+</option><option value="average">متوسط 50-74%</option><option value="poor">ضعيف أقل 50%</option><option value="none">لا يوجد سجل</option>
  </select>
  </div>
  <div>
  <div style="font-size:10px;color:var(--muted);margin-bottom:5px;font-weight:700">ترتيب النتائج</div>
- <select id="filter-sort" onchange="renderStudents()" style="width:100%;background:var(--card2);border:1px solid var(--border2);border-radius:8px;padding:8px 10px;color:var(--text);font-family:var(--font);font-size:12px;outline:none;">
+ <select id="filter-sort" onchange="_stuShown=_stuPageSize;renderStudents()" style="width:100%;background:var(--card2);border:1px solid var(--border2);border-radius:8px;padding:8px 10px;color:var(--text);font-family:var(--font);font-size:12px;outline:none;">
  <option value="name">الاسم أ-ي</option><option value="att_desc">الحضور ↓</option><option value="att_asc">الحضور ↑</option><option value="grade_desc">المعدل ↓</option><option value="grade_asc">المعدل ↑</option>
  </select>
  </div>
@@ -3895,8 +3892,18 @@ html[data-theme=light] #salaries-cards .rs-pay-card.rs-pay-minimal{--rs-accent:#
 
  <!-- WHATSAPP -->
  <div class="page" id="page-whatsapp">
- <div class="sec-header"><span class="sec-title"><span style="display:inline-flex;align-items:center;gap:6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> إشعارات واتساب</span></span></div>
- <div class="tab-bar">
+ <section class="rs-un-toolbar" aria-label="اختيار نوع الإشعار">
+  <div class="rs-un-row"><div><h2>مركز الرسائل</h2><p>اختر نوع الإشعار ثم افتح واتساب</p></div><span class="rs-un-symbol"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 11a9 9 0 0 1-9 9H4l1.5-4A9 9 0 1 1 21 11Z"/><path d="M8 10h8M8 14h5"/></svg></span></div>
+  <div class="rs-un-wa-quick" aria-label="اختصارات الرسائل">
+   <button type="button" data-wa-choice="results" onclick="rsUnWaSelect('results')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6"/></svg>النتائج</button>
+   <button type="button" data-wa-choice="absent" onclick="rsUnWaSelect('absent')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/></svg>الغياب</button>
+   <button type="button" data-wa-choice="subs" onclick="rsUnWaSelect('subs')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4m8-4v4M4 10h16m-11 5h6"/></svg>التجديد</button>
+   <button type="button" data-wa-choice="log" onclick="rsUnWaSelect('log')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 5h12M8 12h12M8 19h12M4 5h.1M4 12h.1M4 19h.1"/></svg>السجل</button>
+  </div>
+  <label class="rs-un-selectlabel" for="rs-un-wa-type">نوع الإشعار</label><select id="rs-un-wa-type" onchange="rsUnWaSelect(this.value)" aria-label="نوع الإشعار"></select>
+ </section>
+ <div class="rs-un-wa-listhead"><div><h3 id="rs-un-wa-heading">النتائج</h3><p id="rs-un-wa-count" aria-live="polite"></p></div><label class="rs-un-search" id="rs-un-wa-search-wrap" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></svg><input id="rs-un-wa-search" type="search" aria-label="بحث في الرسائل" placeholder="بحث بالاسم" oninput="rsUnWaFilter()"></label></div>
+ <div class="tab-bar rs-un-old-wa" aria-hidden="true">
  <button class="tab-btn active" onclick="switchWaTab('results',this)"><span style="display:inline-flex;align-items:center;gap:5px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg> النتائج</span></button>
  <button class="tab-btn" onclick="switchWaTab('expiry',this)"><span style="display:inline-flex;align-items:center;gap:5px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg> الاشتراكات</span></button>
  <button class="tab-btn" onclick="switchWaTab('absent',this)"><span style="display:inline-flex;align-items:center;gap:5px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> الغياب</span></button>
@@ -8036,6 +8043,7 @@ function renderDashboard() {
   document.getElementById('dash-date').textContent = dateStr;
   try {renderCommandCenter();} catch (ccE) {}
   rsRenderSubscriptionOverview();
+  try {rsRenderMobileDashboard();} catch (mdErr) {console.warn("Mobile dashboard:",mdErr);}
 
   // ── شاشة الترحيب للمستخدم الجديد ──
   var welcomeEl = document.getElementById('dash-welcome');
@@ -8279,22 +8287,14 @@ function renderDashboard() {
 // STUDENTS
 // ══════════════════════════════════════════════
 function resetStudentFilters() {
+  _stuShown=_stuPageSize;
   ['student-search', 'filter-stage', 'filter-fees', 'filter-att'].forEach(function (id) {var e = document.getElementById(id);if (e) e.value = '';});
   var fs = document.getElementById('filter-sort');if (fs) fs.value = 'name';
   renderStudents();
 }
 function toggleStudentFilter() {
-  var panel = document.getElementById('students-adv-panel');
-  var btn = document.getElementById('students-filter-btn');
-  if (!panel) return;
-  var open = panel.style.display === 'none';
-  panel.style.display = open ? 'block' : 'none';
-  if (btn) {
-    btn.style.color = open ? 'var(--gold)' : 'var(--text-3)';
-    btn.style.borderColor = open ? 'rgba(168,134,90,0.5)' : 'var(--border2)';
-    btn.style.background = open ? 'rgba(168,134,90,0.08)' : 'transparent';
-  }
-  if (!open) resetStudentFilters();
+ var panel=document.getElementById('students-adv-panel'),btn=document.getElementById('students-filter-btn');if(!panel)return;
+ var open=panel.style.display==='none';panel.style.display=open?'block':'none';if(btn)btn.setAttribute('aria-expanded',String(open));
 }
 function toggleAttFilter() {
   var panel = document.getElementById('att-adv-panel');
@@ -8318,7 +8318,7 @@ function renderStudents() {
   var _ffw = document.getElementById('filter-fees-wrap');if (_ffw) {_ffw.style.display = _finView ? '' : 'none';}
   var q = (document.getElementById('student-search') ? document.getElementById('student-search').value : '').toLowerCase().trim();
   var stageF = document.getElementById('filter-stage') ? document.getElementById('filter-stage').value : '';
-  var feesF = document.getElementById('filter-fees') ? document.getElementById('filter-fees').value : '';
+  var feesF = _finView && document.getElementById('filter-fees') ? document.getElementById('filter-fees').value : '';
   var attF = document.getElementById('filter-att') ? document.getElementById('filter-att').value : '';
   var sortF = (document.getElementById('filter-sort') ? document.getElementById('filter-sort').value : '') || 'name';
   var _baseStudents = typeof Perms !== 'undefined' && Perms.isScoped() ? Perms.scopeStudents(data.students) : data.students;
@@ -8338,6 +8338,7 @@ function renderStudents() {
     if (sortF === 'grade_asc') {var ga2 = avgGrade(a.id),gb2 = avgGrade(b.id);return (ga2 || 0) - (gb2 || 0);}
     return (a.fname + a.lname).localeCompare(b.fname + b.lname, 'ar');
   });
+  var countEl=document.getElementById('rs-un-student-count');if(countEl)countEl.textContent=list.length+' طالب'+(list.length!==_baseStudents.length?' من أصل '+_baseStudents.length:'');
   var statsEl = document.getElementById('student-filter-stats');
   if (statsEl) {var hasF = q || stageF || feesF || attF;statsEl.textContent = hasF ? 'يُعرض ' + list.length + ' من أصل ' + _baseStudents.length + ' طالب' : '';}
   var el = document.getElementById('students-cards');
@@ -8346,42 +8347,7 @@ function renderStudents() {
   var totalCount = list.length;
   var showCount = Math.min(_stuShown, totalCount);
   var visible = list.slice(0, showCount);
-  el.innerHTML = visible.map(function (s) {
-    var rate = attRate(s.id),avg = avgGrade(s.id);
-    var _fs = feeStats(s.id);var total = _fs.total;var paid = _fs.paid;var remaining = _fs.remaining;
-    var beh = getBeh(s.id);
-    var behStatus = getBehaviorStatus(s.id);
-    var violCnt = getViolations(s.id).length;
-    var rc = rate === null ? 'var(--muted)' : rate >= 75 ? 'var(--success)' : 'var(--danger)';
-    var ac = avg === null ? 'var(--muted)' : avg >= 75 ? 'var(--success)' : avg >= 50 ? 'var(--warning)' : 'var(--danger)';
-    return "<div class=\"item-card\">\n <div class=\"item-card-header\">\n <div class=\"item-card-info\">\n <div class=\"avatar avatar-gold\" style=\"cursor:pointer;position:relative\" onclick=\"openStudentProfile(" +
-
-
-    s.id + ")\">" + rzInitial(s.fname) + (violCnt > 0 ? "<span style=\"position:absolute;top:-3px;left:-3px;width:14px;height:14px;border-radius:50%;background:var(--danger);color:white;font-size:8px;font-weight:800;display:flex;align-items:center;justify-content:center;border:2px solid var(--bg)\">" + violCnt + "</span>" : '') + "</div>\n <div>\n <div class=\"item-name\" style=\"cursor:pointer\" onclick=\"openStudentProfile(" +
-
-    s.id + ")\">" + rzEscHTML(s.fname) + " " + rzEscHTML(s.lname) + "</div>\n <div class=\"item-sub\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/><polyline points=\"9 22 9 12 15 12 15 22\"/></svg> " +
-    rzEscHTML(s.stage || 'ابتدائي') + " " + getSubStatus(s) + "</div>\n <div class=\"item-sub\">" +
-    rzEscHTML(s.phone || '') + " " + (s.parentPhone ? "| <a href=\"https://wa.me/" + s.parentPhone.replace(/\D/g, '') + "\" style=\"color:var(--wa);text-decoration:none\"> " + rzEscHTML(s.parentPhone) + "</a>" : '') + "</div>\n <div style=\"margin-top:3px;display:flex;align-items:center;gap:5px;flex-wrap:wrap\">\n " + (
-
-    beh ? "<span style=\"font-size:10px\">" + starsHtml(beh.stars) + "</span>" : '') + "\n <span class=\"beh-indicator " +
-    behStatus.cls + "\" style=\"font-size:9px;padding:2px 7px\">" + behStatus.label + "</span>\n </div>\n </div>\n </div>\n <div class=\"item-card-actions\">\n <button class=\"btn btn-gold btn-sm\" onclick=\"openAddViolationModal(" +
-
-
-
-
-    s.id + ")\" title=\"إضافة مخالفة\" style=\"display:inline-flex;align-items:center;gap:4px\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z\"/></svg></button>\n <button class=\"btn btn-info btn-sm\" onclick=\"openEditStudent(" +
-    s.id + ")\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7\"/><path d=\"M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z\"/></svg></button>\n " + rsStudentSubRenewButton(s) + "\n <button class=\"btn btn-danger btn-sm\" onclick=\"delStudent(" +
-    s.id + ")\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polyline points=\"3 6 5 6 21 6\"/><path d=\"M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6\"/><line x1=\"10\" y1=\"11\" x2=\"10\" y2=\"17\"/><line x1=\"14\" y1=\"11\" x2=\"14\" y2=\"17\"/></svg></button>\n </div>\n </div>\n <div class=\"item-stats\">\n <div class=\"item-stat\" style=\"display:flex;justify-content:center;align-items:center\">" +
-
-
-
-    radialProgress(rate, { size: 50, stroke: 12, label: 'الحضور' }) + "</div>\n <div class=\"item-stat\" style=\"display:flex;justify-content:center;align-items:center\">" +
-    radialProgress(avg, { size: 50, stroke: 12, label: 'المعدل' }) + "</div>\n <div class=\"item-stat\"><div class=\"item-stat-val\" style=\"color:" + (
-    remaining > 0 ? 'var(--danger)' : 'var(--success)') + ";font-size:11px\">" + (_finView ? total > 0 ? remaining === 0 ? '' : fmt(remaining) : '—' : '—') + "</div><div class=\"item-stat-lbl\">الرسوم</div></div>\n </div>\n " + (
-
-    _finView && function () {var sp = s.subPrice || 0;var spd = s.subPaid || 0;var srem = sp - spd;return srem > 0 ? '<div style="margin-top:8px;padding:7px 10px;background:rgba(248,113,113,0.08);border:1px solid rgba(248,113,113,0.2);border-radius:8px;display:flex;justify-content:space-between;align-items:center"><span style="font-size:10px;color:var(--danger)">متبقي من الاشتراك</span><span style="font-size:11px;font-weight:700;color:var(--danger)">' + fmt(srem) + '</span></div>' : '';}() || '') + "\n </div>";
-
-  }).join('');
+  el.innerHTML=visible.map(function(s){return rsUnStudentCard(s,_finView);}).join('');
   /* PERF: "Load More" button if more students exist */
   if (showCount < totalCount) {
     el.innerHTML += '<div style="text-align:center;padding:16px"><button onclick="_stuShowMore()" class="btn btn-outline" style="font-size:12px;padding:10px 28px;border-radius:10px">عرض المزيد (' + (totalCount - showCount) + ' طالب متبقي)</button></div>';
@@ -11595,7 +11561,7 @@ function renderSubsTab() {
     var label = diff < 0 ? 'منتهي منذ ' + Math.abs(diff) + ' يوم' : diff === 0 ? 'ينتهي اليوم' : 'ينتهي بعد ' + diff + ' يوم';
     return '<div class="wa-card">' +
     '<div>' +
-    '<div style="font-weight:700;font-size:12px">' + s.fname + ' ' + s.lname + '</div>' +
+    '<div style="font-weight:700;font-size:12px">' + rzEscHTML(s.fname+' '+s.lname) + '</div>' +
     '<div style="font-size:10px;color:' + color + ';font-weight:600">' + label + ' — ' + (s.subEnd || '') + '</div>' +
     '<div style="font-size:9px;color:var(--muted)"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg> ' + (s.stage || '') + ' | بدأ: ' + (s.subStart || '—') + '</div>' + (
     !s.parentPhone ? '<div style="font-size:9px;color:var(--danger)"> لا يوجد رقم ولي أمر</div>' : '') +
@@ -11608,9 +11574,9 @@ function renderSubsTab() {
 
 function renderWhatsapp() {
   try {var _finOK = typeof Perms === 'undefined' || Perms.canFinance();var _ft = document.querySelectorAll('#page-whatsapp .wa-fin-tab');for (var _i = 0; _i < _ft.length; _i++) {_ft[_i].style.display = _finOK ? '' : 'none';}} catch (eWF) {}
-  document.getElementById('wa-custom-student').innerHTML = data.students.map(function (s) {return "<option value=\"" + s.id + "\">" + sName(s.id) + "</option>";}).join('');
-  renderWaTab('results');
-  renderSubsTab();
+  var sel=document.getElementById('wa-custom-student'),old=sel.value;
+  sel.innerHTML=data.students.map(function(s){return '<option value="'+Number(s.id)+'">'+rzEscHTML(sName(s.id))+'</option>';}).join('');if(Array.from(sel.options).some(function(o){return o.value===old;}))sel.value=old;
+  rsUnWaOptions();var tab=rsUnWaActive();if(tab==='fees'&&!rsUnWaFinance())tab='results';rsUnWaSelect(tab,true);
 }
 function switchWaTab(tab, btn) {
   if (tab === 'fees' && typeof Perms !== 'undefined' && !Perms.canFinance()) {try {rbacToast('ليس لديك صلاحية لعرض الأمور المالية', 'err');} catch (e) {}return;}
@@ -11625,16 +11591,16 @@ function renderWaTab(tab) {
   if (tab === 'results') {
     var el = document.getElementById('wa-tab-results');
     var recent = data.results.slice().reverse().slice(0, 15);
-    el.innerHTML = recent.length ? recent.map(function (r) {var s = gS(r.studentId);if (!s) return '';var pct = Math.round(r.grade / r.max * 100),[lbl, cls] = gradeLabel(pct);return "<div class=\"wa-card\"><div><div style=\"font-weight:700;font-size:12px\">" + s.fname + " " + s.lname + " — " + r.subject + "</div><div style=\"font-size:10px;color:var(--muted)\">" + r.type + " | <span class=\"badge badge-" + cls + "\">" + lbl + " " + pct + "%</span> | " + r.date + "</div>" + (!s.parentPhone ? "<div style=\"font-size:9px;color:var(--danger)\">لا يوجد رقم ولي أمر</div>" : '') + "</div>" + (s.parentPhone ? "<button class=\"btn btn-wa btn-sm\" onclick=\"sendResultWA(" + r.id + ")\">إرسال</button>" : '—') + "</div>";}).join('') : "<div class=\"empty\"><div class=\"empty-icon\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"><path d=\"M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z\"/><polyline points=\"14 2 14 8 20 8\"/><line x1=\"8\" y1=\"13\" x2=\"16\" y2=\"13\"/><line x1=\"8\" y1=\"17\" x2=\"13\" y2=\"17\"/></svg></div><p>لا توجد نتائج حتى الآن</p></div>";
+    el.innerHTML = recent.length ? recent.map(function (r) {var s = gS(r.studentId);if (!s) return '';var pct = Math.round(r.grade / r.max * 100),[lbl, cls] = gradeLabel(pct);return "<div class=\"wa-card\"><div><div style=\"font-weight:700;font-size:12px\">" + rzEscHTML(s.fname+" "+s.lname) + " — " + rzEscHTML(r.subject) + "</div><div style=\"font-size:10px;color:var(--muted)\">" + rzEscHTML(r.type) + " | <span class=\"badge badge-" + cls + "\">" + lbl + " " + pct + "%</span> | " + rzEscHTML(r.date) + "</div>" + (!s.parentPhone ? "<div style=\"font-size:9px;color:var(--danger)\">لا يوجد رقم ولي أمر</div>" : '') + "</div>" + (s.parentPhone ? "<button class=\"btn btn-wa btn-sm\" onclick=\"sendResultWA(" + r.id + ")\">إرسال</button>" : '—') + "</div>";}).join('') : "<div class=\"empty\"><div class=\"empty-icon\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"><path d=\"M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z\"/><polyline points=\"14 2 14 8 20 8\"/><line x1=\"8\" y1=\"13\" x2=\"16\" y2=\"13\"/><line x1=\"8\" y1=\"17\" x2=\"13\" y2=\"17\"/></svg></div><p>لا توجد نتائج حتى الآن</p></div>";
   } else
   if (tab === 'absent') {
     var el = document.getElementById('wa-tab-absent');
     var td = today();var abs = data.attendance.filter(function (a) {return a.date === td && a.status === 'absent' && rsSubAttendanceAllowed(gS(a.studentId),td);});
-    el.innerHTML = abs.length ? abs.map(function (a) {var s = gS(a.studentId);if (!s) return '';return "<div class=\"wa-card\"><div><div style=\"font-weight:700;font-size:12px\"> " + s.fname + " " + s.lname + "</div><div style=\"font-size:10px;color:var(--muted)\">غائب اليوم | معدل الحضور: " + (attRate(s.id) !== null ? attRate(s.id) + '%' : '—') + "</div>" + (!s.parentPhone ? "<div style=\"font-size:9px;color:var(--danger)\">لا يوجد رقم ولي أمر</div>" : '') + "</div>" + (s.parentPhone ? "<button class=\"btn btn-wa btn-sm\" onclick=\"sendAbsentWA(" + s.id + ")\">إشعار</button>" : '—') + "</div>";}).join('') : "<div class=\"empty\"><div class=\"empty-icon\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"><polyline points=\"20 6 9 17 4 12\"/></svg></div><p>لا يوجد غياب اليوم</p></div>";
+    el.innerHTML = abs.length ? abs.map(function (a) {var s = gS(a.studentId);if (!s) return '';return "<div class=\"wa-card\"><div><div style=\"font-weight:700;font-size:12px\"> " + rzEscHTML(s.fname+" "+s.lname) + "</div><div style=\"font-size:10px;color:var(--muted)\">غائب اليوم | معدل الحضور: " + (attRate(s.id) !== null ? attRate(s.id) + '%' : '—') + "</div>" + (!s.parentPhone ? "<div style=\"font-size:9px;color:var(--danger)\">لا يوجد رقم ولي أمر</div>" : '') + "</div>" + (s.parentPhone ? "<button class=\"btn btn-wa btn-sm\" onclick=\"sendAbsentWA(" + s.id + ")\">إشعار</button>" : '—') + "</div>";}).join('') : "<div class=\"empty\"><div class=\"empty-icon\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"><polyline points=\"20 6 9 17 4 12\"/></svg></div><p>لا يوجد غياب اليوم</p></div>";
   } else if (tab === 'excused') {
     var el2 = document.getElementById('wa-tab-excused');
     var td2 = today();var exc = data.attendance.filter(function (a) {return a.date === td2 && a.status === 'excused' && rsSubAttendanceAllowed(gS(a.studentId),td2);});
-    el2.innerHTML = exc.length ? exc.map(function (a) {var s = gS(a.studentId);if (!s) return '';return "<div class=\"wa-card\" style=\"border-color:rgba(212,160,23,0.3)\"><div><div style=\"font-weight:700;font-size:12px\">🟡 " + s.fname + " " + s.lname + "</div><div style=\"font-size:10px;color:var(--muted)\">غياب بعلم ولي الأمر | معدل الحضور: " + (attRate(s.id) !== null ? attRate(s.id) + '%' : '—') + "</div>" + (!s.parentPhone ? "<div style=\"font-size:9px;color:var(--danger)\">لا يوجد رقم ولي أمر</div>" : '') + "</div>" + (s.parentPhone ? "<button class=\"btn btn-sm\" style=\"background:rgba(212,160,23,0.15);color:#d4a017;border:1px solid rgba(212,160,23,0.3)\" onclick=\"notifyExcused(" + s.id + ")\"> إشعار واتساب</button>" : '—') + "</div>";}).join('') : "<div class=\"empty\"><div class=\"empty-icon\">🟡</div><p>لا يوجد غياب بعلم ولي الأمر اليوم</p></div>";
+    el2.innerHTML = exc.length ? exc.map(function (a) {var s = gS(a.studentId);if (!s) return '';return "<div class=\"wa-card\" style=\"border-color:rgba(212,160,23,0.3)\"><div><div style=\"font-weight:700;font-size:12px\">🟡 " + rzEscHTML(s.fname+" "+s.lname) + "</div><div style=\"font-size:10px;color:var(--muted)\">غياب بعلم ولي الأمر | معدل الحضور: " + (attRate(s.id) !== null ? attRate(s.id) + '%' : '—') + "</div>" + (!s.parentPhone ? "<div style=\"font-size:9px;color:var(--danger)\">لا يوجد رقم ولي أمر</div>" : '') + "</div>" + (s.parentPhone ? "<button class=\"btn btn-sm\" style=\"background:rgba(212,160,23,0.15);color:#d4a017;border:1px solid rgba(212,160,23,0.3)\" onclick=\"notifyExcused(" + s.id + ")\"> إشعار واتساب</button>" : '—') + "</div>";}).join('') : "<div class=\"empty\"><div class=\"empty-icon\">🟡</div><p>لا يوجد غياب بعلم ولي الأمر اليوم</p></div>";
   } else
   if (tab === 'fees') {
     var el = document.getElementById('wa-tab-fees');
@@ -11676,7 +11642,7 @@ function renderWaTab(tab) {
     withPhone.length + "</b></span>\n </div>\n <div style=\"display:flex;gap:8px;flex-wrap:wrap\" id=\"bulk-buttons\">\n " +
 
 
-    withPhone.map(function (s) {return "<button class=\"btn btn-wa btn-sm\" onclick=\"sendBulkOne(" + s.id + ")\"> " + s.fname + "</button>";}).join('') + "\n </div>\n <div style=\"margin-top:12px\"><button class=\"btn btn-gold\" onclick=\"sendBulkAll()\"> إرسال للكل (" +
+    withPhone.map(function (s) {return "<button class=\"btn btn-wa btn-sm\" onclick=\"sendBulkOne(" + s.id + ")\"> " + rzEscHTML(s.fname) + "</button>";}).join('') + "\n </div>\n <div style=\"margin-top:12px\"><button class=\"btn btn-gold\" onclick=\"sendBulkAll()\"> إرسال للكل (" +
 
     withPhone.length + ")</button></div>\n </div>";
 
@@ -11693,7 +11659,7 @@ function renderWaTab(tab) {
       var color = days < 0 ? 'var(--danger)' : days <= 7 ? 'var(--warning)' : 'var(--success)';
       var label = days < 0 ? 'منتهي منذ ' + Math.abs(days) + ' يوم' : days === 0 ? 'ينتهي اليوم' : 'ينتهي خلال ' + days + ' يوم';
       return '<div class="wa-card"><div>' +
-      '<div style="font-weight:700;font-size:12px">' + s.fname + ' ' + s.lname + '</div>' +
+      '<div style="font-weight:700;font-size:12px">' + rzEscHTML(s.fname+' '+s.lname) + '</div>' +
       '<div style="font-size:10px;color:' + color + '">' + label + ' | ' + s.subEnd + '</div>' + (
       s.subStart ? '<div style="font-size:9px;color:var(--muted)">بدأ: ' + s.subStart + '</div>' : '') + (
       !s.parentPhone ? '<div style="font-size:9px;color:var(--danger)"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> لا يوجد رقم ولي أمر</div>' : '') +
@@ -21886,4 +21852,149 @@ setTimeout(rsPaint,0);
 
 </script>
 <script id="rs-sub-monitor-rollover">(function(){var day=today();function check(){if(typeof _appReady==='undefined'||!_appReady)return;var next=today();if(next===day)return;var old=day;day=next;if(currentPage==='dashboard'||currentPage==='students'||currentPage==='subscriptions-monitor')renderCurrentPage();else if(currentPage==='attendance'){var el=document.getElementById('att-date');if(el&&el.value===old&&!Object.keys(attState||{}).length){el.value=next;attDateChanged();}else renderAttendance();}}window.addEventListener('focus',check);document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')check();});setInterval(check,60000);})();</script>
+<style id="rs-mobile-dashboard-style">
+#rs-md-home,#rs-md-details-toggle{display:none}
+#rs-md-legacy{display:contents}
+@media(max-width:768px){
+ #page-dashboard #dash-date-bar{padding:3px 1px 12px!important;margin:0 0 10px!important;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important}
+ #page-dashboard #dash-date-bar::before{display:none!important}
+ #page-dashboard #dash-greeting{font-size:17px!important;color:var(--text)!important;line-height:1.5}
+ #page-dashboard #dash-date{font-size:11px!important;color:var(--text-3)!important}
+ #page-dashboard #dash-license-badge{font-size:10px!important}
+ #page-dashboard #rs-md-home{display:grid;gap:12px;min-width:0;margin-bottom:12px}
+ html[data-theme=light] #page-dashboard #rs-md-home{--success:#237a43;--danger:#b33c34;--info:#256aa0;--warning:#916416;--text-3:#75634e}
+ #page-dashboard #rs-md-home[hidden]{display:none!important}
+ #page-dashboard #rs-md-details-toggle{display:flex;width:100%;align-items:center;gap:10px;justify-content:space-between;margin:0 0 12px}
+ #page-dashboard #rs-md-legacy{display:none}
+ #page-dashboard #rs-md-legacy.rs-md-open{display:block}
+ #page-dashboard #rs-md-legacy #dash-quick{grid-template-columns:minmax(0,1fr)!important}
+ #page-dashboard #rs-md-legacy .rs-sub-overview{display:none!important}
+ #page-dashboard #rs-md-legacy > div[style*="grid-template-columns:1fr 1fr"]{grid-template-columns:minmax(0,1fr)!important}
+ #page-dashboard .rs-md-card{background:var(--surface,var(--card));border:1px solid var(--border);border-radius:17px;padding:14px;min-width:0;box-shadow:none}
+ #page-dashboard .rs-md-card[hidden],#page-dashboard .rs-md-actions[hidden]{display:none!important}
+ #page-dashboard .rs-md-btn{font:inherit;appearance:none;border:0;background:none;color:var(--text);text-align:right;cursor:pointer;min-width:0;padding:0;line-height:1.45;border-radius:9px;touch-action:manipulation}
+ #page-dashboard .rs-md-btn:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+ #page-dashboard .rs-md-btn:active{opacity:.75}
+ #page-dashboard .rs-md-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+ #page-dashboard .rs-md-head{font-size:13px;font-weight:800;color:var(--text);display:flex;gap:7px;align-items:center;min-width:0}
+ #page-dashboard .rs-md-head svg,#page-dashboard .rs-md-arrow{width:17px;height:17px;color:var(--gold);flex:none}
+ #page-dashboard .rs-md-arrow{color:var(--text-3);width:15px;height:15px}
+ #page-dashboard .rs-md-caption{color:var(--text-2);font-size:11px;line-height:1.55;overflow-wrap:anywhere}
+ #page-dashboard .rs-md-value{display:block;font-size:26px;line-height:1.3;font-weight:900;font-variant-numeric:tabular-nums;color:var(--gold);overflow-wrap:anywhere}
+ #page-dashboard .rs-md-student-hero{width:100%;padding-bottom:10px;display:flex;justify-content:space-between;align-items:center}
+ #page-dashboard .rs-md-student-hero .rs-md-value{font-size:32px;margin-top:3px}
+ #page-dashboard .rs-md-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--border);padding-top:10px;gap:0}
+ #page-dashboard .rs-md-cols > *{text-align:center;min-width:0;padding:4px 3px;min-height:44px}
+ #page-dashboard .rs-md-cols > *+*{border-inline-start:1px solid var(--border)}
+ #page-dashboard .rs-md-cols b{display:block;font-size:20px;font-weight:850;line-height:1.4;font-variant-numeric:tabular-nums}
+ #page-dashboard .rs-md-actions{display:grid;gap:8px;padding:0 1px}
+ #page-dashboard .rs-md-action-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+ #page-dashboard .rs-md-action{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;gap:5px;padding:2px 0 3px;font-size:11px;font-weight:700;min-height:65px}
+ #page-dashboard .rs-md-action-icon{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;background:var(--surface-2,var(--card2));border:1px solid var(--border);color:var(--gold)}
+ #page-dashboard .rs-md-action-icon svg{width:21px;height:21px}
+ #page-dashboard .rs-md-att-grid{grid-template-columns:repeat(4,minmax(0,1fr));border:0;padding-top:9px}
+ #page-dashboard .rs-md-att-grid b{font-size:19px}
+ #page-dashboard .rs-md-att-grid .rs-md-caption{font-size:10px}
+ #page-dashboard .rs-md-track{display:flex;overflow:hidden;border-radius:6px;background:var(--surface-2,var(--card2));height:5px;margin-top:10px;direction:rtl}
+ #page-dashboard .rs-md-track span{display:block;height:100%;flex:none}
+ #page-dashboard .rs-md-fin-hero{margin-top:12px}
+ #page-dashboard .rs-md-fin-hero .rs-md-value{font-size:24px;margin-top:3px;line-height:1.45}
+ #page-dashboard .rs-md-currency{font-size:11px;color:var(--text-3);font-weight:600;white-space:nowrap}
+ #page-dashboard .rs-md-fin-grid{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px;padding-top:8px}
+ #page-dashboard .rs-md-fin-grid b{font-size:15px;overflow-wrap:anywhere;color:var(--text)}
+ #page-dashboard .rs-md-fin-note{margin-top:8px;font-size:10px;color:var(--text-3)}
+ #page-dashboard .rs-md-toggle{padding:13px 14px;min-height:48px;font-size:12px;font-weight:750;border:1px solid var(--border);border-radius:13px;background:var(--surface,var(--card));color:var(--text)}
+ #page-dashboard .rs-md-toggle svg{width:17px;height:17px;color:var(--gold);flex:none}
+ #page-dashboard .rs-md-toggle[aria-expanded=true] .rs-md-chevron{transform:rotate(180deg)}
+ #page-dashboard #dash-welcome{margin-bottom:12px!important}
+ #page-dashboard #dash-welcome .onb-card{padding:10px!important}
+}
+@media(max-width:340px){#page-dashboard .rs-md-card{padding:11px}#page-dashboard .rs-md-action-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#page-dashboard .rs-md-att-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#page-dashboard .rs-md-att-grid > *:nth-child(3){border-inline-start:0}}
+</style>
+<script id="rs-mobile-dashboard-script">
+function rsMdToggle(){var p=document.getElementById('rs-md-legacy'),b=document.getElementById('rs-md-details-toggle'),l=document.getElementById('rs-md-details-label');if(!p||!b)return;var open=p.classList.toggle('rs-md-open');b.setAttribute('aria-expanded',String(open));if(l)l.textContent=open?'إخفاء التفاصيل والتحليلات':'التفاصيل والتحليلات';}
+function rsMdOpenFinance(){if(!rfAccess()||!Perms.canPage('expenses'))return;rfPeriod();rfState.mode='current';showPage('expenses');}
+function rsMdAttendance(list,records,day,allowed){
+ var ids=new Set(list.filter(function(s){return allowed(s,day);}).map(function(s){return String(s.id);})),map=new Map();
+ (records||[]).forEach(function(a){if(a.date===day&&ids.has(String(a.studentId))&&['present','late','absent','excused'].includes(a.status))map.set(String(a.studentId),a.status);});
+ var n={present:0,late:0,absent:0,excused:0,notset:ids.size-map.size,total:ids.size};map.forEach(function(status){n[status]++;});return n;
+}
+function rsRenderMobileDashboard(){
+ var root=document.getElementById('rs-md-home');if(!root)return;
+ if(!window.matchMedia('(max-width:768px)').matches){root.hidden=true;root.replaceChildren();return;}
+ var canPage=function(p){return typeof Perms!=='undefined'&&Perms.canPage(p);};
+ var icon=function(name){var paths={users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-4"/><circle cx="9" cy="7" r="4"/>',add:'<circle cx="9" cy="7" r="4"/><path d="M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2m4-13v8m-4-4h8"/>',att:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2m-6 9 2 2 4-4"/>',wallet:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18m-6 5h3"/>',teacher:'<path d="m2 8 10-5 10 5-10 5-10-5zm4 3v6c4 3 8 3 12 0v-6m4-3v8"/>',arrow:'<path d="m15 6-6 6 6 6"/>'};return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths[name]+'</svg>';};
+ var head=function(i,label){return '<span class="rs-md-head">'+icon(i)+label+'</span>';};
+ var arrow='<span class="rs-md-arrow">'+icon('arrow')+'</span>';
+ var td=today(),list=rsSubScopedStudents(),out=[];
+ if(rsCan('students.view')&&canPage('students')){var g=rsSmGroups(list,td);out.push('<section class="rs-md-card"><button type="button" class="rs-md-btn rs-md-student-hero" onclick="showPage(\'students\')"><span>'+head('users','الطلبة الحاليون')+'<strong class="rs-md-value">'+(g.current.length+g.soon.length)+'</strong></span>'+arrow+'</button><div class="rs-md-cols">'+[['expired','منتهية',g.expired.length,'danger'],['soon','خلال 7 أيام',g.soon.length,'gold'],['frozen','مجمّدة',g.frozen.length,'info']].map(function(x){return '<button type="button" class="rs-md-btn" onclick="rsOpenSubscriptionMonitor(\''+x[0]+'\')"><b style="color:var(--'+x[3]+')">'+x[2]+'</b><span class="rs-md-caption">'+x[1]+'</span></button>';}).join('')+'</div></section>');}
+ var actions=[];function act(ok,i,label,call){if(ok)actions.push('<button type="button" class="rs-md-btn rs-md-action" onclick="'+call+'"><span class="rs-md-action-icon">'+icon(i)+'</span><span>'+label+'</span></button>');}
+ act(rsCan('students.add'),'add','إضافة طالب',"openModal('add-student')");act(canPage('attendance'),'att','الحضور',"showPage('attendance')");act(rsCan('payments.add')&&canPage('fees'),'wallet','تسجيل دفعة',"openModal('add-sub-payment')");act(canPage('teachers'),'teacher','المدرسون',"showPage('teachers')");
+ if(actions.length)out.push('<section class="rs-md-actions"><div class="rs-md-head">الإجراءات السريعة</div><div class="rs-md-action-grid">'+actions.join('')+'</div></section>');
+ if(canPage('attendance')){var n=rsMdAttendance(list,data.attendance,td,rsSubAttendanceAllowed),rows=[['حاضر / متأخر',n.present+n.late,'success'],['غائب',n.absent,'danger'],['بعلم الأهل',n.excused,'warning'],['لم يسجل',n.notset,'text-3']];out.push('<section class="rs-md-card"><button type="button" class="rs-md-btn rs-md-row" style="width:100%" onclick="showPage(\'attendance\')">'+head('att','حضور اليوم')+arrow+'</button><div class="rs-md-cols rs-md-att-grid">'+rows.map(function(x){return '<div><b style="color:var(--'+x[2]+')">'+x[1]+'</b><span class="rs-md-caption">'+x[0]+'</span></div>';}).join('')+'</div><div class="rs-md-track" aria-hidden="true">'+rows.map(function(x){return '<span style="width:'+(n.total?x[1]/n.total*100:0)+'%;background:var(--'+x[2]+')"></span>';}).join('')+'</div></section>');}
+ if(rfAccess()&&canPage('expenses')){var r=rfMonthRange(rfBaghdadDay().slice(0,7)),ledger=rfLedger(data),s=rfSum(ledger,r),p=rfPayrollCurrent(r),available=p&&p.available,net=s.net-(available?p.remaining:0),currency='<span class="rs-md-currency">د.ع</span>',number=function(v){return Number(v).toLocaleString("ar-IQ");},value=function(v){return '<b dir="ltr">'+number(v)+'</b>';};var note=available?'الصادر الفعلي + الرواتب غير المسددة • '+r.label:'الالتزامات غير متاحة حاليًا • '+r.label;if(available&&(p.pending||p.legacy||p.missing||p.estimated))note+=' • الاستحقاقات قابلة للمراجعة';if(rfWarn(ledger).length)note+=' • توجد سجلات تحتاج مراجعة';out.push('<section class="rs-md-card"><button type="button" class="rs-md-btn rs-md-row" style="width:100%" onclick="rsMdOpenFinance()">'+head('wallet','مالية الشهر')+arrow+'</button><div class="rs-md-fin-hero"><span class="rs-md-caption">'+(available?'صافي التدفق بعد حجز الالتزامات':'صافي التدفق النقدي')+'</span><strong class="rs-md-value" style="color:var(--'+(net<0?'danger':'success')+')"><bdi dir="ltr">'+number(net)+'</bdi> '+currency+'</strong></div><div class="rs-md-cols rs-md-fin-grid"><div><span class="rs-md-caption">الإيرادات المحصلة</span>'+value(s.income)+'</div><div><span class="rs-md-caption">'+(available?'الصادر والالتزامات':'إجمالي الصادر')+'</span>'+value(s.outgoing+(available?p.remaining:0))+'</div></div><div class="rs-md-fin-note">'+note+'</div></section>');}
+ root.innerHTML=out.join('');root.hidden=!out.length;
+}
+(function(){var m=window.matchMedia('(max-width:768px)');function changed(){if(typeof _appReady!=='undefined'&&_appReady&&currentPage==='dashboard')rsRenderMobileDashboard();}if(m.addEventListener)m.addEventListener('change',changed);else if(m.addListener)m.addListener(changed);})();
+</script>
+<style id="rs-unified-lists-css">
+/* Shared visual rhythm from the mobile dashboard, scoped to student and WhatsApp lists. */
+:is(#page-students,#page-whatsapp){min-width:0;max-width:100%;--rs-un-surface:var(--surface,var(--card));--rs-un-soft:var(--surface-2,var(--card2));}
+:is(#page-students,#page-whatsapp) .rs-un-toolbar{background:var(--rs-un-surface);border:1px solid var(--border);border-radius:17px;padding:14px;margin:0 0 12px;display:grid;gap:12px;min-width:0;box-shadow:none}
+.rs-un-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}.rs-un-row>div{min-width:0}
+:is(#page-students,#page-whatsapp) .rs-un-toolbar h2{font-size:16px;line-height:1.5;color:var(--text);margin:0;font-weight:850}.rs-un-toolbar p,.rs-un-wa-listhead p{font-size:11px;line-height:1.5;color:var(--text-3);margin:3px 0 0}
+.rs-un-toolbar .btn{flex:none;white-space:nowrap;font-size:12px!important;border-radius:11px!important;min-height:44px!important}
+.rs-un-searchrow{display:flex;align-items:stretch;gap:8px;min-width:0}.rs-un-search{display:flex;align-items:center;gap:8px;min-width:0;flex:1;background:var(--rs-un-soft);border:1px solid var(--border);border-radius:11px;padding:0 10px;color:var(--text-3);margin:0!important;min-height:44px;box-sizing:border-box}.rs-un-search svg,.rs-un-filter svg{width:18px;height:18px;flex:none}.rs-un-search input{min-width:0;width:100%;border:0!important;background:transparent!important;box-shadow:none!important;color:var(--text);font:inherit;font-size:12px!important;padding:10px 0!important;outline:0;min-height:42px}.rs-un-search:focus-within{border-color:var(--gold)}
+.rs-un-filter{display:flex;align-items:center;justify-content:center;gap:5px;padding:0 11px;flex:none;border-radius:11px;border:1px solid var(--border);background:var(--rs-un-soft);color:var(--text);font:inherit;font-size:12px;font-weight:700;cursor:pointer}.rs-un-filter[aria-expanded=true]{color:var(--gold);border-color:var(--gold)}
+#page-students #students-adv-panel{border:1px solid var(--border)!important;border-radius:17px!important;background:var(--rs-un-surface)!important;padding:14px!important;margin-bottom:12px!important}#page-students #students-adv-panel select{min-height:44px!important}
+#page-students #students-cards{gap:12px!important;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))!important;align-items:start}
+html.rasid-pro-ui #page-students .rs-un-student{background:var(--rs-un-surface)!important;border:1px solid var(--border)!important;border-radius:17px!important;padding:14px!important;box-shadow:none!important;transform:none!important;min-width:0;display:grid;gap:11px}
+.rs-un-student-head{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;color:var(--text);padding:0;text-align:right;font:inherit;cursor:pointer;min-width:0}.rs-un-student-head .avatar{width:44px!important;height:44px!important;border-radius:13px!important;color:var(--gold)!important;background:var(--rs-un-soft)!important;border:1px solid var(--border)!important;box-shadow:none!important}.rs-un-student-name{display:grid;gap:3px;flex:1;min-width:0}.rs-un-student-name strong{font-size:14px;line-height:1.5;overflow-wrap:anywhere}.rs-un-student-name small,.rs-un-subline small{font-size:11px;color:var(--text-3)}.rs-un-arrow{width:18px;height:18px;color:var(--text-3);flex:none}
+.rs-un-subline{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px}.rs-un-status{font-size:11px;color:var(--success);font-weight:700}.rs-un-status.rs-un-soon{color:var(--warning)}
+.rs-un-stats,.rs-un-money{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--border);padding-top:10px}.rs-un-stats>div,.rs-un-money>div{text-align:center;display:grid;gap:4px;min-width:0;padding:2px 4px}.rs-un-stats>div+div,.rs-un-money>div+div{border-inline-start:1px solid var(--border)}.rs-un-stats b{font-size:20px;line-height:1.3;font-variant-numeric:tabular-nums}.rs-un-money b{font-size:14px;overflow-wrap:anywhere}.rs-un-stats span,.rs-un-money span{font-size:11px;color:var(--text-3)}
+.rs-un-student-more{border-top:1px solid var(--border);padding-top:4px;min-width:0}.rs-un-student-more summary{font-size:12px;color:var(--text-2);cursor:pointer;min-height:40px;display:flex;align-items:center;justify-content:space-between;gap:8px;list-style:none}.rs-un-student-more summary::-webkit-details-marker{display:none}.rs-un-student-more summary:after{content:'⌄';font-size:17px;color:var(--gold)}.rs-un-student-more[open] summary:after{transform:rotate(180deg)}.rs-un-contact{display:grid;gap:8px;font-size:11px;color:var(--text-3);margin-bottom:8px}.rs-un-contact>div{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}.rs-un-contact b{color:var(--text)}.rs-un-contact a{color:var(--wa)}.rs-un-student-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.rs-un-student-actions .btn{width:100%!important;min-width:0!important;min-height:44px!important;white-space:normal!important;font-size:11px!important;border-radius:10px!important}
+#page-whatsapp > .rs-un-old-wa{display:none!important}#page-whatsapp .rs-un-symbol{display:grid;place-items:center;width:44px;height:44px;flex:none;border:1px solid var(--border);border-radius:13px;background:var(--rs-un-soft);color:var(--gold)}.rs-un-symbol svg{width:22px;height:22px}
+.rs-un-wa-quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.rs-un-wa-quick button{display:flex;align-items:center;flex-direction:column;gap:5px;padding:8px 2px;min-height:63px;border:1px solid var(--border);border-radius:12px;background:var(--rs-un-soft);color:var(--text-2);font:inherit;font-size:11px;font-weight:700;cursor:pointer;min-width:0}.rs-un-wa-quick button svg{width:21px;height:21px;color:var(--gold);flex:none}.rs-un-wa-quick button[aria-pressed=true]{color:var(--gold);border-color:var(--gold);background:rgba(184,138,68,.10)}
+.rs-un-selectlabel{font-size:11px;color:var(--text-3);margin:0 0 -6px}#rs-un-wa-type{width:100%;min-height:44px;border:1px solid var(--border);border-radius:11px;background:var(--rs-un-soft);color:var(--text);font:inherit;font-size:12px;padding:8px 12px;box-sizing:border-box}
+.rs-un-wa-listhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:16px 0 10px;min-width:0}.rs-un-wa-listhead>div{min-width:0}.rs-un-wa-listhead h3{font-size:13px;color:var(--text);margin:0;line-height:1.5}.rs-un-wa-listhead .rs-un-search{max-width:48%;flex:1}.rs-un-search[hidden],#page-whatsapp .wa-card[hidden],#page-whatsapp .rs-un-no-match[hidden]{display:none!important}
+html.rasid-pro-ui #page-whatsapp .wa-card{background:var(--rs-un-surface)!important;border:1px solid var(--border)!important;border-radius:17px!important;box-shadow:none!important;transform:none!important;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px!important;margin-bottom:10px!important;min-width:0}
+#page-whatsapp .wa-card .rs-un-wa-info{min-width:0;flex:1;overflow-wrap:anywhere;line-height:1.65}#page-whatsapp .wa-card .rs-un-wa-info>div:first-child{font-size:13px!important;color:var(--text);line-height:1.55;margin-bottom:3px}#page-whatsapp .wa-card .rs-un-wa-info>div:not(:first-child){font-size:11px!important;line-height:1.6}#page-whatsapp .rs-un-wa-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap;flex:0 0 auto;max-width:48%;min-width:0}#page-whatsapp .wa-card .btn{width:auto!important;min-width:0!important;max-width:100%!important;flex:0 1 auto!important;min-height:44px!important;font-size:11px!important;padding:8px 12px!important;border-radius:11px!important;white-space:normal!important}#page-whatsapp .rs-un-wa-actions:has(> .btn + .btn){flex-basis:100%;max-width:100%;justify-content:flex-start}#page-whatsapp .wa-card:has(.rs-un-wa-actions > .btn + .btn){flex-wrap:wrap}#page-whatsapp .rs-un-no-match{padding:18px;text-align:center;color:var(--text-3);font-size:12px}
+#page-whatsapp #wa-tab-custom>.table-wrap,#page-whatsapp #wa-tab-bulk>div{border:1px solid var(--border)!important;background:var(--rs-un-surface)!important;border-radius:17px!important;box-shadow:none!important}#page-whatsapp #wa-tab-custom :is(select,textarea),#page-whatsapp #wa-tab-bulk textarea{min-width:0;max-width:100%;border-radius:11px!important;font-size:13px!important}#page-whatsapp #bulk-buttons .btn{min-height:44px!important}#page-whatsapp #wa-log-table .table-wrap{overflow-x:auto!important;max-width:100%}
+:is(#page-students,#page-whatsapp) :is(button,summary,select):focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media(max-width:768px){#page-students #students-cards{grid-template-columns:minmax(0,1fr)!important}#page-whatsapp .rs-un-wa-actions{max-width:43%}#page-whatsapp .wa-card .btn{padding:8px 9px!important}#page-whatsapp .rs-un-wa-listhead .rs-un-search{max-width:50%}}
+@media(max-width:340px){:is(#page-students,#page-whatsapp) .rs-un-toolbar,html.rasid-pro-ui #page-students .rs-un-student{padding:11px!important}.rs-un-wa-quick{gap:3px}.rs-un-wa-quick button{font-size:10px}.rs-un-filter{padding:0 8px}.rs-un-wa-listhead{flex-wrap:wrap}.rs-un-wa-listhead .rs-un-search{max-width:none;flex-basis:100%}}
+/* Override legacy full-width mobile action rules inside the compact toolbar. */
+html.rasid-pro-ui #page-students .rs-un-toolbar .rs-un-row>.btn{width:auto!important;max-width:55%!important;flex:0 0 auto!important;padding-inline:12px!important;margin:0!important}
+#page-students .rs-un-toolbar .rs-un-row>div{flex:1;min-width:0}
+html[data-theme=light] :is(#page-students,#page-whatsapp){--success:#237a43;--danger:#b33c34;--warning:#916416;--info:#256aa0;--text-3:#75634e}
+
+</style>
+<script id="rs-unified-lists-js">
+function rsUnStudentCard(s,fin){
+ var id=Number(s.id),esc=rzEscHTML,rate=attRate(id),avg=avgGrade(id),status=getBehaviorStatus(id),beh=getBeh(id),viol=getViolations(id).length;
+ var sub=rsSubClass(s,today()),state=sub==='soon'?'ينتهي قريباً':s.subEnd?'اشتراك فعّال':'دون تاريخ انتهاء';
+ var stat=function(label,val,color){return '<div><b style="color:'+color+'">'+esc(val)+'</b><span>'+label+'</span></div>';};
+ var color=function(v){return v==null?'var(--text-3)':v>=75?'var(--success)':v>=50?'var(--warning)':'var(--danger)';};
+ var stats=stat('الحضور',rate==null?'—':rate+'%',color(rate))+stat('المعدل',avg==null?'—':avg+'%',color(avg));
+ var moneyRows='';if(fin){var f=feeStats(id),rem=Math.max(0,Number(s.subPrice||0)-Number(s.subPaid||0));moneyRows='<div class="rs-un-money">'+stat('متبقي الاشتراك',fmt(rem),rem?'var(--danger)':'var(--text)')+stat('متبقي الرسوم',fmt(f.remaining||0),f.remaining>0?'var(--danger)':'var(--text)')+'</div>';}
+ var actions=(rsCan('students.edit')?'<button type="button" class="btn btn-outline" onclick="openEditStudent('+id+')">تعديل البيانات</button>':'')+(rsCan('behavior.manage')?'<button type="button" class="btn btn-outline" onclick="openAddViolationModal('+id+')">إضافة مخالفة</button>':'')+rsStudentSubRenewButton(s)+(rsCan('students.delete')?'<button type="button" class="btn btn-danger" onclick="delStudent('+id+')">حذف الطالب</button>':'');
+ var phone=s.phone?'<div>هاتف الطالب <b dir="ltr">'+esc(s.phone)+'</b></div>':'';if(s.parentPhone)phone+='<div>ولي الأمر <a dir="ltr" href="https://wa.me/'+String(s.parentPhone).replace(/\D/g,'')+'">'+esc(s.parentPhone)+'</a></div>';
+ var detail=phone||actions||beh||viol?'<details class="rs-un-student-more"><summary>المزيد من التفاصيل والإجراءات</summary><div class="rs-un-contact">'+phone+'<div>السلوك <b>'+esc(status.label)+'</b></div>'+(beh?'<div>التقييم <span>'+starsHtml(beh.stars)+'</span></div>':'')+(viol?'<div>المخالفات <b>'+viol+'</b></div>':'')+'</div>'+(actions?'<div class="rs-un-student-actions">'+actions+'</div>':'')+'</details>':'';
+ return '<article class="item-card rs-un-student"><button type="button" class="rs-un-student-head" onclick="openStudentProfile('+id+')"><span class="avatar avatar-gold">'+esc(rzInitial(s.fname))+'</span><span class="rs-un-student-name"><strong>'+esc(s.fname+' '+s.lname)+'</strong><small>'+esc(s.stage||'ابتدائي')+'</small></span><svg class="rs-un-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m15 6-6 6 6 6"/></svg></button><div class="rs-un-subline"><span class="rs-un-status '+(sub==='soon'?'rs-un-soon':'')+'">'+state+'</span>'+(s.subEnd?'<small>حتى <b dir="ltr">'+esc(s.subEnd)+'</b></small>':'')+'</div><div class="rs-un-stats">'+stats+'</div>'+moneyRows+detail+'</article>';
+}
+var rsUnWaDefs=[['دراسية',[['results','النتائج'],['absent','الغياب'],['excused','غياب بعلم ولي الأمر']]],['الاشتراكات والرسوم',[['subs','المنتهية والقريبة (30 يومًا)'],['expiry','جميع تواريخ الاشتراكات'],['fees','الأقساط والرسوم']]],['الرسائل والسجل',[['custom','رسالة مخصصة'],['bulk','رسالة جماعية'],['log','سجل فتح واتساب']]]];
+function rsUnWaFinance(){return typeof Perms==='undefined'||Perms.canFinance();}
+function rsUnWaActive(){var node=document.querySelector('#page-whatsapp .tab-content.active');return node?node.id.replace('wa-tab-',''):'results';}
+function rsUnWaOptions(){var sel=document.getElementById('rs-un-wa-type');if(!sel)return;var old=rsUnWaActive();sel.replaceChildren();rsUnWaDefs.forEach(function(g){var og=document.createElement('optgroup');og.label=g[0];g[1].forEach(function(v){if(v[0]==='fees'&&!rsUnWaFinance())return;var o=document.createElement('option');o.value=v[0];o.textContent=v[1];og.appendChild(o);});sel.appendChild(og);});sel.value=old;}
+function rsUnWaSelect(tab,keep){var sel=document.getElementById('rs-un-wa-type');if(!sel)return;if(!sel.options.length)rsUnWaOptions();if(!Array.from(sel.options).some(function(o){return o.value===tab;})||(tab==='fees'&&!rsUnWaFinance()))tab='results';if(!keep)document.getElementById('rs-un-wa-search').value='';var old=rsUnWaActive(),btn=Array.from(document.querySelectorAll('#page-whatsapp .rs-un-old-wa .tab-btn')).find(function(b){return (b.getAttribute('onclick')||'').indexOf("'"+tab+"'")>=0;});
+ // Preserve an in-progress group message when refreshing the same tab.
+ var draft=old==='bulk'&&tab==='bulk'&&document.getElementById('bulk-msg');var text=draft?draft.value:null;
+ switchWaTab(tab,btn);if(text!==null&&document.getElementById('bulk-msg'))document.getElementById('bulk-msg').value=text;rsUnWaSync();}
+function rsUnWaSync(){var tab=rsUnWaActive(),sel=document.getElementById('rs-un-wa-type');if(!sel)return;sel.value=tab;var opt=sel.selectedOptions[0];document.getElementById('rs-un-wa-heading').textContent=opt?opt.textContent:'الرسائل';document.querySelectorAll('[data-wa-choice]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.waChoice===tab));});rsUnWaFilter();}
+function rsUnWaFilter(){var tab=rsUnWaActive(),panel=document.getElementById('wa-tab-'+tab),input=document.getElementById('rs-un-wa-search'),wrap=document.getElementById('rs-un-wa-search-wrap'),count=document.getElementById('rs-un-wa-count');if(!panel||!input||!wrap||!count)return;var list=['results','absent','excused','fees','subs','expiry'].includes(tab);wrap.hidden=!list;var cards=Array.from(panel.querySelectorAll('.wa-card')),q=list?input.value.trim().toLowerCase():'';var shown=0;cards.forEach(function(c){var match=!q||(c.firstElementChild||c).textContent.toLowerCase().includes(q);c.hidden=!match;if(match)shown++;});count.textContent=list?(q?shown+' من '+cards.length+' سجل':cards.length+' سجل متاح'):'';var empty=panel.querySelector('.rs-un-no-match');if(q&&cards.length&&!shown){if(!empty){empty=document.createElement('div');empty.className='rs-un-no-match';empty.textContent='لا توجد نتائج مطابقة للبحث';panel.appendChild(empty);}empty.hidden=false;}else if(empty)empty.hidden=true;}
+// Enhance cards after every native renderer, including refresh after a send or a subscription update.
+function rsUnWaCards(tab){var p=document.getElementById('wa-tab-'+tab);if(!p)return;p.querySelectorAll('.wa-card').forEach(function(c){if(c.querySelector(':scope > .rs-un-wa-actions'))return;var first=c.firstElementChild;if(!first)return;first.classList.add('rs-un-wa-info');var actions=document.createElement('div');actions.className='rs-un-wa-actions';Array.from(c.childNodes).slice(Array.from(c.childNodes).indexOf(first)+1).forEach(function(n){actions.appendChild(n);});if(actions.textContent.trim()||actions.children.length)c.appendChild(actions);});if(rsUnWaActive()===tab)rsUnWaFilter();}
+(function(){var old=renderWaTab,subs=renderSubsTab;renderWaTab=function(tab){var r=old.apply(this,arguments);rsUnWaCards(tab);return r;};renderSubsTab=function(){var r=subs.apply(this,arguments);rsUnWaCards('subs');return r;};})();
+
+</script>
 </body></html>
