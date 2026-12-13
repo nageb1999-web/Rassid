@@ -2768,6 +2768,9 @@ html[data-theme=light] #salaries-cards .rs-pay-card.rs-pay-minimal{--rs-accent:#
 <style id="rf-payroll-obligation-ui">
 .rf-payroll-section{margin:14px 0;padding:14px;border:1px solid var(--border);border-radius:16px;background:var(--card);min-width:0}.rf-payroll-title{font-size:15px;font-weight:800;color:var(--text);margin-bottom:5px}.rf-payroll-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.rf-payroll-grid .fee-sum-card{min-width:0;text-align:start;padding:10px}.rf-payroll-net{border:1px solid rgba(212,166,90,.32);background:rgba(212,166,90,.07);border-radius:12px;padding:12px;margin:10px 0 4px}.rf-payroll-label{font-size:12px;color:var(--muted);font-weight:700}.rf-payroll-net strong{font-size:23px;display:block;margin:4px 0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.rf-payroll-section .rf-caption{line-height:1.6}.rf-payroll-grid .fee-sum-lbl{line-height:1.5}@media(max-width:350px){.rf-payroll-grid{grid-template-columns:1fr}}
 </style>
+<style id="rs-sub-monitor-css">
+.rs-sub-overview[hidden]{display:none!important}.rs-sub-overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 16px}.rs-sub-overview button{appearance:none;text-align:right;font:inherit;min-width:0;cursor:pointer;border:1px solid var(--border);border-radius:15px;background:var(--card);color:var(--text);padding:13px;display:grid;gap:7px;transition:border-color .15s,transform .15s}.rs-sub-overview button:hover{border-color:var(--gold);transform:translateY(-1px)}.rs-sub-overview button:focus-visible,.rs-sm-tabs button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}.rs-so-label{font-size:11px;font-weight:700;line-height:1.55}.rs-so-num{font-size:25px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}.rs-so-hint{font-size:10px;color:var(--text-3)}.rs-so-top{display:flex;align-items:center;justify-content:space-between;gap:5px}.rs-so-top svg{width:18px;height:18px;flex-shrink:0}.rs-sm-intro{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:12px;display:grid;gap:5px}.rs-sm-intro strong{font-size:16px;color:var(--text)}.rs-sm-intro small,.rs-sm-result{font-size:11px;color:var(--text-3);line-height:1.65}.rs-sm-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:12px}.rs-sm-tabs button{font:inherit;font-weight:700;font-size:12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);color:var(--text-3);padding:10px 5px;cursor:pointer}.rs-sm-tabs button[aria-pressed=true]{color:var(--gold);border-color:var(--gold);background:var(--brand-tint)}.rs-sm-tabs b{display:block;font-size:17px;margin-top:3px}.rs-sm-tools{display:flex;gap:8px;margin-bottom:10px}.rs-sm-tools input{flex:1;min-width:0}.rs-sm-tools select{font:inherit;font-size:12px;color:var(--text);background:var(--card);border:1px solid var(--border);border-radius:9px;padding:8px;max-width:42%}.rs-sm-result{margin-bottom:10px}.rs-sm-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));gap:12px}.rs-sm-card{border:1px solid var(--border);background:var(--card);border-radius:16px;padding:15px;display:grid;gap:12px;min-width:0}.rs-sm-head{display:flex;align-items:center;gap:10px}.rs-sm-avatar{display:grid;place-items:center;flex:0 0 40px;height:40px;border-radius:12px;color:var(--gold);background:var(--brand-tint);font-size:17px;font-weight:800}.rs-sm-name{flex:1;min-width:0}.rs-sm-name button{background:none;border:0;padding:0;text-align:right;font:inherit;font-size:14px;font-weight:800;color:var(--text);cursor:pointer;overflow-wrap:anywhere}.rs-sm-name small{display:block;font-size:10px;color:var(--text-3);margin-top:4px}.rs-sm-badge{font-size:10px;font-weight:700;white-space:nowrap}.rs-sm-data{display:grid;grid-template-columns:1fr 1fr;gap:12px 8px;padding:12px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}.rs-sm-data span{display:block;font-size:10px;color:var(--text-3);margin-bottom:4px}.rs-sm-data b{font-size:13px;color:var(--text);overflow-wrap:anywhere}.rs-sm-actions{display:flex;gap:7px;flex-wrap:wrap}.rs-sm-actions .btn{flex:1;min-width:95px;justify-content:center;text-align:center}.rs-sm-empty{grid-column:1/-1;text-align:center;border:1px dashed var(--border);padding:30px 12px;border-radius:15px;color:var(--text-3);font-size:12px}.rs-sm-empty strong{display:block;color:var(--text);font-size:15px;margin-bottom:6px}.rs-sm-more{grid-column:1/-1;text-align:center}.rs-sm-more button{min-width:150px}@media(max-width:768px){.rs-sub-overview{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.rs-sub-overview button{padding:11px}.rs-sm-list{grid-template-columns:1fr}.rs-sm-card{padding:13px}}
+</style>
 </head>
 <body>
 
@@ -3378,6 +3381,7 @@ html[data-theme=light] #salaries-cards .rs-pay-card.rs-pay-minimal{--rs-accent:#
  <!-- تعريف التدرّج الذهبي الموحّد للمؤشرات الدائرية -->
  <svg width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true"><defs><linearGradient id="rpGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="var(--gold)"/><stop offset="100%" stop-color="var(--brand-light)"/></linearGradient></defs></svg>
  <!-- مركز القيادة الذكي -->
+ <div id="rs-sub-overview" class="rs-sub-overview" hidden></div>
  <div id="dash-command-center"></div>
  <!-- فاصل: نظرة عامة -->
  <div class="dash-sec-divider"><span><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg> نظرة عامة</span></div>
@@ -3543,11 +3547,20 @@ html[data-theme=light] #salaries-cards .rs-pay-card.rs-pay-minimal{--rs-accent:#
  <div class="cards-grid" id="students-cards"></div>
  </div>
 
+ <!-- SUBSCRIPTION FOLLOW-UP -->
+ <div class="page" id="page-subscriptions-monitor">
+  <div class="sec-header"><span class="sec-title">متابعة الاشتراكات</span><button type="button" class="btn btn-outline btn-sm" onclick="showPage('dashboard')">الواجهة الرئيسية</button></div>
+  <div class="rs-sm-intro"><strong>متابعة الطلبة</strong><small>تصنيف تلقائي حسب تاريخ الاشتراك. لا تُحذف بيانات الطالب أو دفعاته عند الانتهاء.</small></div>
+  <div class="rs-sm-tabs" id="rs-sm-tabs" role="group" aria-label="حالة الاشتراك"></div>
+  <div class="rs-sm-tools"><input class="search-input" id="rs-sm-search" type="search" placeholder="ابحث بالاسم أو المرحلة أو الهاتف…" aria-label="بحث الطلبة" oninput="rsRenderSubscriptionMonitor()"><select id="rs-sm-sort" aria-label="ترتيب الطلبة" onchange="rsRenderSubscriptionMonitor()"><option value="old">الأقدم أولاً</option><option value="new">الأحدث أولاً</option><option value="name">حسب الاسم</option></select></div>
+  <div id="rs-sm-result" class="rs-sm-result" aria-live="polite"></div>
+  <div id="rs-sm-list" class="rs-sm-list"></div>
+ </div>
  <!-- STUDENT PROFILE -->
  <div class="page" id="page-student-profile">
  <div class="sec-header">
  <span class="sec-title"><span style="display:inline-flex;align-items:center;gap:6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> ملف الطالب</span></span>
- <button class="btn btn-outline btn-sm" onclick="showPage('students')">← رجوع</button>
+ <button class="btn btn-outline btn-sm" onclick="rsBackFromStudentProfile()">← رجوع</button>
  </div>
  <div id="student-profile-content"></div>
  </div>
@@ -5490,8 +5503,8 @@ function getAttemptNum(sid, subject, type) {return data.results.filter(function 
 // ══════════════════════════════════════════════
 // NAVIGATION
 // ══════════════════════════════════════════════
-var pageTitles = { dashboard: 'لوحة التحكم', students: 'الطلبة', 'student-profile': 'ملف الطالب', results: 'النتائج', attendance: 'الحضور', teachers: 'المدرسون', fees: 'الاشتراكات والدفعات', expenses: 'المصروفات والأرباح', slips: 'القصاصات', courses: 'الدورات', 'course-detail': 'تفاصيل الدورة', whatsapp: 'إشعارات واتساب', reports: 'التقارير', settings: 'الإعدادات', discipline: 'السلوك والانضباط', schedules: 'الجداول الدراسية' };
-var pageSubs = { dashboard: 'ملخص أداء المركز اليوم', students: 'إدارة بيانات الطلبة وملفاتهم', results: 'الدرجات والتقييمات', 'student-profile': 'الملف الكامل للطالب', attendance: 'تسجيل ومتابعة الحضور اليومي', teachers: 'إدارة المدرسين وأدائهم', fees: 'الاشتراكات والدفعات المالية', expenses: 'المصروفات والأرباح', slips: 'إدارة القصاصات', courses: 'إدارة الدورات والمحتوى', 'course-detail': 'تفاصيل الدورة وتقدّمها', whatsapp: 'إرسال الإشعارات والرسائل', reports: 'التقارير والإحصاءات', settings: 'إعدادات النظام والمعهد', discipline: 'متابعة السلوك والإنذارات', schedules: 'الجداول الدراسية الأسبوعية' };
+var pageTitles = { 'subscriptions-monitor':'متابعة الاشتراكات', dashboard: 'لوحة التحكم', students: 'الطلبة', 'student-profile': 'ملف الطالب', results: 'النتائج', attendance: 'الحضور', teachers: 'المدرسون', fees: 'الاشتراكات والدفعات', expenses: 'المصروفات والأرباح', slips: 'القصاصات', courses: 'الدورات', 'course-detail': 'تفاصيل الدورة', whatsapp: 'إشعارات واتساب', reports: 'التقارير', settings: 'الإعدادات', discipline: 'السلوك والانضباط', schedules: 'الجداول الدراسية' };
+var pageSubs = { 'subscriptions-monitor':'المنتهية والقريبة من الانتهاء والمجمدة', dashboard: 'ملخص أداء المركز اليوم', students: 'إدارة بيانات الطلبة وملفاتهم', results: 'الدرجات والتقييمات', 'student-profile': 'الملف الكامل للطالب', attendance: 'تسجيل ومتابعة الحضور اليومي', teachers: 'إدارة المدرسين وأدائهم', fees: 'الاشتراكات والدفعات المالية', expenses: 'المصروفات والأرباح', slips: 'إدارة القصاصات', courses: 'إدارة الدورات والمحتوى', 'course-detail': 'تفاصيل الدورة وتقدّمها', whatsapp: 'إرسال الإشعارات والرسائل', reports: 'التقارير والإحصاءات', settings: 'إعدادات النظام والمعهد', discipline: 'متابعة السلوك والإنذارات', schedules: 'الجداول الدراسية الأسبوعية' };
 var currentPage = 'dashboard';
 
 
@@ -5519,7 +5532,7 @@ function showPage(name) {
   }
   document.getElementById('page-title').textContent = pageTitles[currentPage] || currentPage;
   var _rzSub = document.getElementById('rz-page-sub');if (_rzSub) {_rzSub.textContent = typeof pageSubs !== 'undefined' && pageSubs[currentPage] ? pageSubs[currentPage] : '';}
-  var renders = { dashboard: renderDashboard, students: renderStudents, results: renderResults, attendance: renderAttendance, teachers: renderTeachers, fees: renderFees, expenses: renderExpenses, slips: renderSlips, courses: renderCourses, whatsapp: renderWhatsapp, reports: renderReports, settings: renderSettings, discipline: renderDisciplinePage, schedules: renderSchedules };
+  var renders = { dashboard: renderDashboard, 'subscriptions-monitor':rsRenderSubscriptionMonitor, students: renderStudents, results: renderResults, attendance: renderAttendance, teachers: renderTeachers, fees: renderFees, expenses: renderExpenses, slips: renderSlips, courses: renderCourses, whatsapp: renderWhatsapp, reports: renderReports, settings: renderSettings, discipline: renderDisciplinePage, schedules: renderSchedules };
   if (renders[currentPage]) renders[currentPage]();
   try {if (typeof rbacApply === 'function') rbacApply();} catch (_ra) {}
   rsUiQueue();
@@ -5796,8 +5809,37 @@ function rsSubFrozen(s) {
 function rsSubFrozenOn(s,date) {
   return !!date && rsSubFreezeHistory(s).some(function(x){return x && x.frozenOn && x.frozenOn<=date && (!x.resumedOn || date<x.resumedOn);});
 }
-function rsSubAttendanceAllowed(s,date) {return !!s && !rsSubFrozenOn(s,date);}
+function rsSubDateValid(v){return typeof v==='string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && daysDiff(v)!==null;}
+function rsSubClass(s,day){
+ day=day||today();
+ if(!s)return 'unknown';
+ if(rsSubFrozen(s))return 'frozen';
+ if(rsSubDateValid(s.subEnd)&&s.subEnd<day)return 'expired';
+ if(rsSubDateValid(s.subEnd)&&s.subEnd<=rsStudentSubAddDays(day,7))return 'soon';
+ return 'current';
+}
+function rsSubListCurrent(s,day){var k=rsSubClass(s,day);return k==='current'||k==='soon';}
+function rsSubScopedStudents(){var list=data.students||[];return typeof Perms!=='undefined'&&Perms.isScoped()?Perms.scopeStudents(list):list;}
+function rsSubAttendanceAllowed(s,date) {
+ if(!s||!rsSubDateValid(date)||rsSubFrozenOn(s,date))return false;
+ var now=today();
+ // Historical records remain available for correction after renewal/expiry.
+ if(date<now && (data.attendance||[]).some(function(a){return String(a.studentId)===String(s.id)&&a.date===date;}))return true;
+ if(rsSubDateValid(s.subStart)&&date<s.subStart)return false;
+ if(rsSubDateValid(s.subEnd)&&date>s.subEnd)return false;
+ return true;
+}
 function rsSubAttendanceRecordActive(a){var s=gS(a.studentId);return !s || !rsSubFrozenOn(s,a.date);}
+
+var rsSmMode='expired',rsSmLimit=40,rsSmProfileBack=false;
+function rsSmGroups(list,day){var result={current:[],soon:[],expired:[],frozen:[]};list.forEach(function(s){var k=rsSubClass(s,day);if(result[k])result[k].push(s);});return result;}
+function rsOpenSubscriptionMonitor(mode){if(!rsAllow('students.view'))return;rsSmMode=['expired','soon','frozen'].indexOf(mode)>=0?mode:'expired';rsSmLimit=40;var q=document.getElementById('rs-sm-search');if(q)q.value='';showPage('subscriptions-monitor');}
+function rsSmChange(mode){if(['expired','soon','frozen'].indexOf(mode)<0)return;rsSmMode=mode;rsSmLimit=40;rsRenderSubscriptionMonitor();}
+function rsSmOpenProfile(id){if(!rsAllow('students.view')||!rsAllowStudent(id))return;rsSmProfileBack=true;openStudentProfile(id);}
+function rsBackFromStudentProfile(){var back=rsSmProfileBack;rsSmProfileBack=false;showPage(back?'subscriptions-monitor':'students');}
+function rsRenderSubscriptionOverview(){var root=document.getElementById('rs-sub-overview');if(!root)return;if(!rsCan('students.view')){root.hidden=true;root.innerHTML='';return;}var g=rsSmGroups(rsSubScopedStudents(),today());root.hidden=false;var icons={current:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/>',expired:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18m-12 4 6 4m0-4-6 4"/>',soon:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',frozen:'<path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 3 3-3M9 20l3-3 3 3"/>'};var rows=[['current','الطلبة الحاليون',g.current.length+g.soon.length,'var(--success)','قائمة الطلبة'],['expired','المنتهية اشتراكاتهم',g.expired.length,'var(--danger)','متابعة التجديد'],['soon','قاربت على الانتهاء',g.soon.length,'var(--warning)','خلال 7 أيام'],['frozen','الاشتراكات المجمدة',g.frozen.length,'var(--info)','إعادة التفعيل']];root.innerHTML=rows.map(function(r){var action=r[0]==='current'?"showPage('students')":"rsOpenSubscriptionMonitor('"+r[0]+"')";return '<button type="button" onclick="'+action+'"><div class="rs-so-top"><span class="rs-so-label">'+r[1]+'</span><svg viewBox="0 0 24 24" fill="none" stroke="'+r[3]+'" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[r[0]]+'</svg></div><b class="rs-so-num" style="color:'+r[3]+'">'+r[2]+'</b><span class="rs-so-hint">'+r[4]+' ←</span></button>';}).join('');}
+function rsRenderSubscriptionMonitor(){var listEl=document.getElementById('rs-sm-list'),tabs=document.getElementById('rs-sm-tabs');if(!listEl||!tabs)return;if(!rsCan('students.view')){listEl.innerHTML='';tabs.innerHTML='';return;}var g=rsSmGroups(rsSubScopedStudents(),today()),labels={expired:'منتهية',soon:'قريبة الانتهاء',frozen:'مجمدة'};tabs.innerHTML=['expired','soon','frozen'].map(function(k){return '<button type="button" aria-pressed="'+(rsSmMode===k)+'" onclick="rsSmChange(\''+k+'\')">'+labels[k]+'<b>'+g[k].length+'</b></button>';}).join('');var q=(document.getElementById('rs-sm-search').value||'').trim().toLowerCase(),sort=document.getElementById('rs-sm-sort').value,finance=Perms.canFinance(),canRenew=rsCan('students.edit')&&rsCan('payments.edit');var rows=(g[rsSmMode]||[]).filter(function(s){return !q||[s.fname,s.lname,s.fname+' '+s.lname,s.stage,s.grade,s.phone,s.parentPhone,s.parentName].join(' ').toLowerCase().indexOf(q)>=0;});function key(s){return rsSmMode==='frozen'?(rsSubFrozen(s)||{}).frozenOn||'':s.subEnd||'';}rows.sort(function(a,b){return sort==='name'?String(a.fname+' '+a.lname).localeCompare(String(b.fname+' '+b.lname),'ar'):(sort==='new'?-1:1)*key(a).localeCompare(key(b));});document.getElementById('rs-sm-result').textContent=rows.length+' من '+(g[rsSmMode]||[]).length+' طالب — '+labels[rsSmMode];if(!rows.length){listEl.innerHTML='<div class="rs-sm-empty"><strong>لا توجد اشتراكات '+labels[rsSmMode]+'</strong>'+(q?'جرّب تغيير البحث.':'تظهر الاشتراكات المطابقة هنا تلقائياً.')+'</div>';return;}function field(k,v){return '<div><span>'+k+'</span><b>'+rzEscHTML(String(v))+'</b></div>';}listEl.innerHTML=rows.slice(0,rsSmLimit).map(function(s){var id=Number(s.id),name=((s.fname||'')+' '+(s.lname||'')).trim(),f=rsSubFrozen(s),days=daysDiff(s.subEnd),status=rsSmMode==='expired'?'منتهٍ':rsSmMode==='soon'?'قارب الانتهاء':'مجمّد',color=rsSmMode==='expired'?'var(--danger)':rsSmMode==='soon'?'var(--warning)':'var(--info)',details=f?field('تاريخ التجميد',f.frozenOn)+field('الأيام المحفوظة',Number(f.remainingDays)||0):field('تاريخ انتهاء الاشتراك',s.subEnd||'—')+field(rsSmMode==='expired'?'مدة الانتهاء':'المدة المتبقية',days===0?'ينتهي اليوم':Math.abs(days)+' يوم');if(finance)details+=field('قيمة الاشتراك',fmt(Number(s.subPrice)||0)+' د.ع')+field('متبقي الاشتراك',fmt(Math.max(0,(Number(s.subPrice)||0)-(Number(s.subPaid)||0)))+' د.ع');var actions='';if(canRenew&&rsSmMode==='expired')actions+='<button type="button" class="btn btn-gold btn-sm" onclick="renewStudentSubscription('+id+')">تجديد الاشتراك</button>';if(canRenew&&f)actions+='<button type="button" class="btn btn-gold btn-sm" onclick="rsChangeSubFreeze('+id+',true)">إعادة التفعيل</button>';if(!f&&rsSubCanRenew(s))actions+='<button type="button" class="btn btn-wa btn-sm" onclick="sendSubExpiryWA('+id+')">تذكير واتساب</button>';actions+='<button type="button" class="btn btn-outline btn-sm" onclick="rsSmOpenProfile('+id+')">ملف الطالب</button>';return '<article class="rs-sm-card"><div class="rs-sm-head"><div class="rs-sm-avatar" aria-hidden="true">'+rzEscHTML(name.charAt(0)||'ط')+'</div><div class="rs-sm-name"><button type="button" onclick="rsSmOpenProfile('+id+')">'+rzEscHTML(name)+'</button><small>'+rzEscHTML([s.stage,s.grade].filter(Boolean).join(' · ')||'—')+'</small></div><span class="rs-sm-badge" style="color:'+color+'">'+status+'</span></div><div class="rs-sm-data">'+details+'</div><div class="rs-sm-actions">'+actions+'</div></article>';}).join('')+(rows.length>rsSmLimit?'<div class="rs-sm-more"><button class="btn btn-outline" type="button" onclick="rsSmLimit+=40;rsRenderSubscriptionMonitor()">عرض المزيد ('+(rows.length-rsSmLimit)+')</button></div>':'');}
+
 function rsSubFrozenBadge(s) {
   var f=rsSubFrozen(s);
   return f ? '<span class="badge badge-warning">مجمد — متبقي '+Number(f.remainingDays)+' يوم</span>' : '';
@@ -6485,7 +6527,7 @@ function renderCommandCenter() {
         icon: '<path d="M5 22h14"/><path d="M5 2h14"/><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/>',
         title: 'اشتراكات منتهية',
         sub: expired.length + ' طالب انتهى اشتراكه ويحتاج للتجديد',
-        btn: 'متابعة', action: "showPage('whatsapp')" });
+        btn: 'متابعة', action: "rsOpenSubscriptionMonitor('expired')" });
     }
     // 2) اشتراكات تقارب الانتهاء (خلال 7 أيام)
     var soon = students.filter(function (s) {var d = daysDiff(s.subEnd);return !rsSubFrozen(s) && d !== null && d >= 0 && d <= 7;});
@@ -6494,7 +6536,7 @@ function renderCommandCenter() {
         icon: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
         title: 'اشتراكات تقارب الانتهاء',
         sub: soon.length + ' اشتراك ينتهي خلال 7 أيام',
-        btn: 'إشعار', action: "showPage('whatsapp')" });
+        btn: 'إشعار', action: "rsOpenSubscriptionMonitor('soon')" });
     }
     // 3) مبالغ مستحقة غير محصّلة
     var debtors = students.filter(function (s) {return (s.subPrice || 0) - (s.subPaid || 0) > 0;});
@@ -6520,7 +6562,7 @@ function renderCommandCenter() {
         btn: 'تسجيل', action: "showPage('attendance')" });
     }
     // 5) نسبة حضور منخفضة اليوم
-    var todayAtt = data.attendance.filter(function (a) {return a.date === td && rsSubAttendanceRecordActive(a);});
+    var todayAtt = data.attendance.filter(function (a) {return a.date === td && rsSubAttendanceAllowed(gS(a.studentId),td);});
     if (todayAtt.length >= 5) {
       var presToday = todayAtt.filter(function (a) {return a.status === 'present';}).length;
       var rateToday = Math.round(presToday / todayAtt.length * 100);
@@ -6756,7 +6798,7 @@ var RBAC_ROLES = {
 
 /* أي صلاحية يتطلبها كل قسم (للحجب المركزي عبر showPage) */
 var RBAC_PAGE_PERM = {
-  dashboard: null, whatsapp: 'students.view', settings: 'settings.edit',
+  dashboard: null, 'subscriptions-monitor':'students.view', whatsapp: 'students.view', settings: 'settings.edit',
   students: 'students.view', 'student-profile': 'students.view',
   attendance: 'attendance.manage', slips: 'attendance.manage',
   results: 'results.view', discipline: 'behavior.view',
@@ -7966,7 +8008,7 @@ function rsUnmatchedSalaryTotal(){
 
 function renderDashboard() {
   var td = today();
-  var todayAtt = data.attendance.filter(function (a) {return a.date === td && rsSubAttendanceRecordActive(a);});
+  var todayAtt = data.attendance.filter(function (a) {return a.date === td && rsSubAttendanceAllowed(gS(a.studentId),td);});
   var present = todayAtt.filter(function (a) {return a.status === 'present';}).length;
   var absent = todayAtt.filter(function (a) {return a.status === 'absent';}).length;
   var excused = todayAtt.filter(function (a) {return a.status === 'excused';}).length;
@@ -7989,6 +8031,7 @@ function renderDashboard() {
   document.getElementById('dash-greeting').textContent = greeting + ' — ' + (data.settings.instName || 'راصد');
   document.getElementById('dash-date').textContent = dateStr;
   try {renderCommandCenter();} catch (ccE) {}
+  rsRenderSubscriptionOverview();
 
   // ── شاشة الترحيب للمستخدم الجديد ──
   var welcomeEl = document.getElementById('dash-welcome');
@@ -8011,8 +8054,8 @@ function renderDashboard() {
   // ── بطاقات الإحصاء ──
   document.getElementById('stats-grid').innerHTML =
   '<div class="stat-card" onclick="showPage(\'students\')" style="cursor:pointer">' +
-  '<div class="stat-icon" style="background:rgba(99,179,237,0.15);border:1px solid rgba(99,179,237,0.3)"><svg viewBox="0 0 24 24" fill="none" stroke="#63b3ed" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div><div class="stat-label">الطلبة</div>' +
-  '<div class="stat-value">' + data.students.length + '</div>' +
+  '<div class="stat-icon" style="background:rgba(99,179,237,0.15);border:1px solid rgba(99,179,237,0.3)"><svg viewBox="0 0 24 24" fill="none" stroke="#63b3ed" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div><div class="stat-label">الطلبة الحاليون</div>' +
+  '<div class="stat-value">' + rsSubScopedStudents().filter(function(s){return rsSubListCurrent(s,td);}).length + '</div>' +
   '<div class="stat-sub" style="color:var(--success)">' + present + ' حاضر / ' + excused + ' بعلم ولي الأمر اليوم</div>' +
   '</div>' +
   '<div class="stat-card" onclick="showPage(\'teachers\')" style="cursor:pointer">' +
@@ -8128,7 +8171,7 @@ function renderDashboard() {
   var expiring = data.students.filter(function (s) {
     if (!s.subEnd || rsSubFrozen(s)) return false;
     var d = daysDiff(s.subEnd);
-    return d !== null && d <= 14;
+    return d !== null && d >= 0 && d <= 14;
   }).sort(function (a, b) {return daysDiff(a.subEnd) - daysDiff(b.subEnd);}).slice(0, 4);
   var expEl = document.getElementById('dash-expiring');
   if (!expiring.length) {
@@ -8276,6 +8319,7 @@ function renderStudents() {
   var sortF = (document.getElementById('filter-sort') ? document.getElementById('filter-sort').value : '') || 'name';
   var _baseStudents = typeof Perms !== 'undefined' && Perms.isScoped() ? Perms.scopeStudents(data.students) : data.students;
   _ensureIdx(); // PERF: build index once before loop
+  _baseStudents=_baseStudents.filter(function(s){return rsSubListCurrent(s,today());});
   var list = _baseStudents.filter(function (s) {
     if (q) {var h = (s.fname + ' ' + s.lname + ' ' + (s.phone || '') + ' ' + (s.parentName || '') + ' ' + (s.parentPhone || '')).toLowerCase();if (!h.includes(q)) return false;}
     if (stageF && (s.stage || 'ابتدائي') !== stageF) return false;
@@ -8291,9 +8335,9 @@ function renderStudents() {
     return (a.fname + a.lname).localeCompare(b.fname + b.lname, 'ar');
   });
   var statsEl = document.getElementById('student-filter-stats');
-  if (statsEl) {var hasF = q || stageF || feesF || attF;statsEl.textContent = hasF ? 'يُعرض ' + list.length + ' من أصل ' + data.students.length + ' طالب' : '';}
+  if (statsEl) {var hasF = q || stageF || feesF || attF;statsEl.textContent = hasF ? 'يُعرض ' + list.length + ' من أصل ' + _baseStudents.length + ' طالب' : '';}
   var el = document.getElementById('students-cards');
-  if (!list.length) {var msg = q || stageF || feesF || attF ? 'لا توجد نتائج مطابقة' : 'لا يوجد طلبة حتى الآن';var desc = q || stageF || feesF || attF ? 'جرّب تغيير خيارات البحث أو الفلتر' : 'ابدأ بإضافة أول طالب لمتابعة حضوره ودرجاته ومدفوعاته';el.innerHTML = emptyState({ emoji: '🎓', title: msg, desc: desc, btnLabel: q || stageF || feesF || attF ? null : 'إضافة طالب', btnAction: "openModal('add-student')" });return;}
+  if (!list.length) {var msg = q || stageF || feesF || attF ? 'لا توجد نتائج مطابقة' : 'لا يوجد طلبة حاليون';var desc = q || stageF || feesF || attF ? 'جرّب تغيير خيارات البحث أو الفلتر' : 'يمكنك إضافة طالب أو مراجعة الاشتراكات المنتهية والمجمدة من الواجهة الرئيسية';el.innerHTML = emptyState({ emoji: '🎓', title: msg, desc: desc, btnLabel: q || stageF || feesF || attF ? null : 'إضافة طالب', btnAction: "openModal('add-student')" });return;}
   /* PERF: paginate — render only visible chunk */
   var totalCount = list.length;
   var showCount = Math.min(_stuShown, totalCount);
@@ -8449,7 +8493,7 @@ async function saveEditStudent() {
   if (financialChanged) {
     await logFinancialAudit('student_subscription_update', financialAuditActor(), beforeStudent, cloneFinancialData(data.students[idx]));
   }
-  save();closeModal('edit-student');renderStudents();toast('تم تحديث بيانات الطالب');
+  save();closeModal('edit-student');renderStudents();if(currentPage==='subscriptions-monitor')rsRenderSubscriptionMonitor();toast('تم تحديث بيانات الطالب');
 }
 function delStudent(id) {
   if (typeof Perms !== 'undefined' && !Perms.require('students.delete')) return;
@@ -9726,7 +9770,7 @@ function rsOpenAttendanceTimeEditor(type,id){
   if(!person){toast('السجل غير موجود');return;}
   var rec, st, times;
   if(type==='student'){
-    if(!rsSubAttendanceAllowed(person,date)){toast('اشتراك الطالب مجمد في هذا التاريخ');return;}
+    if(!rsSubAttendanceAllowed(person,date)){toast('الاشتراك غير متاح للحضور في هذا التاريخ');return;}
     rec=(data.attendance||[]).find(function(a){return String(a.studentId)===String(id)&&a.date===date;});
     st=attState[id]||(rec&&rec.status)||'absent';
     times=rsStudentTimes(id,date);
@@ -9780,7 +9824,7 @@ function rsSaveAttendanceTimeCorrection(){
   var rec,st,person,name,beforeIn,beforeOut;
   if(ctx.type==='student'){
     person=gS(ctx.id);if(!person)return fail('الطالب غير موجود');
-    if(!rsSubAttendanceAllowed(person,ctx.date))return fail('اشتراك الطالب مجمد في هذا التاريخ');
+    if(!rsSubAttendanceAllowed(person,ctx.date))return fail('الاشتراك غير متاح للحضور في هذا التاريخ');
     rec=data.attendance.find(function(a){return String(a.studentId)===String(ctx.id)&&a.date===ctx.date;});
     st=attState[ctx.id]||(rec&&rec.status)||'absent';
     if(st!=='present'&&st!=='late')return fail('لا يمكن تعديل وقت طالب غير حاضر');
@@ -11481,7 +11525,7 @@ function sendResultWA(rid) {
 }
 function sendAbsentWA(sid) {
   var s = gS(sid);if (!s) {toast('طالب غير موجود');return;}
-  if(!rsSubAttendanceAllowed(s,today())){toast('اشتراك الطالب مجمد');return;}
+  if(!rsSubAttendanceAllowed(s,today())){toast('اشتراك الطالب غير متاح للحضور اليوم');return;}
   var rate = attRate(sid);
   var tmpl = data.settings && data.settings.templates ? data.settings.templates.absent : '';
   var msg = tmpl ? tmpl.replace('{اسم}', s.fname + ' ' + s.lname).replace('{تاريخ}', today()) : 'السلام عليكم ولي أمر الطالب ' + s.fname + ' ' + s.lname + '\n\nغائب اليوم ' + today() + '\n' + (rate !== null ? 'نسبة الحضور: ' + rate + '%\n' : '') + '\nنرجو التواصل معنا.\nمع تحيات ' + (data.settings.instName || 'راصد') + ' ';
@@ -12499,8 +12543,9 @@ function renderAttGrid() {
     var ar = data.attendance[ai];
     if (ar.date === dv) _attByDate[ar.studentId] = ar;
   }
-  data.students.forEach(function (s) {if (!rsSubAttendanceAllowed(s,dv)){delete attState[s.id];return;}if (attState[s.id] === undefined) {var ex = _attByDate[s.id];attState[s.id] = ex ? ex.status : 'absent';}});
-  var filtered = data.students.filter(function (s) {
+  var rsAttRoster=rsSubScopedStudents();
+  rsAttRoster.forEach(function (s) {if (!rsSubAttendanceAllowed(s,dv)){delete attState[s.id];return;}if (attState[s.id] === undefined) {var ex = _attByDate[s.id];attState[s.id] = ex ? ex.status : 'absent';}});
+  var filtered = rsAttRoster.filter(function (s) {
     if(!rsSubAttendanceAllowed(s,dv))return false;
     if (attSearch) {var h = (s.fname + ' ' + s.lname + ' ' + (s.phone || '') + ' ' + (s.parentPhone || '')).toLowerCase();if (!h.includes(attSearch)) return false;}
     if (stageF && (s.stage || 'ابتدائي') !== stageF) return false;
@@ -12508,7 +12553,7 @@ function renderAttGrid() {
     return true;
   });
   var statsEl = document.getElementById('att-filter-stats');
-  if (statsEl) {var hasF = attSearch || statusF || stageF;statsEl.textContent = hasF ? 'يُعرض ' + filtered.length + ' من أصل ' + data.students.length + ' طالب' : '';}
+  if (statsEl) {var hasF = attSearch || statusF || stageF;statsEl.textContent = hasF ? 'يُعرض ' + filtered.length + ' من أصل ' + rsAttRoster.filter(function(s){return rsSubAttendanceAllowed(s,dv);}).length + ' طالب' : '';}
   if (!filtered.length) {g.innerHTML = "<div class=\"empty\"><div class=\"empty-icon\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" y1=\"21\" x2=\"16.65\" y2=\"16.65\"/></svg></div><p>لا توجد نتائج مطابقة</p></div>";return;}
   /* PERF: paginate attendance grid */
   var attTotal = filtered.length;
@@ -12571,7 +12616,7 @@ var _attNotifType = null;
 function openAttNotifyModal(sid, type, msg) {
   var s = gS(sid);
   if (!s) {toast('طالب غير موجود');return;}
-  if(!rsSubAttendanceAllowed(s,today())){toast('اشتراك الطالب مجمد');return;}
+  if(!rsSubAttendanceAllowed(s,today())){toast('اشتراك الطالب غير متاح للحضور اليوم');return;}
   _attNotifSid = sid;
   _attNotifType = type;
   var nameEl = document.getElementById('att-notify-student');
@@ -12607,7 +12652,7 @@ function sendAttendanceWA(sid, type) {
   if(!rsAllow('attendance.manage')||!rsAllowStudent(sid))return;
   var s=gS(sid);if(!s)return;
   var date=today();
-  if(!rsSubAttendanceAllowed(s,date)){toast('اشتراك الطالب مجمد');return;}
+  if(!rsSubAttendanceAllowed(s,date)){toast('اشتراك الطالب غير متاح للحضور في هذا التاريخ');return;}
   var shown=document.getElementById('att-date');
   if(shown && shown.value && shown.value!==date){toast('إشعار الوصول والانصراف متاح لتاريخ اليوم فقط');return;}
   var rec=data.attendance.find(function(a){return String(a.studentId)===String(sid)&&a.date===date;});
@@ -12651,7 +12696,7 @@ function notifyDeparture(sid) {
 function notifyExcused(sid) {
   var s = gS(sid);
   if (!s) {toast('طالب غير موجود');return;}
-  if(!rsSubAttendanceAllowed(s,today())){toast('اشتراك الطالب مجمد');return;}
+  if(!rsSubAttendanceAllowed(s,today())){toast('اشتراك الطالب غير متاح للحضور اليوم');return;}
   var nl = '\n';
   var msg = 'السلام عليكم ولي أمر الطالب ' + s.fname + ' ' + s.lname + nl;
   msg += nl + 'نُعلمكم بأن غياب ابنكم اليوم ' + today() + ' قد تم تسجيله بعلمكم.' + nl;
@@ -12663,7 +12708,7 @@ function notifyExcused(sid) {
 function notifyLate(sid) {
   var s = gS(sid);
   if (!s) {toast('طالب غير موجود');return;}
-  if(!rsSubAttendanceAllowed(s,today())){toast('اشتراك الطالب مجمد');return;}
+  if(!rsSubAttendanceAllowed(s,today())){toast('اشتراك الطالب غير متاح للحضور اليوم');return;}
   var nl = '\n';
   var msg = 'السلام عليكم ولي أمر الطالب ' + s.fname + ' ' + s.lname + nl;
   msg += nl + 'نُعلمكم بأن ابنكم حضر متأخراً اليوم ' + today() + '.' + nl;
@@ -12700,7 +12745,7 @@ function notifyAllDeparture() {
 function cycleAtt(id) {
   if (!rsAllow('attendance.manage') || !rsAllowStudent(id))return;
   var dateEl=document.getElementById('att-date'), date=dateEl&&dateEl.value||today();
-  if(!rsSubAttendanceAllowed(gS(id),date)){toast('اشتراك الطالب مجمد في هذا التاريخ');return;}
+  if(!rsSubAttendanceAllowed(gS(id),date)){toast('الاشتراك غير متاح للحضور في هذا التاريخ');return;}
   var order = ['absent', 'present', 'excused', 'late'];
   var cur = attState[id] || 'absent';
   var idx = order.indexOf(cur);
@@ -14102,6 +14147,7 @@ var _cloudPullTimer = null;
 
 var _renderMap = {
   dashboard: function () {renderDashboard();},
+  'subscriptions-monitor':function(){rsRenderSubscriptionMonitor();},
   students: function () {renderStudents();},
   results: function () {renderResults();},
   attendance: function () {renderAttendance();},
@@ -21754,5 +21800,5 @@ setTimeout(rsPaint,0);
 })();
 
 </script>
-</body>
-</html>
+<script id="rs-sub-monitor-rollover">(function(){var day=today();function check(){if(typeof _appReady==='undefined'||!_appReady)return;var next=today();if(next===day)return;var old=day;day=next;if(currentPage==='dashboard'||currentPage==='students'||currentPage==='subscriptions-monitor')renderCurrentPage();else if(currentPage==='attendance'){var el=document.getElementById('att-date');if(el&&el.value===old&&!Object.keys(attState||{}).length){el.value=next;attDateChanged();}else renderAttendance();}}window.addEventListener('focus',check);document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')check();});setInterval(check,60000);})();</script>
+</body></html>
