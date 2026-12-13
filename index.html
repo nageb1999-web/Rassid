@@ -3856,9 +3856,9 @@ html[data-theme=light] #salaries-cards .rs-pay-card.rs-pay-minimal{--rs-accent:#
  <span id="tatt-date-badge" style="font-size:10px;padding:4px 10px;border-radius:20px;background:rgba(167,139,250,0.12);color:var(--purple)"></span>
  <button class="btn btn-purple btn-sm" onclick="showTAttHistory()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> الأيام السابقة</button>
  </div>
- <div style="font-size:10px;color:var(--muted);margin-bottom:10px"><span style="display:inline-flex;align-items:center;gap:4px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg> اضغط على المدرس لتبديل الحالة — يُسجَّل وقت الحضور تلقائياً</div>
+ <div style="font-size:10px;color:var(--muted);margin-bottom:10px"><span style="display:inline-flex;align-items:center;gap:4px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg> اضغط على الحالة لتسجيل الحضور فوراً بتوقيت بغداد — الأوقات محفوظة تلقائياً</div>
  <div class="att-grid" id="tatt-grid"></div>
- <div class="save-bar"><button class="save-btn" onclick="saveTAttendance()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> حفظ حضور المدرسين</button></div>
+ <div class="save-bar"><button class="save-btn" onclick="saveTAttendance()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> تثبيت غياب غير المسجلين</button></div>
  </div>
  </div>
 
@@ -5401,8 +5401,12 @@ function attRate(sid) {_ensureIdx();var r = (_dataIdx.att[sid]||[]).filter(rsSub
 function attStatusLabel(status) {return status === 'present' ? 'حاضر' : status === 'excused' ? 'غياب بعلم ولي الأمر' : status === 'late' ? 'متأخر' : 'غائب';}
 function attStatusColor(status) {return status === 'present' ? 'var(--success)' : status === 'excused' ? '#d4a017' : status === 'late' ? 'var(--purple)' : 'var(--danger)';}
 function attStatusBg(status) {return status === 'present' ? 'rgba(52,211,153,0.12)' : status === 'excused' ? 'rgba(212,160,23,0.12)' : status === 'late' ? 'rgba(139,92,246,0.12)' : 'rgba(248,113,113,0.12)';}
+function rsTeacherClock(now){
+  var d=new Date((now===undefined?Date.now():Number(now))+3*60*60*1000), iso=d.toISOString();
+  return {date:iso.slice(0,10),time:iso.slice(11,16)};
+}
 function teacherAttendanceMonth(inputId) {
-  var month = today().slice(0, 7);
+  var month = rsTeacherClock().date.slice(0, 7);
   var input = inputId && document.getElementById(inputId);
   if (!input) return month;
   if (input.dataset.manualMonth && input.value) return input.value;
@@ -7354,7 +7358,7 @@ function rsUiPermission(onclick) {
     [/cycleTopicStatus|saveTopicDates|openTopicDatesModal/,'courses.progress'],
     [/openScheduleModal|saveSchedule|deleteSchedule/,'courses.manage'],
     [/saveViolation|deleteViolation|openAddViolationModal|saveBehavior/,'behavior.manage'],
-    [/saveTAttendance|toggleTAtt|setTAttTime/,'teachers.manage'],
+    [/saveTAttendance|toggleTAtt|setTAttTime|rsMarkTeacherDeparture/,'teachers.manage'],
     [/saveAttendance|cycleAtt|toggleAtt|saveSlip|markSlipDone|deleteSlip/,'attendance.manage'],
     [/addResult|delResult/,'results.manage'],
     [/restoreFromCloud|restoreFromText|restoreInternalBackup|importJSON|cloudBackupNow|toggleAutoBackup/,'settings.edit']
@@ -9765,7 +9769,7 @@ function rsOpenAttendanceTimeEditor(type,id){
   if(!rsCanCorrectAttendanceTime()){toast('تصحيح وقت الحضور متاح لمالك المعهد فقط');return;}
   if(type!=='student' && type!=='teacher')return;
   var dateEl=document.getElementById(type==='student'?'att-date':'tatt-date');
-  var date=dateEl&&dateEl.value || today();
+  var date=dateEl&&dateEl.value || (type==='teacher'?rsTeacherClock().date:today());
   var person=type==='student'?gS(id):gT(id);
   if(!person){toast('السجل غير موجود');return;}
   var rec, st, times;
@@ -9775,9 +9779,10 @@ function rsOpenAttendanceTimeEditor(type,id){
     st=attState[id]||(rec&&rec.status)||'absent';
     times=rsStudentTimes(id,date);
   }else{
-    rec=(data.teacherAttendance||[]).find(function(a){return String(a.teacherId)===String(id)&&a.date===date;});
-    st=tattState[id]||(rec&&rec.status)||'absent';
-    times=tattTimes[id]?tattTimes[id]:{in:rec&&rec.time||'',out:rec&&rec.timeOut||''};
+    if(rsTeacherDuplicateConflict(id,date)){toast('توجد سجلات متعارضة لهذا المدرس؛ راجع المزامنة');return;}
+    rec=rsTeacherSavedRecord(id,date);
+    st=rec&&rec.status||'absent';
+    times={in:rec&&rec.time||'',out:rec&&rec.timeOut||''};
   }
   if(type==='student' && st!=='present' && st!=='late'){
     toast('حدد حالة حاضر أو متأخر أولاً');return;
@@ -9785,7 +9790,7 @@ function rsOpenAttendanceTimeEditor(type,id){
   if(type==='teacher' && st!=='present'){
     toast('حدد حالة حاضر أولاً');return;
   }
-  _rsTimeEditorContext={type:type,id:id,date:date};
+  _rsTimeEditorContext={type:type,id:id,date:date,teacherRecordSignature:type==='teacher'?rsTeacherRecordSignature(rec):null};
   var el=document.getElementById('rs-att-time-editor');
   if(!el){el=document.createElement('div');el.id='rs-att-time-editor';el.className='rs-att-time-overlay';document.body.appendChild(el);}
   el.innerHTML='<div class="rs-att-time-panel" role="dialog" aria-modal="true" aria-labelledby="rs-att-edit-title">'+
@@ -9795,7 +9800,7 @@ function rsOpenAttendanceTimeEditor(type,id){
       '<div><label for="rs-att-input-in">وقت الدخول</label><input class="rs-att-time-field" id="rs-att-input-in" type="time" step="60"></div>'+
       '<div><label for="rs-att-input-out">وقت الخروج</label><input class="rs-att-time-field" id="rs-att-input-out" type="time" step="60"></div>'+
     '</div>'+
-    '<div class="rs-att-time-help">يُسجّل وقت الوصول تلقائياً عند الضغط على «حاضر» في يومه. تستطيع تصحيح الوقت هنا، وسيُحتفظ بالتعديل عند إرسال الإشعارات أو إعادة حفظ الحضور. يمكن ترك وقت الخروج فارغاً.</div>'+
+    '<div class="rs-att-time-help">يُسجّل وقت الوصول تلقائياً عند الضغط على «حاضر» في يومه. يستطيع المالك تصحيح الوقت هنا، وسيُحتفظ بالتعديل عند إرسال الإشعارات أو إعادة حفظ الحضور. يمكن ترك وقت الخروج فارغاً.</div>'+
     '<div class="rs-att-time-error" id="rs-att-time-error" role="alert"></div>'+
     '<div class="rs-att-time-buttons"><button class="btn btn-outline" onclick="rsCloseAttendanceTimeEditor()">إلغاء</button><button class="btn btn-primary" onclick="rsSaveAttendanceTimeCorrection()">حفظ التصحيح</button></div>'+
     '</div>';
@@ -9821,6 +9826,7 @@ function rsSaveAttendanceTimeCorrection(){
   if(!rsCorrectTimeValid(tIn)||!rsCorrectTimeValid(tOut))return fail('أدخل الوقت بصيغة صحيحة');
   if(tOut && !tIn)return fail('يجب تحديد وقت الدخول قبل وقت الخروج');
   if(tOut && tIn && tOut<tIn)return fail('وقت الخروج يسبق وقت الدخول؛ يرجى التحقق');
+  if(ctx.type==='teacher')return rsCommitTeacherTimeCorrection(ctx,tIn,tOut,fail);
   var rec,st,person,name,beforeIn,beforeOut;
   if(ctx.type==='student'){
     person=gS(ctx.id);if(!person)return fail('الطالب غير موجود');
@@ -9834,16 +9840,6 @@ function rsSaveAttendanceTimeCorrection(){
     rec.status=st;
     rec.arrivalTime=tIn;rec.departTime=tOut;
     rsSetStudentTimes(ctx.id,ctx.date,tIn,tOut);
-  }else{
-    person=gT(ctx.id);if(!person)return fail('المدرس غير موجود');
-    rec=data.teacherAttendance.find(function(a){return String(a.teacherId)===String(ctx.id)&&a.date===ctx.date;});
-    st=tattState[ctx.id]||(rec&&rec.status)||'absent';
-    if(st!=='present')return fail('لا يمكن تعديل وقت مدرس غائب');
-    var current2=tattTimes[ctx.id]||{in:rec&&rec.time||'',out:rec&&rec.timeOut||''};
-    beforeIn=current2.in||'';beforeOut=current2.out||'';
-    if(!rec){rec={id:data.nextId.teacherAtt++,teacherId:ctx.id,date:ctx.date,status:'present'};data.teacherAttendance.push(rec);}
-    rec.status='present';rec.time=tIn;rec.timeOut=tOut;
-    tattTimes[ctx.id]={in:tIn,out:tOut};
   }
   name=person.fname+' '+person.lname;
   rsCloseAttendanceTimeEditor();
@@ -9885,6 +9881,11 @@ function switchAttTab(tab, btn) {
 var tattState = {};
 // time tracking per teacher
 var tattTimes = {};
+function rsTeacherRecords(id,date){return (data.teacherAttendance||[]).filter(function(a){return String(a.teacherId)===String(id)&&a.date===date;});}
+function rsTeacherSavedRecord(id,date){var rows=rsTeacherRecords(id,date);return rows.length?rows[rows.length-1]:null;}
+function rsTeacherRecordSignature(r){return r?JSON.stringify([String(r.id),r.status,r.time||'',r.timeOut||'',r.previousArrivalTime||'',r.previousDepartureTime||'']):'';}
+function rsTeacherDuplicateConflict(id,date){var rows=rsTeacherRecords(id,date);return rows.length>1;}
+
 
 function tAttDateChanged() {
   tattState = {};tattTimes = {};
@@ -9893,7 +9894,7 @@ function tAttDateChanged() {
 
 function renderTAttGrid() {
   var dateInput = document.getElementById('tatt-date');
-  var currentDate = today();
+  var currentDate = rsTeacherClock().date;
   if (!dateInput.value) dateInput.value = currentDate;
   var dv = dateInput.value;
   var badge = document.getElementById('tatt-date-badge');
@@ -9901,11 +9902,9 @@ function renderTAttGrid() {
   var g = document.getElementById('tatt-grid');
   if (!data.teachers.length) {g.innerHTML = emptyState({ emoji: '👨‍🏫', title: 'لا يوجد مدرسون حتى الآن', desc: 'أضف مدرسين لربطهم بالدورات والجداول', btnLabel: 'إضافة مدرس', btnAction: "openModal('add-teacher')" });return;}
   data.teachers.forEach(function (t) {
-    if (tattState[t.id] === undefined) {
-      var ex = data.teacherAttendance.find(function (a) {return a.teacherId === t.id && a.date === dv;});
-      tattState[t.id] = ex ? ex.status : 'absent';
-      tattTimes[t.id] = { in: (ex ? ex.time : '') || '', out: (ex ? ex.timeOut : '') || '' };
-    }
+    var ex = rsTeacherSavedRecord(t.id,dv);
+    tattState[t.id] = ex ? ex.status : 'absent';
+    tattTimes[t.id] = {in:ex&&ex.status==='present'?ex.time||'':'',out:ex&&ex.status==='present'?ex.timeOut||'':''};
   });
   g.innerHTML = data.teachers.map(function (t) {
     var rate = tattRate(t.id, dv.slice(0, 7));
@@ -9930,7 +9929,7 @@ function renderTAttGrid() {
       '<span>دخول: <b>'+(timeIn?formatTime12(timeIn):'—')+'</b></span>'+
       '<span>خروج: <b>'+(timeOut?formatTime12(timeOut):'—')+'</b></span>'+
       '</div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">'+
-      (dv===today()&&!timeOut?'<button class="rs-att-exit-btn" onclick="rsMarkTeacherDeparture('+t.id+')">تسجيل انصراف الآن</button>':'')+
+      (dv===rsTeacherClock().date&&!timeOut?'<button class="rs-att-exit-btn" onclick="rsMarkTeacherDeparture('+t.id+')">تسجيل انصراف الآن</button>':'')+
       (rsCanCorrectAttendanceTime()?'<button class="rs-att-edit-btn" onclick="rsOpenAttendanceTimeEditor(\'teacher\','+t.id+')">✎ تصحيح الوقت</button>':'')+
       '</div></div><div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap">' + (
     timeIn && timeOut ? "<span style=\"font-size:9px;color:var(--purple)\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><polyline points=\"12 6 12 12 16 14\"/></svg> " + calcHours(timeIn, timeOut) + "</span>" : '') + "\n " + (
@@ -9945,9 +9944,11 @@ function sendTeacherAttWA(tid) {
   var t = gT(tid);
   if (!t) {toast('المدرس غير موجود');return;}
   if (!t.phone) {toast('لا يوجد رقم هاتف للمدرس');return;}
-  var dv = document.getElementById('tatt-date').value || today();
-  var timeIn = (tattTimes[tid] ? tattTimes[tid]['in'] : '') || '';
-  var timeOut = (tattTimes[tid] ? tattTimes[tid]['out'] : '') || '';
+  var dv = document.getElementById('tatt-date').value || rsTeacherClock().date;
+  var saved=rsTeacherSavedRecord(tid,dv);
+  if(rsTeacherDuplicateConflict(tid,dv)){toast('توجد سجلات حضور متعارضة؛ راجع المزامنة قبل إرسال الإشعار');return;}
+  if(!saved||saved.status!=='present'){toast('لا يوجد حضور محفوظ لهذا المدرس في التاريخ المحدد');return;}
+  var timeIn=saved.time||'', timeOut=saved.timeOut||'';
   if (!timeIn) {toast('سجّل وقت الدخول أولاً');return;}
   var instName = data.settings.instName || 'راصد';
   var hours = timeOut ? calcHours(timeIn, timeOut) : '';
@@ -20559,7 +20560,7 @@ function calc(tid,month){
   var ret=empty, dates=allDates(month), scheduled=daysFor(sal), useSchedule=sal.calcMode==='schedule'&&scheduled!==null;
   ret.fixedSalary=Number(sal.amount)||0;ret.mode=useSchedule?'schedule':'fixed';ret.fridayPaid=sal.fridayPaid!==false;
   var attendance = teacherAttendanceByDay(tid, month);
-  var leaves=activeLeaves(tid,month), todayStr=today();
+  var leaves=activeLeaves(tid,month), todayStr=rsTeacherClock().date;
   dates.forEach(function(date){var isWork=useSchedule?scheduled.indexOf(weekday(date))!==-1:(ret.fridayPaid||weekday(date)!==5);var offPay=useSchedule&&!isWork&&!!sal.paidRest;
     if(!isWork){ret.restDays.push(date);if(offPay&&date<=todayStr)ret.restPaidDays++;return;}
     ret.scheduledDays.push(date);
@@ -20784,18 +20785,102 @@ window.addExpense=function(){
 };
 var prevDelExpense=window.delExpense;
 window.delExpense=function(id){var record=(data.expenses||[]).find(function(x){return x.id===id;});if(record&&record.cat==='سلف'&&record.payrollAdjustmentId){toast('لحذف السلفة استخدم شاشة المكافآت والخصومات المرتبطة بالمدرس');return;}if(record&&record.cat==='رواتب'){var related=(data.salaryPayments||[]).find(function(p){return p.expenseId===id||record.salaryPaymentId===p.id;});if(related){toast('لإلغاء مصروف الراتب، استخدم «إلغاء الدفعة» من كشف المدرس');return;}toast('مصروف راتب قديم؛ لا يمكن حذفه من دون مطابقة سجله. راجع دفعات المدرس أولاً');return;}return prevDelExpense.apply(this,arguments);};
-var prevSaveTAtt=window.saveTAttendance;
-window.saveTAttendance=function(){if(!rsAllow('teachers.manage'))return;var date=e('tatt-date')&&e('tatt-date').value;if(!validDate(date))return toast('حدد التاريخ الصحيح');var blockedTeachers=(data.teachers||[]).filter(function(t){return blocked(t.id,date.slice(0,7));});if(blockedTeachers.length===(data.teachers||[]).length&&blockedTeachers.length){toast('كل كشوف هذا الشهر مقفلة؛ لا يمكن تعديل الحضور');return;}
- // Keep leave approval as the authoritative status; do not overwrite it with a default absent.
- var leaves=(data.teachers||[]).filter(function(t){return !!leaveAt(t.id,date);});leaves.forEach(function(t){if(tattState[t.id]==='present'){toast('إجازة معتمدة للمدرس '+t.fname+'؛ لا يمكن تسجيل حضور إلا بعد إلغاء الإجازة');}});
- var before=JSON.parse(JSON.stringify(data));(data.teachers||[]).forEach(function(t){if(blocked(t.id,date.slice(0,7))||leaveAt(t.id,date))return;var st=tattState[t.id]||'absent',tm=tattTimes[t.id]||{};var idx=data.teacherAttendance.findIndex(function(a){return Number(a.teacherId)===Number(t.id)&&a.date===date;});var record={teacherId:t.id,date:date,status:st,time:st==='present'?(tm.in||''):'',timeOut:st==='present'?(tm.out||''):''};if(idx>=0)Object.assign(data.teacherAttendance[idx],record);else{record.id=data.nextId.teacherAtt++;data.teacherAttendance.push(record);}});
- if(!saveOrRollback(before))return;window.tattState={};window.tattTimes={};renderTAttGrid();toast(blockedTeachers.length?'تم حفظ حضور المدرسين غير المقفلين فقط':'تم حفظ الحضور، مع احترام الإجازات المعتمدة');};
-var prevToggleT=window.toggleTAtt;
-window.toggleTAtt=function(tid){var date=e('tatt-date')&&e('tatt-date').value;if(blocked(tid,date&&date.slice(0,7))){toast('الشهر مقفل بكشف راتب معتمد');return;}if(leaveAt(tid,date)){toast('إجازة معتمدة في هذا اليوم؛ ألغِ الإجازة أولاً');return;}return prevToggleT.apply(this,arguments);};
+/* Teacher attendance persistence: saved record is the only authority. */
+function teacherMutationAllowed(tid,date){
+ if(!validDate(date)||date>rsTeacherClock().date){toast('حدد تاريخاً صحيحاً لا يتجاوز اليوم بتوقيت بغداد');return false;}
+ if(!owns(tid)){toast('المدرس غير موجود');return false;}
+ if(blocked(tid,date.slice(0,7))){toast('الشهر مقفل بكشف راتب معتمد');return false;}
+ if(leaveAt(tid,date)){toast('إجازة معتمدة لهذا اليوم؛ ألغِ الإجازة أولاً');return false;}
+ if(rsTeacherDuplicateConflict(tid,date)){toast('توجد سجلات حضور مكررة؛ راجع المزامنة قبل التعديل');return false;}
+ return true;
+}
+function teacherDate(){return e('tatt-date')&&e('tatt-date').value||rsTeacherClock().date;}
+function teacherCommit(before){
+ try{if(saveOrRollback(before))return true;}catch(ex){data=before;try{_invalidateCache();}catch(_){}console.error('Teacher attendance save',ex);}
+ try{_invalidateCache();}catch(_){}toast('تعذر حفظ الحضور؛ لم يُعتمد التعديل');return false;
+}
+function teacherRefresh(){tattState={};tattTimes={};renderTAttGrid();}
+function teacherRecord(tid,date,status){var rec=rsTeacherSavedRecord(tid,date);if(!rec){rec={id:data.nextId.teacherAtt++,teacherId:Number(tid),date:date,status:status,time:'',timeOut:''};data.teacherAttendance.push(rec);}return rec;}
+function teacherSetStatus(tid,date,status){
+ if(!rsAllow('teachers.manage')||!teacherMutationAllowed(tid,date))return false;
+ var existing=rsTeacherSavedRecord(tid,date);
+ if(existing&&existing.status===status){teacherRefresh();return true;}
+ var before=JSON.parse(JSON.stringify(data)), rec=teacherRecord(tid,date,status), clock=rsTeacherClock();
+ if(status==='present'){
+  rec.time=rec.time||rec.previousArrivalTime||(date===clock.date?clock.time:'');
+  rec.timeOut=rec.timeOut||rec.previousDepartureTime||'';
+  delete rec.previousArrivalTime;delete rec.previousDepartureTime;
+ }else{
+  // Correcting status must not let a later toggle silently reset the recorded arrival/departure.
+  if(rec.time)rec.previousArrivalTime=rec.time;if(rec.timeOut)rec.previousDepartureTime=rec.timeOut;
+  rec.time='';rec.timeOut='';
+ }
+ rec.status=status;
+ if(!teacherCommit(before))return false;
+ teacherRefresh();activity('تسجيل '+(status==='present'?'حضور ':'غياب ')+owns(tid).fname+' بتاريخ '+date+(rec.time?' — '+rec.time:''));
+ toast(status==='present'?(rec.time?'تم حفظ الحضور — '+formatTime12(rec.time):'تم حفظ الحضور؛ يستطيع المالك تحديد وقت الدخول السابق'):'تم حفظ الغياب');return true;
+}
+window.toggleTAtt=function(tid){
+ if(!rsAllow('teachers.manage'))return;var date=teacherDate();if(!teacherMutationAllowed(tid,date))return;
+ var rec=rsTeacherSavedRecord(tid,date);
+ if(rec&&rec.status==='present'){
+  var signature=rsTeacherRecordSignature(rec);
+  showConfirm({title:'تغيير الحضور إلى غياب',msg:'سيُسجّل المدرس غائباً لهذا اليوم، مع الاحتفاظ بوقت الدخول والخروج لاستعادتهما إذا أُعيد تسجيل الحضور.',confirmText:'تأكيد الغياب'},function(){
+   if(teacherDate()!==date||rsTeacherRecordSignature(rsTeacherSavedRecord(tid,date))!==signature){toast('تغير سجل الحضور؛ راجعه مجدداً');return;}
+   teacherSetStatus(tid,date,'absent');
+  });return;
+ }
+ return teacherSetStatus(tid,date,'present');
+};
+window.rsMarkTeacherDeparture=function(tid){
+ if(!rsAllow('teachers.manage'))return false;var date=teacherDate(),clock=rsTeacherClock();
+ if(date!==clock.date){toast('الانصراف التلقائي متاح لليوم الحالي فقط');return false;}
+ if(!teacherMutationAllowed(tid,date))return false;
+ var rec=rsTeacherSavedRecord(tid,date);
+ if(!rec||rec.status!=='present'||!rec.time){toast('سجّل حضور المدرس ووقت دخوله أولاً');return false;}
+ if(rec.timeOut){toast('الانصراف محفوظ مسبقاً؛ التصحيح للمالك فقط');return false;}
+ if(clock.time<rec.time){toast('وقت الانصراف يسبق الدخول؛ يستطيع المالك تصحيح الوقت');return false;}
+ var before=JSON.parse(JSON.stringify(data));rec.timeOut=clock.time;
+ if(!teacherCommit(before))return false;
+ teacherRefresh();activity('تسجيل انصراف '+owns(tid).fname+' بتاريخ '+date+' — '+clock.time);toast('تم حفظ الانصراف — '+formatTime12(clock.time));return true;
+};
+window.rsCommitTeacherTimeCorrection=function(ctx,tIn,tOut,fail){
+ if(!rsCanCorrectAttendanceTime())return fail('تصحيح الوقت للمالك فقط');
+ if(!teacherMutationAllowed(ctx.id,ctx.date))return fail('لا يمكن تعديل سجل هذا اليوم');
+ if(!tIn||!rsCorrectTimeValid(tIn)||!rsCorrectTimeValid(tOut)||tOut&&tOut<tIn)return fail('حدد وقت دخول صحيحاً وخروجاً لا يسبقه');
+ var rec=rsTeacherSavedRecord(ctx.id,ctx.date);
+ if(!rec||rec.status!=='present')return fail('لا يوجد حضور محفوظ لهذا المدرس');
+ if(rsTeacherRecordSignature(rec)!==ctx.teacherRecordSignature)return fail('تغير السجل بعد فتح نافذة التصحيح؛ أغلقها وافتحها مجدداً');
+ var oldIn=rec.time||'',oldOut=rec.timeOut||'';
+ if(oldIn===tIn&&oldOut===tOut){rsCloseAttendanceTimeEditor();return true;}
+ var before=JSON.parse(JSON.stringify(data));rec.time=tIn;rec.timeOut=tOut;
+ delete rec.previousArrivalTime;delete rec.previousDepartureTime;
+ if(!teacherCommit(before))return fail('تعذر حفظ التصحيح');
+ rsCloseAttendanceTimeEditor();teacherRefresh();
+ activity('تصحيح وقت المدرس '+owns(ctx.id).fname+' '+owns(ctx.id).lname+' بتاريخ '+ctx.date+' (دخول '+(oldIn||'—')+' ← '+tIn+'، خروج '+(oldOut||'—')+' ← '+(tOut||'—')+')');
+ toast('تم حفظ تصحيح الوقت');return true;
+};
+// Legacy direct time setter must also use the owner-only correction path.
+window.setTAttTime=function(tid,field,val){
+ if(!rsCanCorrectAttendanceTime())return false;
+ var date=teacherDate(),rec=rsTeacherSavedRecord(tid,date);if(!rec||rec.status!=='present')return false;
+ var time=parseTimeInput12(val);if(field!=='in'&&field!=='out'||!rsCorrectTimeValid(time))return false;
+ return rsCommitTeacherTimeCorrection({id:tid,date:date,teacherRecordSignature:rsTeacherRecordSignature(rec)},field==='in'?time:rec.time||'',field==='out'?time:rec.timeOut||'',function(msg){toast(msg);return false;});
+};
+window.saveTAttendance=function(){
+ if(!rsAllow('teachers.manage'))return;var date=teacherDate();if(!validDate(date)||date>rsTeacherClock().date)return toast('حدد تاريخاً صحيحاً لا يتجاوز اليوم');
+ // A bulk save fills ONLY unrecorded absences. Never rewrite a saved time/status from the screen cache.
+ var missing=(data.teachers||[]).filter(function(t){return !blocked(t.id,date.slice(0,7))&&!leaveAt(t.id,date)&&!rsTeacherSavedRecord(t.id,date);});
+ if(!missing.length){teacherRefresh();return toast('سجلات الحضور محفوظة؛ لا توجد حالات جديدة للحفظ');}
+ showConfirm({title:'تثبيت الغياب غير المسجل',msg:'سيُسجّل الغياب للمدرسين الذين لم تُسجّل حالتهم ('+missing.length+') فقط. لن تتغير الأوقات المحفوظة.',confirmText:'تثبيت الغياب'},function(){
+  if(!rsAllow('teachers.manage')||teacherDate()!==date)return;
+  var before=JSON.parse(JSON.stringify(data)),count=0;
+  missing.forEach(function(t){if(!owns(t.id)||blocked(t.id,date.slice(0,7))||leaveAt(t.id,date)||rsTeacherSavedRecord(t.id,date))return;teacherRecord(t.id,date,'absent');count++;});
+  if(count&&!teacherCommit(before))return;teacherRefresh();toast('تم تثبيت '+count+' حالة غياب؛ الأوقات السابقة محفوظة');
+ });
+};
 var prevRenderT=window.renderTAttGrid;
-window.renderTAttGrid=function(){prevRenderT.apply(this,arguments);var date=e('tatt-date')&&e('tatt-date').value, grid=e('tatt-grid');if(!date||!grid)return;var cards=grid.querySelectorAll('.att-card');(data.teachers||[]).forEach(function(t,idx){var card=cards[idx];if(!card)return;var lv=leaveAt(t.id,date);if(!lv)return;var b=card.querySelector('button[onclick^="toggleTAtt"]');if(b){b.textContent=lv.type==='paid'?'إجازة مدفوعة':'إجازة غير مدفوعة';b.disabled=true;b.style.opacity='0.65';}card.style.borderColor='var(--gold)';});};
-var prevTimeCorrection=window.rsSaveAttendanceTimeCorrection;
-window.rsSaveAttendanceTimeCorrection=function(){try{var x=window._rsTimeEditorContext;if(x&&x.type==='teacher'&&blocked(x.id,String(x.date||'').slice(0,7))){toast('شهر هذا المدرس مقفل بكشف راتب معتمد');return false;}}catch(ex){}return prevTimeCorrection.apply(this,arguments);};
+window.renderTAttGrid=function(){prevRenderT.apply(this,arguments);var date=e('tatt-date')&&e('tatt-date').value,grid=e('tatt-grid');if(!date||!grid)return;var cards=grid.querySelectorAll('.att-card');(data.teachers||[]).forEach(function(t,idx){var card=cards[idx];if(!card)return;var lv=leaveAt(t.id,date),lock=blocked(t.id,date.slice(0,7)),dup=rsTeacherDuplicateConflict(t.id,date),future=date>rsTeacherClock().date,b=card.querySelector('button[onclick^="toggleTAtt"]');if(lv||lock||dup||future){if(b){if(lv)b.textContent=lv.type==='paid'?'إجازة مدفوعة':'إجازة غير مدفوعة';b.disabled=true;b.style.opacity='0.65';}card.querySelectorAll('.rs-att-exit-btn,.rs-att-edit-btn').forEach(function(x){x.disabled=true;x.style.opacity='0.5';});if(lv)card.style.borderColor='var(--gold)';if(dup){var n=document.createElement('small');n.style.color='var(--danger)';n.textContent='سجلات مكررة؛ يلزم مراجعة المزامنة';card.appendChild(n);}}});};
 var prevDelTeacher=window.delTeacher;
 window.delTeacher=function(tid){if((data.payrollStatements||[]).some(function(x){return Number(x.teacherId)===Number(tid);})||(data.salaryPayments||[]).some(function(x){return Number(x.teacherId)===Number(tid);})||(data.teacherLeaves||[]).some(function(x){return Number(x.teacherId)===Number(tid);})){toast('لا يمكن حذف مدرس له كشف راتب أو دفعات مالية؛ احتفظ بسجلاته للأرشفة');return;}return prevDelTeacher.apply(this,arguments);};
 function init(){try{setPayModals();if(e('salaries-cards'))renderSalariesCards();}catch(ex){console.error('Payroll init',ex);}}
@@ -20839,7 +20924,7 @@ function rsV2Editing(){
  var ae=document.activeElement;
  if(ae && ae.matches && ae.matches('input,textarea,select,[contenteditable="true"]') &&
     ae.closest && ae.closest('#app,.modal-overlay,#rbac-overlay,#rp-modal'))return true;
- return !!document.querySelector('.modal-overlay.open,#rbac-overlay.open,#rp-modal.open,#rs-sync-v2-modal');
+ return !!document.querySelector('.modal-overlay.open,#rbac-overlay.open,#rp-modal.open,#rs-sync-v2-modal,#rs-att-time-editor');
 }
 function rsV2RefreshSafe(){
  if(document.visibilityState==='hidden'||rsV2Editing()){rsV2DeferredRender=true;return;}
