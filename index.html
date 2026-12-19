@@ -2847,6 +2847,10 @@ body:has(#ra-profile[open]){overflow:hidden!important}
 #page-fees .pf-body .pf-receipt{border-width:0 0 1px;border-radius:0;padding:8px 0}
 #page-fees .pf-receipt>div+div{flex-shrink:0;text-align:end}
 #page-fees .pf-receipt .pf-text{margin-right:auto}
+.pf-remove{display:block;margin-inline-start:auto;background:none;color:var(--danger);font:inherit;font-size:12px;font-weight:700;border:0;padding:8px 4px;min-height:38px;cursor:pointer}
+.pf-remove:focus-visible{outline:2px solid currentColor}
+.pf-changes{margin:10px 0;padding:8px 0;border-block:1px solid var(--border)}
+.pf-change{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;color:var(--text);font-size:12px;padding:4px}
 #page-fees .pf-alert{color:var(--gold);margin:10px 0;background:rgba(211,163,81,.07);border-radius:12px;padding:8px}
 #page-fees .pf-more,#page-fees .pf-empty{width:100%;margin-top:10px;text-align:center;color:var(--gold);background:var(--card2);padding:12px;border-radius:12px}
 #page-fees #pf-dates label{flex:1}
@@ -11055,12 +11059,75 @@ function pfBalance(s){
  var total=Number(s.subPrice)||0,paid=Number(s.subPaid)||0,left=total-paid;
  return {total:total,paid:paid,left:left,state:total<=0?4:left<=0?3:paid>0?2:1};
 }
+function pfCanDelete(kind){
+ return rsCan('fees.view')&&rsCan('payments.delete')&&rsCan('payments.add')&&
+  (kind==='sub'?rsCan('students.edit')&&rsCan('payments.edit'):kind==='fee'&&rfAccess());
+}
+function pfDeleteButton(p,kind,detail){
+ if(!pfCanDelete(kind)||p.id==null||!Number(p.studentId))return '';
+ return '<button type="button" class="pf-remove" data-kind="'+kind+'" data-id="'+rzEscHTML(p.id)+'" data-sid="'+rzEscHTML(p.studentId)+'" onclick="event.stopPropagation();pfDeleteAsk(this.dataset.kind,this.dataset.id,this.dataset.sid,'+!!detail+')">حذف الدفعة</button>';
+}
+function pfDeletePlan(kind,id,sid){
+ if(!pfCanDelete(kind)||!rsAllowStudent(sid))throw Error('لا توجد صلاحية لحذف هذه الدفعة');
+ var sub=kind==='sub',key=sub?'subPayments':'payments',list=data[key]||[];
+ var owners=data.students.filter(x=>x&&String(x.id)===String(sid)),s=owners[0];
+ var matches=list.filter(p=>p&&String(p.id)===String(id)),raw=matches[0];
+ if(!String(id).trim()||owners.length!==1||matches.length!==1||String(raw.studentId)!==String(sid))
+  throw Error('تعذّر تحديد دفعة واحدة لهذا الطالب. حدّث السجل وراجع رقم الوصل.');
+ var rows=sub?cxRows(s):list.filter(p=>p&&String(p.studentId)===String(sid));
+ var p=rows.find(x=>String(x.id)===String(id)),amount=p&&rfAmount(p.amount);
+ var b=sub?pfBalance(s):feeStats(s.id);
+ if(!amount||amount>rfAmount(raw.amount)||!Number.isFinite(b.total)||!Number.isFinite(b.paid)||b.paid<amount||
+   (sub&&(rows.some(x=>rfAmount(x.amount)===null)||rows.reduce((n,x)=>n+Number(x.amount),0)>b.paid)))
+  throw Error('تعذّر مطابقة الدفعة مع الرصيد المسدّد. راجع الإيصالات قبل الحذف.');
+ var sig=JSON.stringify([data.activeProfileId,typeof currentUser!=='undefined'&&currentUser&&currentUser.id,financialAuditActor(),s,key,raw,rows,b]);
+ return {key,list,s,raw,p,amount,paid:b.paid,left:b.total-b.paid,sig};
+}
+function pfDeleteAsk(kind,id,sid,detail){
+ var a;
+ try{a=pfDeletePlan(kind,id,sid);}catch(e){toast(e.message);return;}
+ var sub=kind==='sub',used=false;
+ function line(label,x,y){return '<div class="pf-change"><span>'+label+'</span><span>من <bdi>'+fmt(x)+'</bdi> إلى <bdi>'+fmt(y)+'</bdi></span></div>';}
+ showConfirm({title:sub?'حذف دفعة اشتراك؟':'حذف دفعة رسوم؟',confirmText:'حذف الدفعة',
+ msg:'<b>'+rzEscHTML(sName(a.s.id))+'</b> · <bdi>'+(rfDate(a.p.date)||'بلا تاريخ')+'</bdi><br>'+
+ (a.p.cxCut?'سيُحذف الصافي بعد التسوية فقط، وهو ':'سيُخصم من الإيرادات مبلغ ')+fmt(a.amount)+
+ '<div class="pf-changes">'+line('المسدّد',a.paid,a.paid-a.amount)+line('المتبقي',a.left,a.left+a.amount)+'</div>'+
+ 'يبقى إجمالي المبلغ المطلوب كما هو. لا يمكن التراجع عن الحذف.'},function(){
+  if(used)return;
+  used=true;
+  var v;
+  try{v=pfDeletePlan(kind,id,sid);}catch(e){toast(e.message);return;}
+  if(v.sig!==a.sig){toast('تغيّر الحساب. راجع الرصيد وأعد المحاولة.');return;}
+  var db=data,oldStudents=db.students,oldLog=db.financialAuditLog,oldCounter=db.nextId.financialAuditLog;
+  var before={studentId:v.s.id,payment:v.raw,net:v.amount,paid:v.paid,remaining:v.left};
+  var after={studentId:v.s.id,paid:v.paid-v.amount,remaining:v.left+v.amount},entry;
+  try{
+   db[v.key]=v.list.filter(x=>x!==v.raw);
+   if(sub)db.students=oldStudents.map(x=>x===v.s?Object.assign({},x,{subPaid:after.paid}):x);
+   db.financialAuditLog=(oldLog||[]).slice();
+   entry=pfAppendAudit(sub?'subscription_payment_delete':'payment_delete',financialAuditActor(),before,after);
+   _invalidateCache();
+   if(save()===false)throw Error('save');
+  }catch(e){
+   if(data===db){
+    db[v.key]=v.list;db.students=oldStudents;db.financialAuditLog=oldLog;db.nextId.financialAuditLog=oldCounter;
+   }
+   _invalidateCache();toast('تعذّر حفظ الحذف. راجع الرصيد وحالة المزامنة.');return;
+  }
+  pfPublishAudit(entry);
+  if(typeof rzCurrentPaymentReceipt!=='undefined')rzCurrentPaymentReceipt=null;
+  if(currentPage==='fees')renderFees();else if(currentPage==='student-profile')pfRefreshProfile();else renderCurrentPage();
+  if(detail)openFeeDetail(v.s.id);
+  if(typeof rsUiQueue==='function')rsUiQueue();
+  toast('حُذفت الدفعة. المتبقي الآن '+fmt(after.remaining));
+ });
+}
 function pfReceipt(p,kind,student){
  var id=rzEscHTML(String(p.id)),date=rfDate(p.date)||'تاريخ غير موثّق';
  return '<div class="pf-receipt"><div>'+(student?'<b>'+rzEscHTML(sName(p.studentId))+'</b>':'')+
  '<small><bdi>'+date+'</bdi> · '+(kind==='sub'?(p.cxCut?'صافي الاشتراك بعد التسوية':'اشتراك'):'رسوم أخرى')+'</small>'+
  (p.note?'<small>'+rzEscHTML(p.note)+'</small>':'')+'</div><div><b>'+fmt(p.amount)+'</b>'+
- '<button class="pf-text" data-id="'+id+'" onclick="rzPaymentReceiptOpen(\''+kind+'\',this.dataset.id)">الوصل / واتساب</button></div></div>';
+ '<button class="pf-text" data-id="'+id+'" onclick="rzPaymentReceiptOpen(\''+kind+'\',this.dataset.id)">الوصل / واتساب</button>'+pfDeleteButton(p,kind,false)+'</div></div>';
 }
 function pfCompare(a,b){return rfDate(b.date).localeCompare(rfDate(a.date))||Number(b.id)-Number(a.id);}
 function pfDetail(node,id){
@@ -11154,7 +11221,7 @@ function openFeeDetail(sid) {
       fr > 0 ? 'var(--danger)' : 'var(--success)') + ";font-weight:700\">" + fmt(fr) + "</div><div style=\"font-size:9px;color:var(--muted)\">" + (fr > 0 ? 'متبقي' : ' مكتمل') + "</div></div>\n </div>\n " + (
 
       pmts.length ? "<div style=\"font-size:9px;color:var(--muted);margin-bottom:5px;font-weight:700\">سجل الدفعات:</div>\n " +
-      pmts.map(function (p) {return "<div class=\"inst-item\"><div><div style=\"font-size:11px;font-weight:600;color:var(--success)\">+" + fmt(p.amount) + "</div><div style=\"font-size:9px;color:var(--muted)\">" + (p.note || '') + "</div></div><div style=\"font-size:10px;color:var(--muted)\">" + p.date + "</div><button type=\"button\" class=\"btn btn-wa btn-sm\" style=\"padding:3px 8px;font-size:10px\" onclick=\"rzPaymentReceiptOpen(\'fee\'," + Number(p.id) + ")\">وصل / واتساب</button></div>";}).join('') : '<div style="font-size:10px;color:var(--muted)">لا يوجد دفعات بعد</div>') + "\n </div>";
+      pmts.map(function (p) {return "<div class=\"inst-item\"><div><div style=\"font-size:11px;font-weight:600;color:var(--success)\">+" + fmt(p.amount) + "</div><div style=\"font-size:9px;color:var(--muted)\">" + (p.note || '') + "</div></div><div style=\"font-size:10px;color:var(--muted)\">" + p.date + "</div><button type=\"button\" class=\"btn btn-wa btn-sm\" style=\"padding:3px 8px;font-size:10px\" onclick=\"rzPaymentReceiptOpen(\'fee\'," + Number(p.id) + ")\">وصل / واتساب</button>"+pfDeleteButton(p,'fee',true)+"</div>";}).join('') : '<div style="font-size:10px;color:var(--muted)">لا يوجد دفعات بعد</div>') + "\n </div>";
 
     });
     html += "<div style=\"display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px\">\n <div class=\"item-stat\"><div class=\"item-stat-val\" style=\"color:var(--gold);font-size:12px\">" +
@@ -13933,6 +14000,9 @@ function financialAuditActor() {
 }
 
 async function logFinancialAudit(operationType, codeUsed, beforeData, afterData) {
+  pfPublishAudit(pfAppendAudit(operationType,codeUsed,beforeData,afterData));
+}
+function pfAppendAudit(operationType, codeUsed, beforeData, afterData) {
   if (!data.financialAuditLog) data.financialAuditLog = [];
   if (!data.nextId.financialAuditLog) data.nextId.financialAuditLog = 1;
   var entry = {
@@ -13944,6 +14014,9 @@ async function logFinancialAudit(operationType, codeUsed, beforeData, afterData)
     afterData: cloneFinancialData(afterData)
   };
   data.financialAuditLog.push(entry);
+  return entry;
+}
+function pfPublishAudit(entry){
   try {
     if (_supabase) {
       // Fire-and-forget: a network problem must not block local saving.
