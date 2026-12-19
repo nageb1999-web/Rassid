@@ -9143,10 +9143,10 @@ function sdPlan(id){
  collect('financialAuditLog',x=>sdAuditFor(x,sid));
  collect('activityLog',own);
  collect('courses',c=>Array.isArray(c.studentIds)&&c.studentIds.some(same),c=>Object.assign({},c,{studentIds:c.studentIds.filter(x=>!same(x))}));
- var ownerKey=window.sdSyncGuard(keys,own);
+ var ownerKey=window.sdSyncGuard(keys,own,student,fees,violations);
  var sum=rows=>rows.reduce((n,x)=>n+(Number(x.amount)||0),0),net=cxRows(student),sub=pfBalance(student);
  var income=rfSum(rfLedger(data)).income-rfSum(rfLedger(Object.assign({},data,next))).income;
- return {student,affected,next,count:count-1-affected.courses.length,sub:sub.left,fee:sum(affected.fees)-sum(affected.payments),
+ return {student,affected,next,sync:ownerKey,count:count-1-affected.courses.length,sub:sub.left,fee:sum(affected.fees)-sum(affected.payments),
   income,mismatch:sum(net)!==sub.paid,receipts:net.length+affected.payments.length,
   sig:JSON.stringify([ownerKey,typeof currentUser!=='undefined'&&currentUser&&currentUser.id,data.activeProfileId,affected,net,income])};
 }
@@ -9171,32 +9171,46 @@ function sdClearStudent(id,p){
  if(profile&&same(profile.dataset.accountId)){profile.replaceChildren();delete profile.dataset.accountId;}
 }
 function delStudent(id){
- var a,field,ok,used=false;
- try{a=sdPlan(id);}catch(e){toast(e.message);return;}
+ var a,field,ok,consent,used=false;
+ try{a=sdPlan(id);}catch(e){
+   if(!e.sdWaiting){toast(e.message);return;}
+   var st=gS(id),uid=typeof currentUser!=='undefined'&&currentUser&&currentUser.id;
+   showConfirm({title:'بانتظار المزامنة',msg:rzEscHTML(e.message)+'<br>يمكنك تحديث حالة المزامنة والعودة إلى معاينة الحذف. لن يُحذف شيء بهذه الخطوة.',confirmText:'تحديث ومراجعة'},async function(){
+    try{
+     await window.sdRefreshSync();
+     if(st&&sdAllowed()&&uid===(typeof currentUser!=='undefined'&&currentUser&&currentUser.id)&&gS(id)&&sName(id)===st.fname+' '+st.lname)delStudent(id);
+    }catch(err){toast('تعذّر تحديث المزامنة. تحقق من الاتصال ثم حاول مجدداً');}
+   });return;
+  }
  var s=a.student,r=a.affected;
  var msg='<div id="cx-box"><b>'+rzEscHTML(s.fname+' '+(s.lname||''))+'</b> · رقم '+rzEscHTML(String(s.id))+'<br>'+
  'سيُحذف الملف و'+a.count+' سجل مرتبط، منها '+r.attendance.length+' حضور و'+r.results.length+' نتيجة و'+a.receipts+' إيصال فعلي. سيُزال من '+r.courses.length+' دورة دون حذف الدورات.'+
  '<div id="cx-preview">رصيد الاشتراك المتبقي '+fmt(a.sub)+'<br>متبقي الرسوم '+fmt(a.fee)+'<br>النقص في الإيرادات المسجّلة '+fmt(a.income)+'</div>'+
+ (a.sync.count?'<div style="color:var(--warning)"><b>تعارضات تخص هذا الطالب ('+a.sync.count+')</b><br>سيحلّ الحذف محل التعديلات المتعارضة لهذا الطالب فقط. المبالغ المعروضة حسب نسخة الجهاز. <label><input type="checkbox" id="sd-resolve"> أوافق على استبدال هذه التعديلات بالحذف</label></div>':'')+
  (a.mismatch?'<b style="color:var(--danger)">يوجد اختلاف بين المسدّد والإيصالات. سيُحذف كلاهما.</b><br>':'')+
  'يشمل الحذف الاشتراكات والدفعات والديون والسلوك والقصاصات وسجل التواصل المرتبط. لا يمكن التراجع ولا تُردّ أموال تلقائياً. تبقى النسخ الاحتياطية وسجلات التدقيق الخارجية.'+
  '<label>اكتب كلمة <b>حذف</b> للتأكيد<input id="sd-confirm" autocomplete="off" dir="rtl" placeholder="حذف"></label></div>';
  showConfirm({title:'حذف الطالب نهائياً؟',msg,confirmText:'حذف نهائي'},function(){
-  if(used||!field||field.value.trim()!=='حذف')return;
+  if(used||!field||field.value.trim()!=='حذف'||a.sync.count&&(!consent||!consent.checked))return;
   used=true;
   var p;
   try{p=sdPlan(id);}catch(e){toast(e.message);return;}
   if(p.sig!==a.sig){toast('تغيّرت بيانات الحساب. افتح الحذف مجدداً لمراجعتها');return;}
-  var db=data,old={};
+  var db=data,old={},rollback;
+  try{if(p.sync.prepare)rollback=p.sync.prepare();}catch(e){toast('تغيّرت المزامنة. أعد فتح المعاينة');return;}
   Object.keys(p.next).forEach(k=>{old[k]=db[k];db[k]=p.next[k];});
   try{_invalidateCache();if(save()===false)throw Error('save');}
-  catch(e){if(db===data)Object.assign(db,old);_invalidateCache();toast('تعذّر حفظ الحذف. راجع حالة الحساب والمزامنة');return;}
+  catch(e){if(rollback)rollback();if(db===data)Object.assign(db,old);_invalidateCache();toast('تعذّر حفظ الحذف. راجع حالة الحساب والمزامنة');return;}
+  if(p.sync.finish)p.sync.finish();
   sdClearStudent(id,p);
   if(currentPage==='student-profile')showPage('students');else renderCurrentPage();
   toast('حُذف الطالب وسجلاته من الجهاز. راجع حالة المزامنة لتأكيد الحذف السحابي');
  });
  field=document.getElementById('sd-confirm');ok=document.getElementById('confirm-ok');
  field.closest('.confirm-box').classList.add('cx-modal');
- ok.disabled=true;field.oninput=()=>{ok.disabled=field.value.trim()!=='حذف';};
+ consent=a.sync.count?document.getElementById('sd-resolve'):null;
+ ok.disabled=true;field.oninput=()=>{ok.disabled=field.value.trim()!=='حذف'||!!(a.sync.count&&(!consent||!consent.checked));};
+ if(consent)consent.onchange=field.oninput;
  document.getElementById('confirm-cancel').textContent='رجوع';
 }
 
@@ -22559,13 +22573,67 @@ function rsResolve(opId,choice){
 window.rsSyncResolve=rsResolve;
 window.rsSyncChooseBootstrap=rsChooseBootstrap;
 window.rsSyncNow=function(){if(rsV2&&(rsV2.bootstrapPending||(!rsPendingCounts().ready&&rsPendingCounts().conflicts))){rsShowPanel();return Promise.resolve();}rsV2RetryDelay=0;return rsSyncFlush();};
-window.sdSyncGuard=function(keys,own){
- var sync=typeof rsV2!=='undefined'&&rsV2;
- if(typeof rsV2Booting!=='undefined'&&rsV2Booting||sync&&sync.bootstrapPending||
-   !sync&&typeof _supabase!=='undefined'&&_supabase&&rsOwnerId())throw Error('انتظر تهيئة المزامنة ثم أعد المحاولة');
- if(sync&&(sync.queue||[]).some(o=>(keys.has(o.collection+':'+o.id)||['students','attendance','results','payments','fees','subPayments','slips','behaviors','waLog','parentNotifications','warningRecords','violationRecords'].includes(o.collection)&&[o.prior,o.value].some(x=>x&&own(x)))&&(o.inFlight||o.dispatched||o.conflict)))
-  throw Error('توجد مزامنة جارية أو تعارض يخص هذا الطالب. أكمل المزامنة أو راجع التعارض ثم أعد المحاولة');
- return rsOwnerId();
+window.sdRefreshSync=async function(){
+ if(!rsV2&&!rsV2Booting)await rsSyncBoot();
+ for(var n=0;n<60&&(rsV2Busy||rsV2Booting);n++)await new Promise(r=>setTimeout(r,150));
+ if(!rsCanCloud()||rsV2Busy||!rsV2)throw Error('offline');
+ if(rsV2.queue.some(o=>o.dispatched&&!o.conflict))await rsSyncFlush();
+ if(!rsV2Busy)await rsSyncPull();
+};
+window.sdSyncGuard=function(keys,own,student,fees,violations){
+ var owner=rsOwnerId(),sync=rsV2,sid=String(student.id);
+ function wait(message){throw Object.assign(Error(message),{sdWaiting:true});}
+ if(rsV2Booting||sync&&sync.bootstrapPending||!sync&&typeof _supabase!=='undefined'&&_supabase&&owner)
+  wait('انتظر تهيئة المزامنة ثم أعد المحاولة');
+ if(!sync)return {owner,count:0};
+ if(sync.ownerId&&String(sync.ownerId)!==owner)throw Error('تغيّر المعهد. أعد تسجيل الدخول');
+ var mapped={},chosen=new Set(),conflicts=[],proof=[];
+ function belongs(k,row){
+  if(!row)return true;
+  if(k==='students')return String(row.id)===sid&&['fname','lname'].every(f=>String(row[f]||'').trim()===String(student[f]||'').trim());
+  if(k==='financialAuditLog')return sdAuditFor(row,sid);
+  if(k==='payments'&&row.studentId==null)return fees.has(String(row.feeId));
+  if(['warningRecords','parentNotifications'].includes(k)&&row.studentId==null)return violations.has(String(row.violationId));
+  return own(row);
+ }
+ var personal=['attendance','results','payments','fees','subPayments','slips','behaviors','waLog','parentNotifications','warningRecords','violationRecords','activityLog','financialAuditLog'];
+ function related(o){
+  return keys.has(rsOperationKey(o))||personal.includes(o.collection)&&[o.prior,o.value].some(x=>x&&belongs(o.collection,x));
+ }
+ var pending=(sync.queue||[]).filter(related);
+ if(pending.some(o=>o.inFlight||o.dispatched&&!o.conflict))wait('لم يؤكّد الخادم استلام التغييرات بعد. تحقق من الاتصال وحاول مجدداً');
+ pending.forEach(o=>{if(o.conflict)chosen.add(rsOperationKey(o));});
+ if(!chosen.size)return {owner,count:0};
+ if(!sync.base||!sync.shadow||!sync.versions)throw Error('تحتاج نسخة الخادم إلى تحديث قبل الحذف');
+ var serverStudent=rsCollectionMap(sync.base.students)[sid];
+ if(!belongs('students',serverStudent))throw Error('اسم الطالب على الخادم مختلف. راجع هوية الطالب قبل الحذف');
+ pending.forEach(o=>{
+  var k=o.collection,key=rsOperationKey(o);
+  if(!chosen.has(key))return;
+  if(k==='courses')throw Error('يوجد تعارض في دورة مشتركة. راجع الدورة من شاشة المزامنة أولاً');
+  if(!keys.has(key)&&o.action!=='delete')throw Error('توجد عملية تخص سجلاً خارج المعاينة. راجع المزامنة أولاً');
+  if(!mapped[k])mapped[k]=rsCollectionMap(sync.base[k]);
+  var row=mapped[k][o.id],rev=Number(sync.versions[key]||0);
+  if(![o.prior,o.value,row,o.conflict&&o.conflict.serverValue].every(x=>belongs(k,x)))
+   throw Error('السجل مرتبط بطالب مختلف في إحدى النسخ. راجع المزامنة قبل الحذف');
+  if(o.conflict&&Number(o.conflict.serverRevision)>rev)wait('توجد نسخة أحدث على الخادم. حدّث المزامنة');
+  proof.push([o,rev,row]);if(o.conflict)conflicts.push(key);
+ });
+ // Only replace explicitly confirmed conflicts. Derive fresh deletes from the
+ // last server rows, never send a delete for an unsynced local-only addition.
+ return {owner,count:conflicts.length,proof,serverStudent,prepare:function(){
+  if(rsV2!==sync||rsOwnerId()!==owner||!sdAllowed())throw Error('session');
+  var prev={queue:sync.queue,shadow:sync.shadow},shadow=Object.assign({},sync.shadow);
+  Object.keys(mapped).forEach(k=>{
+   shadow[k]=(shadow[k]||[]).filter(r=>!chosen.has(k+':'+r.id));
+   Object.values(mapped[k]).forEach(r=>{if(chosen.has(k+':'+r.id))shadow[k].push(r);});
+  });
+  sync.queue=sync.queue.filter(o=>!chosen.has(rsOperationKey(o)));
+  sync.shadow=shadow;
+  return function rollback(){sync.queue=prev.queue;sync.shadow=prev.shadow;};
+ },finish:function(){
+   if(sync===rsV2){sync.shadow=rsClone(data);rsStoreState();rsPaint();rsSchedule(150);}
+ }};
 };
 window.rsSyncDetails=rsShowPanel;
 window.rsSyncDownloadLocal=function(){
