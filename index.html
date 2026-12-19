@@ -3923,7 +3923,7 @@ body:has(#ra-profile[open]){overflow:hidden!important}
  <div>
  <div style="font-size:10px;color:var(--muted);margin-bottom:5px;font-weight:700">حالة الحضور</div>
  <select id="att-filter-status" onchange="renderAttGrid()" style="width:100%;background:var(--card2);border:1px solid var(--border2);border-radius:8px;padding:8px 10px;color:var(--text);font-family:var(--font);font-size:12px;outline:none;">
- <option value="">الكل</option><option value="present">🟢 حاضر</option><option value="absent">🔴 غائب</option><option value="excused">🟡 بعلم ولي الأمر</option><option value="late">🟣 متأخر</option>
+ <option value="">الكل</option><option value="unmarked">غير مسجّل</option><option value="present">🟢 حاضر</option><option value="absent">🔴 غائب</option><option value="excused">🟡 بعلم ولي الأمر</option><option value="late">🟣 متأخر</option>
  </select>
  </div>
  <div>
@@ -6261,8 +6261,13 @@ function rsSubAttendanceAllowed(s,date) {
  if(date<now && (data.attendance||[]).some(function(a){return String(a.studentId)===String(s.id)&&a.date===date;}))return true;
  if(s.subCancelled)return false;
  if(rsSubDateValid(s.subStart)&&date<s.subStart)return false;
- if(rsSubDateValid(s.subEnd)&&date>s.subEnd)return false;
+ // Expiry changes the subscription list, not attendance eligibility.
  return true;
+}
+function rsAttExpired(s,day){return rsSubClass(s,day)==='expired';}
+function rsAttExpected(day,records){
+ var marked=new Set((records||[]).filter(a=>a.date===day).map(a=>String(a.studentId)));
+ return function(s){return rsSubAttendanceAllowed(s,day)&&(!rsAttExpired(s,day)||marked.has(String(s.id)));};
 }
 function rsSubAttendanceRecordActive(a){var s=gS(a.studentId);return !s || !rsSubFrozenOn(s,a.date);}
 
@@ -7015,7 +7020,7 @@ function renderCommandCenter() {
     // 4) حضور لم يُسجَّل اليوم
     var recordedIds = {};
     data.attendance.forEach(function (a) {if (a.date === td) recordedIds[a.studentId] = 1;});
-    var expectedStudents=students.filter(function(s){return rsSubAttendanceAllowed(s,td);});
+    var expectedStudents=students.filter(rsAttExpected(td,data.attendance));
     var notRecorded = expectedStudents.filter(function (s) {return !recordedIds[s.id];});
     if (notRecorded.length && expectedStudents.length) {
       var prioAtt = notRecorded.length === expectedStudents.length ? 'high' : 'med';
@@ -8479,7 +8484,7 @@ function renderDashboard() {
   var absent = todayAtt.filter(function (a) {return a.status === 'absent';}).length;
   var excused = todayAtt.filter(function (a) {return a.status === 'excused';}).length;
   var late = todayAtt.filter(function (a) {return a.status === 'late';}).length;
-  var notSet = Math.max(0,data.students.filter(function(s){return rsSubAttendanceAllowed(s,td);}).length-todayAtt.length);
+  var notSet = Math.max(0,data.students.filter(rsAttExpected(td,data.attendance)).length-todayAtt.length);
   var allSubPrice = data.students.reduce(function (a, s) {return a + (Number(s.subPrice) || 0);}, 0);
   var allSubPaid = data.students.reduce(function (a, s) {return a + (Number(s.subPaid) || 0);}, 0);
   var rfDash = rfSum(rfLedger(data),rfPeriod());
@@ -13026,7 +13031,7 @@ function renderAttGrid() {
     if (ar.date === dv) _attByDate[ar.studentId] = ar;
   }
   var rsAttRoster=rsSubScopedStudents();
-  rsAttRoster.forEach(function (s) {if (!rsSubAttendanceAllowed(s,dv)){delete attState[s.id];return;}if (attState[s.id] === undefined) {var ex = _attByDate[s.id];attState[s.id] = ex ? ex.status : 'absent';}});
+  rsAttRoster.forEach(function (s) {if (!rsSubAttendanceAllowed(s,dv)){delete attState[s.id];return;}if (attState[s.id] === undefined) {var ex = _attByDate[s.id];attState[s.id] = ex ? ex.status : rsAttExpired(s,dv)?'unmarked':'absent';}});
   var filtered = rsAttRoster.filter(function (s) {
     if(!rsSubAttendanceAllowed(s,dv))return false;
     if (attSearch) {var h = (s.fname + ' ' + s.lname + ' ' + (s.phone || '') + ' ' + (s.parentPhone || '')).toLowerCase();if (!h.includes(attSearch)) return false;}
@@ -13045,8 +13050,8 @@ function renderAttGrid() {
     var isPresent = state === 'present';
     var isExcused = state === 'excused';
     var isLate = state === 'late';
-    var stColor = attStatusColor(state);
-    var stBg = attStatusBg(state);
+    var stColor = state==='unmarked'?'var(--muted)':attStatusColor(state);
+    var stBg = state==='unmarked'?'var(--card2)':attStatusBg(state);
     var stBorder = state === 'present' ? 'rgba(52,211,153,0.4)' : state === 'excused' ? 'rgba(212,160,23,0.4)' : state === 'late' ? 'rgba(139,92,246,0.4)' : 'var(--border2)';
     var times = rsStudentTimes(s.id,dv);
     var arrivalTime = times.in||'';
@@ -13058,12 +13063,13 @@ function renderAttGrid() {
     '<div>' +
     '<div style="font-size:11px;font-weight:700;cursor:pointer" onclick="openStudentProfile(' + s.id + ')">' + s.fname + ' ' + s.lname + '</div>' +
     '<div style="font-size:9px;color:var(--text-3)">' + (s.stage ? s.stage + ' | ' : '') + (
+    rsAttExpired(s,dv)?'<span style="color:var(--warning);font-weight:700">اشتراك منتهٍ</span> ':'') + (
     arrivalTime ? 'دخول: ' + formatTime12(arrivalTime) + ' ' : '') + (
     departTime ? 'خروج: ' + formatTime12(departTime) : '') + '</div>' +
     '</div>' +
     '</div>' +
     '<button onclick="cycleAtt(' + s.id + ')" style="padding:8px 12px;border-radius:9px;border:1px solid ' + stBorder + ';background:' + stBg + ';color:' + stColor + ';cursor:pointer;font-size:11px;font-weight:700;font-family:var(--font);transition:all 0.2s;max-width:120px;text-align:center">' + (
-    state === 'present' ? '🟢 حاضر' : state === 'excused' ? '🟡 بعلم ولي الأمر' : state === 'late' ? '🟣 متأخر' : '🔴 غائب') +
+    state === 'unmarked' ? 'غير مسجّل' : state === 'present' ? '🟢 حاضر' : state === 'excused' ? '🟡 بعلم ولي الأمر' : state === 'late' ? '🟣 متأخر' : '🔴 غائب') +
     '</button>' +
     '</div>' +
     ((isPresent||isLate) ? '<div class="rs-att-time-row"><div class="rs-att-time-meta"><span>دخول: <b>'+ (arrivalTime ? formatTime12(arrivalTime) : '—') +'</b></span><span>خروج: <b>'+ (departTime ? formatTime12(departTime) : '—') +'</b></span></div>' + (rsCanCorrectAttendanceTime() ? '<button class="rs-att-edit-btn" onclick="rsOpenAttendanceTimeEditor(\'student\','+s.id+')">✎ تصحيح الوقت</button>' : '') + '</div>' : '') + (
@@ -13231,7 +13237,7 @@ function cycleAtt(id) {
   var order = ['absent', 'present', 'excused', 'late'];
   var cur = attState[id] || 'absent';
   var idx = order.indexOf(cur);
-  var next=order[(idx + 1) % order.length];
+  var next=cur==='unmarked'?'present':order[(idx + 1) % order.length];
   attState[id] = next;
   if((next==='present'||next==='late') && date===today()){
     var times=rsStudentTimes(id,date);
@@ -13256,6 +13262,7 @@ function saveAttendance() {
   var hadPresentBefore = data.attendance.some(function (a) {return a.studentId && a.date === dv && a.status === 'present';});
   (Perms.isScoped() ? Perms.scopeStudents(data.students) : data.students).forEach(function (s) {
     if(!rsSubAttendanceAllowed(s,dv))return;
+    if(attState[s.id]==='unmarked'||(!attState[s.id]&&rsAttExpired(s,dv)))return;
     var st = attState[s.id] || 'absent';
     var idx = data.attendance.findIndex(function (a) {return a.studentId === s.id && a.date === dv;});
     var time=rsStudentTimes(s.id,dv), rec;
@@ -22529,7 +22536,7 @@ function rsRenderMobileDashboard(){
  var actions=[];function act(ok,i,label,call){if(ok)actions.push('<button type="button" class="rs-md-btn rs-md-action" onclick="'+call+'"><span class="rs-md-action-icon">'+icon(i)+'</span><span>'+label+'</span></button>');}
  act(rsCan('students.add'),'add','إضافة طالب',"openModal('add-student')");act(canPage('attendance'),'att','الحضور',"showPage('attendance')");act(rsCan('payments.add')&&canPage('fees'),'wallet','تسجيل دفعة',"openModal('add-sub-payment')");act(canPage('teachers'),'teacher','المدرسون',"showPage('teachers')");
  if(actions.length)out.push('<section class="rs-md-actions"><div class="rs-md-head">الإجراءات السريعة</div><div class="rs-md-action-grid">'+actions.join('')+'</div></section>');
- if(canPage('attendance')){var n=rsMdAttendance(list,data.attendance,td,rsSubAttendanceAllowed),rows=[['حاضر / متأخر',n.present+n.late,'success'],['غائب',n.absent,'danger'],['بعلم الأهل',n.excused,'warning'],['لم يسجل',n.notset,'text-3']];out.push('<section class="rs-md-card"><button type="button" class="rs-md-btn rs-md-row" style="width:100%" onclick="showPage(\'attendance\')">'+head('att','حضور اليوم')+arrow+'</button><div class="rs-md-cols rs-md-att-grid">'+rows.map(function(x){return '<div><b style="color:var(--'+x[2]+')">'+x[1]+'</b><span class="rs-md-caption">'+x[0]+'</span></div>';}).join('')+'</div><div class="rs-md-track" aria-hidden="true">'+rows.map(function(x){return '<span style="width:'+(n.total?x[1]/n.total*100:0)+'%;background:var(--'+x[2]+')"></span>';}).join('')+'</div></section>');}
+ if(canPage('attendance')){var n=rsMdAttendance(list,data.attendance,td,rsAttExpected(td,data.attendance)),rows=[['حاضر / متأخر',n.present+n.late,'success'],['غائب',n.absent,'danger'],['بعلم الأهل',n.excused,'warning'],['لم يسجل',n.notset,'text-3']];out.push('<section class="rs-md-card"><button type="button" class="rs-md-btn rs-md-row" style="width:100%" onclick="showPage(\'attendance\')">'+head('att','حضور اليوم')+arrow+'</button><div class="rs-md-cols rs-md-att-grid">'+rows.map(function(x){return '<div><b style="color:var(--'+x[2]+')">'+x[1]+'</b><span class="rs-md-caption">'+x[0]+'</span></div>';}).join('')+'</div><div class="rs-md-track" aria-hidden="true">'+rows.map(function(x){return '<span style="width:'+(n.total?x[1]/n.total*100:0)+'%;background:var(--'+x[2]+')"></span>';}).join('')+'</div></section>');}
  if(rfAccess()&&canPage('expenses')){var r=rfMonthRange(rfBaghdadDay().slice(0,7)),ledger=rfLedger(data),s=rfSum(ledger,r),p=rfPayrollCurrent(r),available=p&&p.available,net=s.net-(available?p.remaining:0),currency='<span class="rs-md-currency">د.ع</span>',number=function(v){return Number(v).toLocaleString("ar-IQ");},value=function(v){return '<b dir="ltr">'+number(v)+'</b>';};var note=available?'الصادر الفعلي + الرواتب غير المسددة • '+r.label:'الالتزامات غير متاحة حاليًا • '+r.label;if(available&&(p.pending||p.legacy||p.missing||p.estimated))note+=' • الاستحقاقات قابلة للمراجعة';if(rfWarn(ledger).length)note+=' • توجد سجلات تحتاج مراجعة';out.push('<section class="rs-md-card"><button type="button" class="rs-md-btn rs-md-row" style="width:100%" onclick="rsMdOpenFinance()">'+head('wallet','مالية الشهر')+arrow+'</button><div class="rs-md-fin-hero"><span class="rs-md-caption">'+(available?'صافي التدفق بعد حجز الالتزامات':'صافي التدفق النقدي')+'</span><strong class="rs-md-value" style="color:var(--'+(net<0?'danger':'success')+')"><bdi dir="ltr">'+number(net)+'</bdi> '+currency+'</strong></div><div class="rs-md-cols rs-md-fin-grid"><div><span class="rs-md-caption">الإيرادات المحصلة</span>'+value(s.income)+'</div><div><span class="rs-md-caption">'+(available?'الصادر والالتزامات':'إجمالي الصادر')+'</span>'+value(s.outgoing+(available?p.remaining:0))+'</div></div><div class="rs-md-fin-note">'+note+'</div></section>');}
  root.innerHTML=out.join('');root.hidden=!out.length;
 }
