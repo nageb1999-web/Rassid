@@ -2797,7 +2797,79 @@ body:has(#ra-profile[open]){overflow:hidden!important}
 #ra-profile .ra-line{padding:11px 0;border-bottom:1px solid var(--border);overflow-wrap:anywhere}
 #ra-profile .ra-score{font-size:16px;font-weight:700;text-align:center;flex-shrink:0}
 </style>
-</head>
+<style>#page-fees .pf-wrap{max-width:1080px;margin:auto;padding-bottom:calc(90px + env(safe-area-inset-bottom));font-size:13px;line-height:1.55;color:var(--text);font-variant-numeric:tabular-nums}
+#page-fees .pf-wrap *{box-sizing:border-box;min-width:0}
+#page-fees [hidden]{display:none!important}
+#page-fees .pf-wrap :where(button:not(.btn),input,select,summary){font:inherit;font-size:12px;font-weight:600;min-height:40px;line-height:1.4;cursor:pointer;border:1px solid transparent;border-radius:11px;color:inherit;background:none;padding:7px 9px}
+#page-fees .pf-wrap :is(button,summary,select,input):focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#page-fees .pf-tabs{display:flex;gap:3px;background:var(--card2);border-radius:14px;padding:4px;margin-bottom:12px;border:1px solid var(--border)}
+#page-fees .pf-tabs button{flex:1 1 auto;padding:5px 3px;color:var(--muted);white-space:nowrap}
+#page-fees .pf-tabs button[aria-pressed=true],#page-fees .pf-foot .pf-pay{background:rgba(207,160,77,.12);border:1px solid rgba(207,160,77,.26);color:var(--gold);font-weight:800}
+#pf-dot{display:inline-block;vertical-align:middle;width:6px;height:6px;border-radius:50%;background:var(--gold)}
+#page-fees .pf-box,#page-fees .pf-receipt{background:var(--card);border:1px solid var(--border);border-radius:17px;padding:14px;overflow-wrap:anywhere}
+#page-fees .pf-row,#page-fees .pf-receipt{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#page-fees .pf-box small,#page-fees .pf-receipt small,#pf-count,#pf-report p,#pf-dates label{display:block;font-size:11.5px;color:var(--muted);font-weight:500}
+#page-fees #pf-overview{background:linear-gradient(115deg,rgba(211,163,81,.09),transparent 65%),var(--card);border-color:rgba(209,167,88,.25)}
+#page-fees strong{font-size:clamp(18px,4.9vw,23px);display:block;line-height:1.5}
+#page-fees #pf-overview .pf-add{color:#221806;background:var(--gold);padding-inline:12px;font-weight:800;flex-shrink:0}
+#page-fees .pf-split,#page-fees .pf-amounts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:12px 0 8px}
+#page-fees :is(.pf-split,.pf-amounts)>div+div{border-inline-start:1px solid var(--border);padding-inline-start:12px}
+#page-fees .pf-split b{font-size:clamp(14px,4vw,18px)}
+#fee-paid,#page-fees .pf-amounts>div:nth-child(2) b,#page-fees .pf-b3,#page-fees .pf-foot .pf-wa,#page-fees .pf-receipt>div+div b{color:var(--success)}
+#fee-rem,#page-fees .pf-amounts>div:last-child b,#page-fees .pf-b1{color:var(--danger)}
+#page-fees .pf-progress{color:var(--muted);font-size:11px}
+#page-fees .pf-progress div{flex:1;height:5px;border-radius:8px;background:var(--border);overflow:hidden}
+#pf-bar{display:block;background:var(--success);height:100%;border-radius:8px}
+#page-fees .pf-search,#pf-dates{display:flex;gap:8px;margin:12px 0 8px}
+#page-fees .pf-wrap :is(input,select){background:var(--card);border:1px solid var(--border);max-width:100%;width:auto;height:43px}
+#page-fees .pf-wrap input{flex:1;cursor:text}
+#page-fees .pf-search select{max-width:40%}
+#page-fees #pf-states{background:transparent;border:none;padding:0;margin-bottom:6px;gap:5px}
+#page-fees #pf-states button{border:1px solid var(--border);min-height:36px;border-radius:20px;font-size:11.5px}
+#page-fees #pf-states button[aria-pressed=true]{border-color:var(--gold)}
+#pf-count{margin:9px 2px}
+#fees-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));align-items:start;gap:10px}
+#page-fees .pf-card{padding:12px 14px}
+#page-fees .pf-wrap .pf-text{color:var(--gold);display:block;min-height:30px;text-align:start;padding:2px 0}
+#page-fees .pf-who .pf-text{font-size:15px;color:inherit;line-height:1.4;font-weight:800;overflow-wrap:anywhere}
+#page-fees .pf-badge{flex-shrink:0;border-radius:18px;background:var(--card2);padding:4px 9px;font-size:11px;font-weight:700}
+#page-fees .pf-b2{color:var(--gold)}
+#page-fees .pf-amounts{grid-template-columns:repeat(3,minmax(0,1fr));margin:11px 0;padding:9px 0;border-block:1px solid var(--border)}
+#page-fees .pf-amounts b{font-size:clamp(12px,3.6vw,15px)}
+#page-fees .pf-foot{display:flow-root}
+#page-fees .pf-foot>button{float:right;margin-left:4px}
+#page-fees .pf-foot>details>summary{width:max-content;margin-right:auto;display:flex;align-items:center;gap:5px;color:var(--muted);padding-inline:4px}
+#page-fees .pf-foot>details>summary:after{content:"⌄";font-size:15px}
+#page-fees .pf-foot>details[open]>summary:after{transform:rotate(180deg)}
+#page-fees .pf-body{clear:both;border-top:1px solid var(--border);padding-top:10px;margin-top:9px}
+#page-fees .pf-actions{display:flex;gap:6px;flex-wrap:wrap;margin:9px 0}
+#page-fees .pf-scroll{max-height:320px;overflow:auto}
+#page-fees .pf-body .pf-receipt{border-width:0 0 1px;border-radius:0;padding:8px 0}
+#page-fees .pf-receipt>div+div{flex-shrink:0;text-align:end}
+#page-fees .pf-receipt .pf-text{margin-right:auto}
+#page-fees .pf-alert{color:var(--gold);margin:10px 0;background:rgba(211,163,81,.07);border-radius:12px;padding:8px}
+#page-fees .pf-more,#page-fees .pf-empty{width:100%;margin-top:10px;text-align:center;color:var(--gold);background:var(--card2);padding:12px;border-radius:12px}
+#page-fees #pf-dates label{flex:1}
+#page-fees #pf-dates input{display:block;width:100%}
+#page-fees #pf-report strong{color:var(--success);margin-top:6px}
+#page-fees #pf-report p{line-height:1.9;margin:10px 0}
+#page-fees #pf-report .pf-alert p{color:inherit}
+@media(max-width:380px){#page-fees .pf-foot>button,#page-fees #pf-overview .pf-add{font-size:11px;padding-inline:5px}#page-fees .pf-amounts>div+div{padding-inline-start:5px}#page-fees .pf-tabs button{font-size:11px}}
+@media(min-width:760px){#page-fees .pf-tabs{max-width:550px}#page-fees .pf-search{max-width:550px}#page-fees .pf-box{padding:18px}#page-fees #pf-overview,#page-fees #rf-fees{max-width:760px}}
+#page-fees .pf-card{cursor:pointer} #page-fees .pf-body{cursor:auto} #page-fees .pf-wrap :is(input,select,summary,button){font-family:inherit}
+</style>
+<style>
+#page-fees #pf-states{overflow-x:auto}
+#page-fees #pf-states button{flex:1 0 auto;padding-inline:7px}
+.cx-modal{max-height:88vh!important;overflow:auto!important}
+#cx-box,.cx-log{text-align:right;line-height:1.8;font-size:13px;overflow-wrap:anywhere}
+#cx-box label,.cx-log>div{display:block;margin:10px 0}
+#cx-box :is(select,input:not([type=checkbox])){display:block;width:100%;padding:10px;font:inherit;background:var(--card2);color:var(--text);border:1px solid var(--border);border-radius:10px}
+#cx-box input[type=checkbox]{width:18px;height:18px;vertical-align:middle}
+#cx-preview,.cx-log{background:var(--card2);padding:10px;border-radius:12px;margin:9px 0}
+.cx-log summary{color:var(--gold);cursor:pointer}
+.cx-modal button:disabled{opacity:.42}
+</style></head>
 <body>
 
 <!-- ══ شاشة التحميل عند فحص الجلسة ══ -->
@@ -3902,21 +3974,44 @@ body:has(#ra-profile[open]){overflow:hidden!important}
 
  <!-- FEES -->
  <div class="page" id="page-fees">
- <div class="sec-header">
- <span class="sec-title"><span style="display:inline-flex;align-items:center;gap:6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg> الاشتراكات والدفعات</span></span>
- <button class="btn btn-gold" onclick="openModal('add-sub-payment')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg> تسجيل دفعة اشتراك</button>
+ <div class="pf-wrap" dir="rtl">
+  <div class="pf-tabs" aria-label="أقسام المدفوعات">
+   <button id="pf-t0" onclick="pfTab(0)">حسابات الطلبة</button>
+   <button id="pf-t1" onclick="pfTab(1)">سجل الدفعات</button>
+   <button id="pf-t2" onclick="pfTab(2)">التقارير <i id="pf-dot" hidden></i></button>
+  </div>
+  <section id="pf-overview" class="pf-box">
+   <div class="pf-row"><div><small>إجمالي الاشتراكات</small><strong id="fee-total"></strong></div>
+   <button class="pf-add" onclick="openModal('add-sub-payment')">＋ تسجيل دفعة</button></div>
+   <div class="pf-split"><div><small>المسدّد</small><b id="fee-paid"></b></div><div><small>المتبقي</small><b id="fee-rem"></b></div></div>
+   <div class="pf-row pf-progress"><div><i id="pf-bar"></i></div><span id="pf-rate"></span></div>
+  </section>
+  <div id="pf-tools">
+   <div class="pf-search">
+    <input type="search" placeholder="بحث باسم الطالب" aria-label="بحث باسم الطالب" id="fee-search" oninput="_debounce('fee-search',pfFilter,150)">
+    <select id="pf-stage" aria-label="المرحلة" onchange="pfFilter()"><option value="">كل المراحل</option></select>
+   </div>
+   <div id="pf-states" class="pf-tabs" aria-label="حالة التسديد">
+    <button onclick="pfState(0)">الكل</button><button onclick="pfState(1)">غير مسدد</button><button onclick="pfState(2)">جزئي</button><button onclick="pfState(3)">مكتمل</button><button onclick="pfState(4)">ملغى</button>
+   </div>
+   <div id="pf-count" aria-live="polite"></div>
+   <div id="fees-cards"></div>
+   <button class="pf-more" id="pf-more" hidden onclick="pfLimit+=30;pfList()">عرض المزيد</button>
+  </div>
+  <section class="pf-box" id="rf-fees" hidden>
+   <div class="pf-row"><b>التحصيل خلال الفترة</b><select aria-label="الفترة المالية" id="pf-mode" onchange="pfDates(true)"><option value="current">الشهر الحالي</option><option value="month">شهر محدد</option><option value="year">سنة محددة</option><option value="custom">فترة مخصصة</option><option value="all">كل الفترات</option></select></div>
+   <div id="pf-dates">
+    <label>الشهر<input type="month" data-rf="month" onchange="pfApply()"></label>
+    <label>السنة<input type="number" min="1000" max="9999" data-rf="year" onchange="pfApply()"></label>
+    <label>من<input type="date" data-rf="from" onchange="pfApply()"></label>
+    <label>إلى<input type="date" data-rf="to" onchange="pfApply()"></label>
+   </div>
+   <div id="pf-report"></div>
+  </section>
  </div>
- <div class="rf-panel" id="rf-fees" hidden></div>
- <div class="fee-summary">
- <div class="fee-sum-card"><div class="fee-sum-val" style="color:var(--gold)" id="fee-total">0</div><div class="fee-sum-lbl">قيمة الاشتراكات الحالية</div></div>
- <div class="fee-sum-card"><div class="fee-sum-val" style="color:var(--success)" id="fee-paid">0</div><div class="fee-sum-lbl">المسدد من الاشتراكات الحالية</div></div>
- <div class="fee-sum-card"><div class="fee-sum-val" style="color:var(--danger)" id="fee-rem">0</div><div class="fee-sum-lbl">المتبقي</div></div>
- </div>
- <div class="search-bar"><input class="search-input" type="text" placeholder="بحث بالاسم..." id="fee-search" oninput="_debounce('fee-search',renderFees,180)"></div>
- <div class="cards-grid" id="fees-cards"></div>
- </div>
+</div>
 
- <!-- WHATSAPP -->
+<!-- WHATSAPP -->
  <div class="page" id="page-whatsapp">
  <section class="rs-un-toolbar" aria-label="اختيار نوع الإشعار">
   <div class="rs-un-row"><div><h2>مركز الرسائل</h2><p>اختر نوع الإشعار ثم افتح واتساب</p></div><span class="rs-un-symbol"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 11a9 9 0 0 1-9 9H4l1.5-4A9 9 0 1 1 21 11Z"/><path d="M8 10h8M8 14h5"/></svg></span></div>
@@ -5540,8 +5635,8 @@ function getAttemptNum(sid, subject, type) {return data.results.filter(function 
 // ══════════════════════════════════════════════
 // NAVIGATION
 // ══════════════════════════════════════════════
-var pageTitles = { 'subscriptions-monitor':'متابعة الاشتراكات', dashboard: 'لوحة التحكم', students: 'الطلبة', 'student-profile': 'ملف الطالب', results: 'النتائج', attendance: 'الحضور', teachers: 'المدرسون', fees: 'الاشتراكات والدفعات', expenses: 'المصروفات والأرباح', slips: 'القصاصات', courses: 'الدورات', 'course-detail': 'تفاصيل الدورة', whatsapp: 'إشعارات واتساب', reports: 'التقارير', settings: 'الإعدادات', discipline: 'السلوك والانضباط', schedules: 'الجداول الدراسية' };
-var pageSubs = { 'subscriptions-monitor':'المنتهية والقريبة من الانتهاء والمجمدة', dashboard: 'ملخص أداء المركز اليوم', students: 'إدارة بيانات الطلبة وملفاتهم', results: 'الدرجات والتقييمات', 'student-profile': 'الملف الكامل للطالب', attendance: 'تسجيل ومتابعة الحضور اليومي', teachers: 'إدارة المدرسين وأدائهم', fees: 'الاشتراكات والدفعات المالية', expenses: 'المصروفات والأرباح', slips: 'إدارة القصاصات', courses: 'إدارة الدورات والمحتوى', 'course-detail': 'تفاصيل الدورة وتقدّمها', whatsapp: 'إرسال الإشعارات والرسائل', reports: 'التقارير والإحصاءات', settings: 'إعدادات النظام والمعهد', discipline: 'متابعة السلوك والإنذارات', schedules: 'الجداول الدراسية الأسبوعية' };
+var pageTitles = { 'subscriptions-monitor':'متابعة الاشتراكات', dashboard: 'لوحة التحكم', students: 'الطلبة', 'student-profile': 'ملف الطالب', results: 'النتائج', attendance: 'الحضور', teachers: 'المدرسون', fees: 'المدفوعات', expenses: 'المصروفات والأرباح', slips: 'القصاصات', courses: 'الدورات', 'course-detail': 'تفاصيل الدورة', whatsapp: 'إشعارات واتساب', reports: 'التقارير', settings: 'الإعدادات', discipline: 'السلوك والانضباط', schedules: 'الجداول الدراسية' };
+var pageSubs = { 'subscriptions-monitor':'المنتهية والقريبة من الانتهاء والمجمدة', dashboard: 'ملخص أداء المركز اليوم', students: 'إدارة بيانات الطلبة وملفاتهم', results: 'الدرجات والتقييمات', 'student-profile': 'الملف الكامل للطالب', attendance: 'تسجيل ومتابعة الحضور اليومي', teachers: 'إدارة المدرسين وأدائهم', fees: '', expenses: 'المصروفات والأرباح', slips: 'إدارة القصاصات', courses: 'إدارة الدورات والمحتوى', 'course-detail': 'تفاصيل الدورة وتقدّمها', whatsapp: 'إرسال الإشعارات والرسائل', reports: 'التقارير والإحصاءات', settings: 'إعدادات النظام والمعهد', discipline: 'متابعة السلوك والإنذارات', schedules: 'الجداول الدراسية الأسبوعية' };
 var currentPage = 'dashboard';
 
 
@@ -5915,7 +6010,7 @@ function openModal(name) {
   var _needed=rsModalPermission(name);if(_needed && !rsAllow(_needed))return;
   if (name === 'add-slip') {openAddSlipModal();return;}
   if (name === 'add-sub-payment') {
-    document.getElementById('sub-pay-student').innerHTML = data.students.map(function (s) {return '<option value="' + s.id + '">' + s.fname + ' ' + s.lname + '</option>';}).join('');
+    document.getElementById('sub-pay-student').innerHTML = data.students.filter(s=>!s.subCancelled||Number(s.subPrice)>Number(s.subPaid)).map(function (s) {return '<option value="' + s.id + '">' + s.fname + ' ' + s.lname + '</option>';}).join('');
     document.getElementById('sub-pay-date').value = today();
     document.getElementById('sub-pay-info').style.display = 'none';
     document.getElementById('sub-pay-amount').value = '';
@@ -5964,7 +6059,170 @@ function getSubBadge(subEnd) {
 }
 
 // تجديد اشتراك الطالب لمدة 30 يوماً من تاريخ الضغط على زر التجديد.
+// One student revision holds the cancellation and its payment allocations.
+// Original receipts stay immutable. Financial reads use their uncancelled amounts.
+// Reverse only a documented renewal, never a payment, a restart or a cancellation.
+function ruCandidate(s){
+ var last=s&&s.subLastRenewal,h=s&&rsSubPast(s),prev=h&&h[h.length-1];
+ return !!(last&&last.kind!=='restart'&&prev&&!prev.cancelled&&!s.subCancelled&&last.price!=null);
+}
+function ruPlan(s){
+ if(!ruCandidate(s))throw Error('لا يوجد تجديد قابل للتراجع في سجل الاشتراك.');
+ var h=rsSubPast(s),prev=h[h.length-1],last=s.subLastRenewal,price=Number(last.price),total=Number(s.subPrice),paid=Number(s.subPaid||0);
+ var original=total-price;
+ if(![price,total,paid,original,Number(prev.price)].every(x=>Number.isFinite(x)&&x>=0)||price!==Number(prev.price)||rsPastCharges(s)!==original||!rsSubDateValid(prev.end)||!rsSubDateValid(last.start)||!rsSubDateValid(last.end)||prev.end>last.start)
+  throw Error('سعر الفترة أو سجل الاشتراك تغيّر بعد التجديد. راجع تفاصيل الحساب قبل أي تصحيح.');
+ if(rsSubFrozen(s)||s.subStart!==last.start||s.subEnd!==last.end)
+  throw Error('تغيّرت تواريخ الاشتراك أو جُمّد بعد التجديد. راجع الفترة الحالية قبل التراجع.');
+ var receipts=cxRows(s),registered=receipts.reduce((a,p)=>a+Number(p.amount),0);
+ if(!Number.isFinite(registered)||registered>paid||paid<Number(prev.paid||0))
+  throw Error('يوجد اختلاف بين الإيصالات ورصيد الطالب. راجع سجل الدفعات قبل التراجع.');
+ if(paid>original)throw Error('توجد دفعة تخص التجديد بمبلغ '+fmt(paid-original)+'، ولا يمكن حذفها بالتراجع. راجعها من تفاصيل الحساب قبل إلغاء الفترة.');
+ var prior=prev.priorRenewal||null;
+ if(!Object.prototype.hasOwnProperty.call(prev,'priorRenewal')){
+  var audit=(data.financialAuditLog||[]).slice().reverse().find(e=>{
+   var a=e.afterData,b=e.beforeData;
+   return e.operationType==='student_subscription_renewal'&&a&&b&&String(a.id)===String(s.id)&&String(b.id)===String(s.id)&&a.subStart===last.start&&a.subEnd===last.end&&Number(a.subPrice)===total&&b.subEnd===prev.end&&Number(b.subPrice)===original&&rsSubPast(b).length===h.length-1;
+  });
+  if(audit)prior=audit.beforeData.subLastRenewal||null;
+ }
+ return {original:original,price:price,paid:paid,before:total-paid,after:original-paid,previous:prev,prior:prior};
+}
+function ruButton(s){
+ return ruCandidate(s)&&cxAllowed()?'<button type="button" class="btn btn-outline btn-sm" style="color:var(--gold)" onclick="ruOpen('+Number(s.id)+')">تراجع عن آخر تجديد</button>':'';
+}
+function ruOpen(id){
+ var s=gS(id);if(!s||!cxAllowed()||!rsAllowStudent(id))return;
+ var plan;try{plan=ruPlan(s);}catch(e){toast(e.message);return;}
+ var sig=cxSignature(s),prev=plan.previous;
+ showConfirm({title:'تراجع عن تجديد '+rzEscHTML(sName(id)),
+ msg:'إزالة تجديد <bdi>'+rzEscHTML(s.subStart)+'</bdi> إلى <bdi>'+rzEscHTML(s.subEnd)+'</bdi>'+
+ '<br>المبلغ المضاف بالخطأ: <b>'+fmt(plan.price)+'</b><br>المتبقي الآن: '+fmt(plan.before)+
+ '<br><b>المتبقي بعد التراجع: '+fmt(plan.after)+'</b><br>المسدّد يبقى '+fmt(plan.paid)+
+ '<br>تعود الفترة السابقة من <bdi>'+rzEscHTML(prev.start||'—')+'</bdi> إلى <bdi>'+rzEscHTML(prev.end)+'</bdi>.'+
+ (prev.end<today()?'<br>ستظهر ضمن الاشتراكات المنتهية.':'')+'<br>تُحفظ الإيصالات وسجلات الحضور.',
+ confirmText:'تأكيد التراجع'},function(){return ruCommit(id,sig);});
+}
+function ruCommit(id,sig){
+ var s=gS(id);
+ if(!s||!cxAllowed()||!rsAllowStudent(id)||cxSignature(s)!==sig){toast('تغيّرت بيانات الطالب. افتح حسابه مجدداً.');return false;}
+ var p;try{p=ruPlan(s);}catch(e){toast(e.message);return false;}
+ var next=cloneFinancialData(s),idx=data.students.findIndex(x=>Number(x.id)===Number(id));
+ if(idx<0||next===s||data.students[idx]!==s)return false;
+ next.subPrice=p.original;next.subStart=p.previous.start||'';next.subEnd=p.previous.end;
+ next.subHistory=rsSubPast(s).slice(0,-1);
+ if(p.prior)next.subLastRenewal=cloneFinancialData(p.prior);else delete next.subLastRenewal;
+ var entry={date:today(),start:s.subStart,end:s.subEnd,price:p.price,remaining:p.after,actor:financialAuditActor()};
+ next.renewalReversals=(next.renewalReversals||[]).concat(entry);
+ data.students[idx]=next;_invalidateCache();
+ try{if(save()===false)throw Error('save');}
+ catch(e){if(data.students[idx]===next)data.students[idx]=s;_invalidateCache();toast('تعذّر حفظ التراجع. راجع حالة الحفظ والمزامنة.');return false;}
+ Promise.resolve(logFinancialAudit('student_subscription_renewal_undo',entry.actor,cloneFinancialData(s),cloneFinancialData(next))).then(()=>save()).catch(()=>toast('راجع سجل التدقيق'));
+ if(currentPage==='student-profile')openStudentProfile(id);else if(currentPage==='fees')renderFees();else renderCurrentPage();
+ toast('تم التراجع عن التجديد. المتبقي '+fmt(p.after));return true;
+}
+function ruHistory(s){
+ var rows=s.renewalReversals||[];if(!rows.length)return '';
+ return '<details class="cx-log"><summary>تجديدات تم التراجع عنها ('+rows.length+')</summary>'+rows.slice().reverse().map(r=>'<div>تاريخ التراجع <bdi>'+rzEscHTML(r.date)+'</bdi><br>فترة التجديد <bdi>'+rzEscHTML(r.start)+'</bdi> إلى <bdi>'+rzEscHTML(r.end)+'</bdi><br>المبلغ المستبعد '+fmt(r.price)+' · المتبقي حينها '+fmt(r.remaining)+'</div>').join('')+'</details>';
+}
+
+function cxLog(s){return s&&Array.isArray(s.subCancellations)?s.subCancellations:[];}
+function cxAllowed(){return Perms.isOwner()&&rsCan('fees.view')&&rsCan('students.edit')&&rsCan('payments.edit');}
+function cxPayments(d){
+ var cuts=new Map();
+ (d.students||[]).forEach(s=>cxLog(s).forEach(c=>(c.cuts||[]).forEach(x=>{
+  var key=s.id+':'+x.id;cuts.set(key,(cuts.get(key)||0)+Number(x.amount));
+ })));
+ if(!cuts.size)return d.subPayments||[];
+ return (d.subPayments||[]).map(p=>{
+  var amount=p&&cuts.get(p.studentId+':'+p.id);
+  if(!amount)return p;
+  return Object.assign({},p,{amount:Math.max(0,Number(p.amount)-amount),cxCut:amount});
+ }).filter(p=>!p||!p.cxCut||p.amount>0);
+}
+function cxRows(s){return cxPayments(data).filter(p=>p&&String(p.studentId)===String(s.id));}
+function cxPlan(s,refund,all){
+ if(!s||s.subCancelled)throw Error('الاشتراك غير متاح للإلغاء');
+ var total=Number(s.subPrice||0),paid=Number(s.subPaid||0),past=rsPastCharges(s),cycle=rsCycleRecord(s);
+ if(![total,paid,past].every(v=>Number.isFinite(v)&&v>=0)||paid>total||past>total)throw Error('راجع سعر الاشتراك والرصيد أولاً');
+ var previous=Math.max(0,past-paid),drop=all?previous:0,returned=refund?cycle.paid:0,left=returned;
+ var rows=cxRows(s).slice().sort((a,b)=>rfDate(b.date).localeCompare(rfDate(a.date))||Number(b.id)-Number(a.id)),cuts=[],seen=new Set(),sum=0;
+ rows.forEach(p=>{
+  if(seen.has(String(p.id))||p.id==null||rfAmount(p.amount)===null)throw Error('راجع إيصالات الطالب المكررة أو غير الصالحة أولاً');
+  seen.add(String(p.id));sum+=Number(p.amount);
+  var take=Math.min(left,Number(p.amount));
+  if(take>0){cuts.push({id:p.id,amount:take});left-=take;}
+ });
+ if(sum>paid)throw Error('مجموع الإيصالات أكبر من الرصيد المسدّد. راجع الدفعات قبل الإلغاء.');
+ return {cycle:cycle,previous:previous,waived:drop,debt:cycle.remaining+drop,returned:returned,retained:cycle.paid-returned,
+  left:previous-drop,unlogged:left,cuts:cuts,total:total-cycle.remaining-drop-returned,paid:paid-returned};
+}
+function cxHistory(s){
+ var log=cxLog(s);if(!log.length)return '';
+ return '<details class="cx-log"><summary>سجل الإلغاء ('+log.length+')</summary>'+log.slice().reverse().map(v=>
+ '<div><bdi>'+rzEscHTML(v.date)+'</bdi> · '+'المالك'+'<br>الفترة من <bdi>'+rzEscHTML(v.cycle.start||'—')+'</bdi> إلى <bdi>'+rzEscHTML(v.cycle.end||'—')+'</bdi><br>السعر '+fmt(v.cycle.price)+' · المسدّد '+fmt(v.cycle.paid)+'<br>الدين المسقط '+fmt(v.debt)+' (منه سابق '+fmt(v.waived)+')<br>'+(v.voided?'المبلغ المُبطل ':'المُعاد ')+fmt(v.returned)+' · المحتفظ به '+fmt(v.retained)+(v.note?'<br>'+rzEscHTML(v.note):'')+'</div>').join('')+'</details>';
+}
+function cxSignature(s){return JSON.stringify([today(),data.activeProfileId,typeof currentUser!=='undefined'&&currentUser&&currentUser.id,s,cxRows(s)]);}
+function cxDialog(id){
+ var s=gS(id);if(!s||!cxAllowed()||!rsAllowStudent(id))return;
+ var restart=!!s.subCancelled,plan;
+ try{if(!restart)plan=cxPlan(s,false,false);}catch(e){toast(e.message);return;}
+ var sig=cxSignature(s),price=restart?Number(s.subCancelled.price):0;
+ var title=(restart?'اشتراك جديد · ':'إلغاء الاشتراك · ')+rzEscHTML(sName(id));
+ var html=restart?'<label>سعر الاشتراك الجديد (د.ع)<input id="cx-price" type="number" min="0" value="'+price+'"></label>':
+ '<div>سعر الفترة '+fmt(plan.cycle.price)+' · المسدّد '+fmt(plan.cycle.paid)+'</div>'+
+ (plan.cycle.paid?'<label>مصير المبلغ المسدّد<select id="cx-refund"><option value="">اختر الإجراء</option><option value="keep">احتفظ المعهد بالمبلغ</option><option value="refund">أُعيد المبلغ كاملاً إلى الطالب</option><option value="void">إبطال مبلغ مسجّل بالخطأ</option></select></label>':'')+
+ (plan.previous?'<label><input type="checkbox" id="cx-all"> إسقاط الدين السابق أيضاً ('+fmt(plan.previous)+')</label>':'')+
+ '<label>سبب الإلغاء (اختياري)<input id="cx-note" maxlength="150" placeholder="مثلاً انسحاب الطالب"></label>';
+ var box,button;
+ function field(k){return box.querySelector('#cx-'+k);}
+ function review(){
+  var refund=field('refund'),all=field('all'),p=restart?null:cxPlan(s,refund&&['refund','void'].includes(refund.value),all&&all.checked);
+  var amount=restart?Number(field('price').value):0;
+  button.disabled=restart?(!field('price').value||!Number.isFinite(amount)||amount<0||!Number.isSafeInteger(amount)):!!(refund&&!refund.value);
+  field('preview').innerHTML=restart?'من '+today()+' إلى '+rsStudentSubAddDays(today(),29)+'<br>الدين بعد التسجيل '+fmt(Number(s.subPrice)-Number(s.subPaid)+amount):
+  'الدين الذي سيُسقط · '+fmt(p.debt)+'<br>الدين المتبقي · '+fmt(p.left)+'<br>'+
+  (button.disabled?'حدّد مصير المبلغ لإكمال الإلغاء.':'المبلغ المستبعد من المسدّد · '+fmt(p.returned)+'<br>المحتفظ به للفترة · '+fmt(p.retained)+
+  (p.returned?'<br>يُستبعد '+fmt(p.returned-p.unlogged)+' من الإيرادات بدءاً بأحدث الدفعات على تواريخها الأصلية. لا يتم تحويل أموال تلقائياً.':''));
+  return {plan:p,amount:amount};
+ }
+ showConfirm({title:title,msg:'<div id="cx-box">'+html+'<div id="cx-preview"></div></div>',confirmText:restart?'تسجيل الاشتراك':'تأكيد الإلغاء'},function(){
+  var now=gS(id);if(!now||!cxAllowed()||!rsAllowStudent(id)||sig!==cxSignature(now)){toast('تغيّرت بيانات الطالب، افتح النافذة مجدداً');return;}
+  var choice=review();if(button.disabled)return;
+  cxCommit(id,sig,choice.plan,choice.amount,restart?'':field('note').value.trim(),!!(field('refund')&&field('refund').value==='void'));
+ });
+ box=document.getElementById('cx-box');button=document.getElementById('confirm-ok');
+ box.closest('.confirm-box').classList.add('cx-modal');
+ document.getElementById('confirm-cancel').textContent='رجوع';
+ box.oninput=box.onchange=review;review();
+}
+function cxCommit(id,sig,p,price,note,voided){
+ var s=gS(id);if(!s||!cxAllowed()||!rsAllowStudent(id)||sig!==cxSignature(s))return false;
+ var before=cloneFinancialData(s),next=cloneFinancialData(s),day=today(),op;
+ if(s.subCancelled){
+  if(p||!Number.isSafeInteger(price)||price<0)return false;
+  next.subStart=day;next.subEnd=rsStudentSubAddDays(day,29);next.subPrice=Number(next.subPrice)+price;
+  next.subLastRenewal={kind:"restart",start:day,end:next.subEnd,price:price};delete next.subCancelled;op='subscription_restart';
+ }else{
+  if(!p||JSON.stringify(p)!==JSON.stringify(cxPlan(s,p.returned>0,p.waived>0)))return false;
+  var event=Object.assign({},p,{date:day,actor:financialAuditActor(),note:note,voided:!!voided});
+  next.subCancellations=cxLog(next).concat(event);
+  next.subCancelled={date:day,price:p.cycle.price};
+  next.subHistory=rsSubPast(next).concat({start:p.cycle.start,end:p.cycle.end,price:p.retained,paid:p.retained,remaining:0,cancelled:true});
+  next.subPrice=p.total;next.subPaid=p.paid;next.subStart='';next.subEnd='';delete next.subLastRenewal;
+  rsSubFreezeHistory(next).forEach(f=>{if(f.frozenOn&&!f.resumedOn)f.resumedOn=day;});
+  op='subscription_cancel';
+ }
+ var idx=data.students.findIndex(x=>Number(x.id)===Number(id));if(idx<0)return false;
+ data.students[idx]=next;_invalidateCache();
+ if(save()===false){if(data.students[idx]===next)data.students[idx]=before;_invalidateCache();toast('لم يتم الحفظ، راجع حالة المزامنة');return false;}
+ logFinancialAudit(op,financialAuditActor(),before,cloneFinancialData(next)).then(()=>save()).catch(()=>toast('راجع سجل التدقيق'));
+ if(currentPage==='student-profile')openStudentProfile(id);else renderCurrentPage();
+ toast(p?'تم إلغاء الاشتراك وحفظ التسوية':'تم تسجيل الاشتراك الجديد');return true;
+}
+
 function rsStudentSubExpired(s) {
+  if(s&&s.subCancelled)return false;
   var days = s && !rsSubFrozen(s) && s.subEnd ? daysDiff(s.subEnd) : null;
   return days !== null && days <= 0;
 }
@@ -5988,6 +6246,7 @@ function rsSubDateValid(v){return typeof v==='string' && /^\d{4}-\d{2}-\d{2}$/.t
 function rsSubClass(s,day){
  day=day||today();
  if(!s)return 'unknown';
+ if(s.subCancelled)return 'cancelled';
  if(rsSubFrozen(s))return 'frozen';
  if(rsSubDateValid(s.subEnd)&&s.subEnd<day)return 'expired';
  if(rsSubDateValid(s.subEnd)&&s.subEnd<=rsStudentSubAddDays(day,7))return 'soon';
@@ -6000,6 +6259,7 @@ function rsSubAttendanceAllowed(s,date) {
  var now=today();
  // Historical records remain available for correction after renewal/expiry.
  if(date<now && (data.attendance||[]).some(function(a){return String(a.studentId)===String(s.id)&&a.date===date;}))return true;
+ if(s.subCancelled)return false;
  if(rsSubDateValid(s.subStart)&&date<s.subStart)return false;
  if(rsSubDateValid(s.subEnd)&&date>s.subEnd)return false;
  return true;
@@ -6016,6 +6276,7 @@ function rsRenderSubscriptionOverview(){var root=document.getElementById('rs-sub
 function rsRenderSubscriptionMonitor(){var listEl=document.getElementById('rs-sm-list'),tabs=document.getElementById('rs-sm-tabs');if(!listEl||!tabs)return;if(!rsCan('students.view')){listEl.innerHTML='';tabs.innerHTML='';return;}var g=rsSmGroups(rsSubScopedStudents(),today()),labels={expired:'منتهية',soon:'قريبة الانتهاء',frozen:'مجمدة'};tabs.innerHTML=['expired','soon','frozen'].map(function(k){return '<button type="button" aria-pressed="'+(rsSmMode===k)+'" onclick="rsSmChange(\''+k+'\')">'+labels[k]+'<b>'+g[k].length+'</b></button>';}).join('');var q=(document.getElementById('rs-sm-search').value||'').trim().toLowerCase(),sort=document.getElementById('rs-sm-sort').value,finance=Perms.canFinance(),canRenew=rsCan('students.edit')&&rsCan('payments.edit');var rows=(g[rsSmMode]||[]).filter(function(s){return !q||[s.fname,s.lname,s.fname+' '+s.lname,s.stage,s.grade,s.phone,s.parentPhone,s.parentName].join(' ').toLowerCase().indexOf(q)>=0;});function key(s){return rsSmMode==='frozen'?(rsSubFrozen(s)||{}).frozenOn||'':s.subEnd||'';}rows.sort(function(a,b){return sort==='name'?String(a.fname+' '+a.lname).localeCompare(String(b.fname+' '+b.lname),'ar'):(sort==='new'?-1:1)*key(a).localeCompare(key(b));});document.getElementById('rs-sm-result').textContent=rows.length+' من '+(g[rsSmMode]||[]).length+' طالب — '+labels[rsSmMode];if(!rows.length){listEl.innerHTML='<div class="rs-sm-empty"><strong>لا توجد اشتراكات '+labels[rsSmMode]+'</strong>'+(q?'جرّب تغيير البحث.':'تظهر الاشتراكات المطابقة هنا تلقائياً.')+'</div>';return;}function field(k,v){return '<div><span>'+k+'</span><b>'+rzEscHTML(String(v))+'</b></div>';}listEl.innerHTML=rows.slice(0,rsSmLimit).map(function(s){var id=Number(s.id),name=((s.fname||'')+' '+(s.lname||'')).trim(),f=rsSubFrozen(s),days=daysDiff(s.subEnd),status=rsSmMode==='expired'?'منتهٍ':rsSmMode==='soon'?'قارب الانتهاء':'مجمّد',color=rsSmMode==='expired'?'var(--danger)':rsSmMode==='soon'?'var(--warning)':'var(--info)',details=f?field('تاريخ التجميد',f.frozenOn)+field('الأيام المحفوظة',Number(f.remainingDays)||0):field('تاريخ انتهاء الاشتراك',s.subEnd||'—')+field(rsSmMode==='expired'?'مدة الانتهاء':'المدة المتبقية',days===0?'ينتهي اليوم':Math.abs(days)+' يوم');if(finance)details+=field('قيمة الاشتراك',fmt(rsCyclePrice(s))+' د.ع')+field('متبقي الاشتراك',fmt(Math.max(0,(Number(s.subPrice)||0)-(Number(s.subPaid)||0)))+' د.ع');var actions='';if(canRenew&&rsSmMode==='expired')actions+='<button type="button" class="btn btn-gold btn-sm" onclick="renewStudentSubscription('+id+')">تجديد الاشتراك</button>';if(canRenew&&f)actions+='<button type="button" class="btn btn-gold btn-sm" onclick="rsChangeSubFreeze('+id+',true)">إعادة التفعيل</button>';if(!f&&rsSubCanRenew(s))actions+='<button type="button" class="btn btn-wa btn-sm" onclick="sendSubExpiryWA('+id+')">تذكير واتساب</button>';actions+='<button type="button" class="btn btn-outline btn-sm" onclick="rsSmOpenProfile('+id+')">ملف الطالب</button>';return '<article class="rs-sm-card"><div class="rs-sm-head"><div class="rs-sm-avatar" aria-hidden="true">'+rzEscHTML(name.charAt(0)||'ط')+'</div><div class="rs-sm-name"><button type="button" onclick="rsSmOpenProfile('+id+')">'+rzEscHTML(name)+'</button><small>'+rzEscHTML([s.stage,s.grade].filter(Boolean).join(' · ')||'—')+'</small></div><span class="rs-sm-badge" style="color:'+color+'">'+status+'</span></div><div class="rs-sm-data">'+details+'</div><div class="rs-sm-actions">'+actions+'</div></article>';}).join('')+(rows.length>rsSmLimit?'<div class="rs-sm-more"><button class="btn btn-outline" type="button" onclick="rsSmLimit+=40;rsRenderSubscriptionMonitor()">عرض المزيد ('+(rows.length-rsSmLimit)+')</button></div>':'');}
 
 function rsSubFrozenBadge(s) {
+  if(s&&s.subCancelled)return '<span class="badge badge-danger">اشتراك ملغى</span>';
   var f=rsSubFrozen(s);
   return f ? '<span class="badge badge-warning">مجمد — متبقي '+Number(f.remainingDays)+' يوم</span>' : '';
 }
@@ -6059,6 +6320,7 @@ function rsSubFreezeHistoryHTML(s) {
   return '<div style="font-size:10px;margin-top:5px;color:var(--muted)"><b>سجل تجميد الاشتراك</b>'+history.map(function(x){return '<div>'+rzEscHTML(x.frozenOn)+' — '+(x.resumedOn?'استؤنف '+rzEscHTML(x.resumedOn)+' | الانتهاء '+rzEscHTML(x.resumedEnd||''):'مجمد حالياً')+' | '+Number(x.remainingDays)+' يوم</div>';}).join('')+'</div>';
 }
 function rsStudentSubRenewButton(s) {
+  if(s&&s.subCancelled)return '<span class="badge badge-danger">ملغى</span>'+(cxAllowed()?'<button class="btn btn-gold btn-sm" onclick="cxDialog('+Number(s.id)+')">اشتراك جديد</button>':'');
   var controls=rsSubFreezeControls(s);
   if(s && s.subLastRenewal && !rsSubFrozen(s) && rsSubHasGuardianPhone(s))controls+='<button type="button" class="btn btn-wa btn-sm" onclick="rsSubReminderOpen(\'renewed\','+Number(s.id)+')">وصل التجديد</button>';
   if (!rsStudentSubExpired(s)) return controls;
@@ -6070,7 +6332,7 @@ function rsStudentSubRenewButton(s) {
 }
 // subPrice remains the total billed for compatibility with payments and reports.
 function rsSubPast(s){return Array.isArray(s.subHistory)?s.subHistory:[];}
-function rsPastCharges(s){return rsSubPast(s).reduce(function(t,p){return t+Number(p.price);},0);}
+function rsPastCharges(s){return rsSubPast(s).reduce(function(t,p){return t+Number(p.price);},0)-cxLog(s).reduce((a,c)=>a+Number(c.waived||0),0);}
 function rsCyclePrice(s){return Number(s.subPrice||0)-rsPastCharges(s);}
 function rsCycleRecord(s){
   var price=rsCyclePrice(s),paid=Math.min(price,Math.max(0,Number(s.subPaid||0)-rsPastCharges(s)));
@@ -6081,13 +6343,13 @@ function rsCyclePanel(s){
   if(!past.length)return '';
   var current=rsCycleRecord(s);
   function dates(p){return '<bdi dir="ltr">'+rzEscHTML(p.start||'—')+'</bdi> إلى <bdi dir="ltr">'+rzEscHTML(p.end||'—')+'</bdi>';}
-  return '<div style="margin:10px 0;padding:10px;border:1px solid var(--border);border-radius:12px;font-size:12px;line-height:1.9">'+
-    '<b style="color:var(--gold)">الفترة الحالية · '+fmt(current.price)+' د.ع</b><br>'+dates(current)+
+  return cxHistory(s)+'<div style="margin:10px 0;padding:10px;border:1px solid var(--border);border-radius:12px;font-size:12px;line-height:1.9">'+
+    (s.subCancelled?'<b>أُلغي الاشتراك في '+rzEscHTML(s.subCancelled.date)+'</b>':'<b style="color:var(--gold)">الفترة الحالية · '+fmt(current.price)+' د.ع</b><br>'+dates(current))+
     '<div>دين سابق متبقٍ: '+fmt(Math.max(0,rsPastCharges(s)-Number(s.subPaid||0)))+' د.ع</div>'+
-    '<div>متبقي الفترة الحالية: '+fmt(current.remaining)+' د.ع</div>'+
+    (s.subCancelled?'':'<div>متبقي الفترة الحالية: '+fmt(current.remaining)+' د.ع</div>')+
     '<details style="margin-top:6px"><summary style="cursor:pointer;color:var(--gold);font-weight:700">سجل الاشتراكات السابقة ('+past.length+')</summary>'+
     '<div style="color:var(--muted)">الأرصدة وقت التجديد. تُحتسب الدفعات للأقدم أولاً.</div>'+
-    past.slice().reverse().map(function(p){return '<div style="border-top:1px solid var(--border);padding:7px 0"><b>'+dates(p)+'</b><br>السعر '+fmt(p.price)+' د.ع · المسدد '+fmt(p.paid)+' د.ع · المتبقي '+fmt(p.remaining)+' د.ع</div>';}).join('')+'</details></div>';
+    past.slice().reverse().map(function(p){return '<div style="border-top:1px solid var(--border);padding:7px 0"><b>'+dates(p)+'</b><br>'+(p.cancelled?'ملغى · المحتفظ به ':'السعر ')+''+fmt(p.price)+' د.ع · المسدد '+fmt(p.paid)+' د.ع · المتبقي '+fmt(p.remaining)+' د.ع</div>';}).join('')+'</details></div>';
 }
 function renewStudentSubscription(sid) {
   sid = Number(sid);
@@ -6104,7 +6366,7 @@ function renewStudentSubscription(sid) {
   var signature=JSON.stringify([cycle,due,rsSubPast(s).length]);
   showConfirm({
     title:'تجديد اشتراك ' + rzEscHTML(studentName),
-    msg:'من '+start+' إلى '+end+' (30 يوماً)<br>الدين السابق: '+fmt(due)+' د.ع<br>سعر التجديد: '+fmt(cycle.price)+' د.ع<br><b>الدين بعد التجديد: '+fmt(due+cycle.price)+' د.ع</b>',
+    msg:'من '+start+' إلى '+end+' (30 يوماً)<br>الدين السابق: '+fmt(due)+' د.ع<br>سعر التجديد: '+fmt(cycle.price)+' د.ع<br><b>الدين بعد التجديد: '+fmt(due+cycle.price)+' د.ع</b><br>سيُضاف مبلغ التجديد إلى المتبقي فقط. لا تُسجّل دفعة بهذا الإجراء.',
     confirmText:'تجديد الاشتراك'
   },async function () {
     var current = gS(sid);
@@ -6112,7 +6374,7 @@ function renewStudentSubscription(sid) {
     if (!rsAllowStudent(sid) || !rsAllow('students.edit') || !rsAllow('payments.edit')) return;
     var beforeStudent = cloneFinancialData(current);
     if(today()!==start||signature!==JSON.stringify([rsCycleRecord(current),Number(current.subPrice||0)-Number(current.subPaid||0),rsSubPast(current).length])){toast('تغيّرت بيانات الاشتراك. أعد فتح التجديد');return;}
-    current.subHistory=rsSubPast(current).concat([cycle]);
+    current.subHistory=rsSubPast(current).concat([Object.assign({},cycle,{priorRenewal:beforeStudent.subLastRenewal||null})]);
     current.subPrice=Number(current.subPrice||0)+cycle.price;
     current.subStart = start;
     current.subEnd = end;
@@ -6120,7 +6382,7 @@ function renewStudentSubscription(sid) {
     await logFinancialAudit('student_subscription_renewal',financialAuditActor(),beforeStudent,cloneFinancialData(current));
     if (save() === false) return;
     try {logActivity('تجديد اشتراك الطالب ' + studentName + ' من ' + start + ' إلى ' + end,'الاشتراكات');} catch (e) {}
-    try {renderCurrentPage();} catch (e) {}
+    try {if(currentPage==='student-profile')openStudentProfile(sid);else renderCurrentPage();} catch (e) {}
     toast('تم تجديد اشتراك ' + studentName + ' · الدين الآن '+fmt(due+cycle.price)+' د.ع');
     if(rsSubHasGuardianPhone(current))rsSubReminderOpen('renewed',sid);
   });
@@ -7433,6 +7695,7 @@ function rsListAllowed(before,after,collection,addPerm,editPerm,deletePerm,scope
         } else return false;
       }
       if(collection==='students' && o){
+        if(rsStable(o.renewalReversals)!==rsStable(n.renewalReversals)||rsStable(o.subCancelled)!==rsStable(n.subCancelled)||rsStable(o.subCancellations)!==rsStable(n.subCancellations))return false;
         var f=['subPrice','subPaid','subStart','subEnd','subFreezeHistory','subLastRenewal','subHistory'];
         if(f.some(function(k){return rsStable(o[k])!==rsStable(n[k]);}) &&
            !rsHasFrom(before,'payments.edit') &&
@@ -8117,6 +8380,7 @@ function rfLedger(d){
  var issues={invalid:0,duplicates:0,conflicts:0,undated:0,undatedIncome:0,undatedOut:0,unlogged:0,unloggedStudents:0,salaryLinks:0},rows=[],studentTotals=new Map();
  function read(k){var seen=new Map();return (Array.isArray(d[k])?d[k]:[]).filter(function(r){if(!r||typeof r!=='object'||rfAmount(r.amount)===null){issues.invalid++;return false;}if(r.id==null||String(r.id).trim()===''){issues.invalid++;return false;}var id=String(r.id),old=seen.get(id);if(old){issues.duplicates++;if(String(old.date)!==String(r.date)||Number(old.amount)!==Number(r.amount)||String(old.studentId)!==String(r.studentId)||String(old.teacherId)!==String(r.teacherId)||String(old.feeId)!==String(r.feeId)||String(old.cat)!==String(r.cat)||String(old.expenseId)!==String(r.expenseId)||String(old.salaryPaymentId)!==String(r.salaryPaymentId))issues.conflicts++;return false;}seen.set(id,r);return true;});}
  function add(r,k){var amount=rfAmount(r.amount),date=rfDate(r.date);if(!date){issues.undated++;if(k==='sub'||k==='fee')issues.undatedIncome+=amount;else issues.undatedOut+=amount;}rows.push({kind:k,date:date,amount:amount,id:String(r.id)});}
+ d=Object.assign({},d,{subPayments:cxPayments(d)});
  read('subPayments').forEach(function(p){add(p,'sub');var id=String(p.studentId);studentTotals.set(id,(studentTotals.get(id)||0)+Number(p.amount));});
  read('payments').forEach(function(p){add(p,'fee');});
  var ex=read('expenses'),sal=read('salaryPayments'),used=new Set(),matched=new Set();
@@ -8216,8 +8480,8 @@ function renderDashboard() {
   var excused = todayAtt.filter(function (a) {return a.status === 'excused';}).length;
   var late = todayAtt.filter(function (a) {return a.status === 'late';}).length;
   var notSet = Math.max(0,data.students.filter(function(s){return rsSubAttendanceAllowed(s,td);}).length-todayAtt.length);
-  var allSubPrice = data.students.reduce(function (a, s) {return a + (s.subPrice || 0);}, 0);
-  var allSubPaid = data.students.reduce(function (a, s) {return a + (s.subPaid || 0);}, 0);
+  var allSubPrice = data.students.reduce(function (a, s) {return a + (Number(s.subPrice) || 0);}, 0);
+  var allSubPaid = data.students.reduce(function (a, s) {return a + (Number(s.subPaid) || 0);}, 0);
   var rfDash = rfSum(rfLedger(data),rfPeriod());
   var allExpenses = rfDash.expense;
   var allSalaries = rfDash.salary;
@@ -8609,7 +8873,7 @@ function openEditStudent(id) {
   document.getElementById('edit-s-sub-end').value = s.subEnd || '';
   document.getElementById('edit-s-sub-price').value = rsCyclePrice(s) || '';
   document.getElementById('edit-s-sub-paid').value = s.subPaid || '';
-  var _rsFinAllowed=rsCan('payments.edit');
+  var _rsFinAllowed=rsCan('payments.edit')&&!s.subCancelled;
   ['edit-s-sub-start','edit-s-sub-end','edit-s-sub-price','edit-s-sub-paid'].forEach(function(fid){
     var field=document.getElementById(fid),frozenDate=rsSubFrozen(s)&&(fid==='edit-s-sub-start'||fid==='edit-s-sub-end');if(field){field.disabled=!_rsFinAllowed||!!frozenDate;field.title=frozenDate?'أعد تفعيل الاشتراك لتعديل التواريخ':_rsFinAllowed?'':'يحتاج إلى صلاحية مالية';}
   });
@@ -8626,7 +8890,7 @@ async function saveEditStudent() {
   if (idx === -1) return;
   var beforeStudent = cloneFinancialData(data.students[idx]);
   // Protected fields stay bit-for-bit unchanged for accounts without payments.edit.
-  var canEditFinance = rsCan('payments.edit');
+  var canEditFinance = rsCan('payments.edit')&&!beforeStudent.subCancelled;
   var nextSubStart = canEditFinance && !rsSubFrozen(beforeStudent) ? gVal('edit-s-sub-start') : beforeStudent.subStart;
   var nextSubEnd = canEditFinance && !rsSubFrozen(beforeStudent) ? gVal('edit-s-sub-end') : beforeStudent.subEnd;
   var nextSubPrice = canEditFinance ? rsPastCharges(beforeStudent) + (parseFloat(gVal('edit-s-sub-price')) || 0) : beforeStudent.subPrice;
@@ -8957,7 +9221,8 @@ function openStudentProfile(id) {
   profileHtml += '</div>';
   profileHtml += '<div style="margin-right:auto;display:flex;gap:7px;flex-wrap:wrap">';
   profileHtml += '<button class="btn btn-info btn-sm" onclick="openEditStudent(' + id + ')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> تعديل</button>';
-  profileHtml += rsStudentSubRenewButton(s);
+  profileHtml += rsStudentSubRenewButton(s)+ruButton(s);
+  if(!s.subCancelled&&cxAllowed()&&(s.subPrice||s.subStart||s.subEnd))profileHtml+='<button type="button" class="btn btn-danger btn-sm" onclick="cxDialog('+Number(s.id)+')">إلغاء الاشتراك</button>';
   profileHtml += rsSubFreezeHistoryHTML(s);
   profileHtml += '<button class="btn btn-gold btn-sm" onclick="openAddViolationModal(' + id + ')" style="display:inline-flex;align-items:center;gap:5px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/></svg> مخالفة</button>';
   profileHtml += '<button class="btn btn-purple btn-sm" onclick="openBehModal(' + id + ')" style="display:inline-flex;align-items:center;gap:5px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> تقييم</button>';
@@ -9015,7 +9280,7 @@ function openStudentProfile(id) {
   profileHtml += '</div></div>';
   profileHtml += '<div class="profile-section" id="profile-fees-section">';
   profileHtml += '<div class="profile-sec-title">الرسوم والاشتراك</div>';
-  profileHtml += rsCyclePanel(s);
+  profileHtml += ruHistory(s)+rsCyclePanel(s);
   if (s.subPrice > 0) {
     var srem = (s.subPrice || 0) - (s.subPaid || 0);
     profileHtml += '<div style="background:rgba(240,192,96,0.06);border:1px solid var(--border);border-radius:9px;padding:10px;margin-bottom:10px">';
@@ -10458,7 +10723,7 @@ function delResult(id) {
 // or claim to know its historical date.
 function rsSubUnloggedAmount(student) {
   if (!student) return 0;
-  var registered = (data.subPayments || []).filter(function (p) {
+  var registered = cxPayments(data).filter(function (p) {
     return String(p.studentId) === String(student.id);
   }).reduce(function (sum,p) {return sum + (Number(p.amount) || 0);},0);
   return Math.max(0,(Number(student.subPaid) || 0) - registered);
@@ -10468,7 +10733,7 @@ function rzPaymentReceiptOpen(kind, id) {
   if (!rsCan('fees.view') && !rsCan('payments.add')) {toast('لا توجد صلاحية لعرض الدفعات');return false;}
   var isUnlogged = kind === 'sub-unlogged';
   var isSub = kind === 'sub' || isUnlogged;
-  var records = isSub ? (data.subPayments || []) : (data.payments || []);
+  var records = isSub ? cxPayments(data) : (data.payments || []);
   var s = isUnlogged ? gS(Number(id)) : null;
   var missing = isUnlogged ? rsSubUnloggedAmount(s) : 0;
   var p = isUnlogged && s && missing > 0 ? {
@@ -10482,6 +10747,10 @@ function rzPaymentReceiptOpen(kind, id) {
   if (typeof rsAllowStudent === 'function' && !rsAllowStudent(s.id))return false;
   var fee = isSub ? null : (data.fees || []).find(function (f) {return String(f.id) === String(p.feeId) && String(f.studentId) === String(s.id);});
   if (!isSub && !fee) {toast('لم يتم العثور على الرسوم المرتبطة بالدفعة');return false;}
+  if(isSub&&!isUnlogged&&cxLog(s).length){
+    var settled=cxLog(s).filter(c=>(c.cuts||[]).some(x=>String(x.id)===String(p.id)));
+    if(settled.length)p=Object.assign({},p,{note:(p.note||'')+' · صافي الدفعة بعد استبعاد '+fmt(p.cxCut),totalAtPayment:s.subPrice,paidAfter:s.subPaid,remainingAfter:s.subPrice-s.subPaid});
+  }
   var historical = p.totalAtPayment == null || p.paidAfter == null || p.remainingAfter == null;
   var total = Number(p.totalAtPayment), after = Number(p.paidAfter);
   if (p.totalAtPayment == null || !Number.isFinite(total))total = isSub ? Number(s.subPrice)||0 : Number(fee.amount)||0;
@@ -10574,7 +10843,7 @@ function loadSubPayInfo() {
   var sid = parseInt(gVal('sub-pay-student'));
   var s = gS(sid);
   var infoEl = document.getElementById('sub-pay-info');
-  if (!s) {infoEl.style.display = 'none';return;}
+  if (!s) {infoEl.style.display = 'none';document.getElementById('sub-pay-amount').value='';return;}
   var price = Number(s.subPrice) || 0;
   var paid = Number(s.subPaid) || 0;
   var rem = price - paid;
@@ -10594,7 +10863,7 @@ function quickSubPayment(sid) {
     document.getElementById('sub-pay-student').value = s.id;
   });
   document.getElementById('sub-pay-student').innerHTML =
-  data.students.map(function (s) {return '<option value="' + s.id + '">' + s.fname + ' ' + s.lname + '</option>';}).join('');
+  data.students.filter(s=>!s.subCancelled||Number(s.subPrice)>Number(s.subPaid)).map(function (s) {return '<option value="' + s.id + '">' + s.fname + ' ' + s.lname + '</option>';}).join('');
   document.getElementById('sub-pay-student').value = sid;
   document.getElementById('sub-pay-date').value = today();
   document.getElementById('sub-pay-note').value = '';
@@ -10633,70 +10902,119 @@ async function addSubPayment() {
   rzPaymentReceiptOpen('sub',rzSubPayment.id);
 }
 
-function renderFees() {
-  rfPanel("rf-fees",false);
-  var q = (document.getElementById('fee-search') || { value: '' }).value.toLowerCase();
-  var list = data.students.filter(function (s) {
-    return (s.fname + ' ' + s.lname).toLowerCase().includes(q);
-  });
-  // حساب الإجماليات
-  var allPrice = data.students.reduce(function (a, s) {return a + (s.subPrice || 0);}, 0);
-  var allPaid = data.students.reduce(function (a, s) {return a + (s.subPaid || 0);}, 0);
-  var allRem = allPrice - allPaid;
-  document.getElementById('fee-total').textContent = fmt(allPrice);
-  document.getElementById('fee-paid').textContent = fmt(allPaid);
-  document.getElementById('fee-rem').textContent = fmt(allRem);
-  var el = document.getElementById('fees-cards');
-  if (!list.length) {el.innerHTML = '<div class="empty"><div class="empty-icon"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"><line x1=\"12\" y1=\"1\" x2=\"12\" y2=\"23\"/><path d=\"M17 5H9.5a3.5 3.5 0 1 0 0 7h5a3.5 3.5 0 1 1 0 7H6\"/></svg></div><p>لا يوجد طلبة</p></div>';return;}
-  el.innerHTML = list.map(function (s) {
-    var price = Number(s.subPrice) || 0;
-    var paid = Number(s.subPaid) || 0;
-    var rem = price - paid;
-    var pct = price > 0 ? Math.round(paid / price * 100) : 0;
-    var payments = data.subPayments ? data.subPayments.filter(function (p) {return String(p.studentId) === String(s.id);}) : [];
-    var unlogged = rsSubUnloggedAmount(s);
-    return '<div class="item-card">' +
-    '<div class="item-card-header">' +
-    '<div class="item-card-info">' +
-    '<div class="avatar avatar-gold">' + s.fname[0] + '</div>' +
-    '<div>' +
-    '<div class="item-name" style="cursor:pointer" onclick="openStudentProfile(' + s.id + ')">' + s.fname + ' ' + s.lname + '</div>' +
-    '<div class="item-sub"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg> ' + (s.stage || 'ابتدائي') + '</div>' + (
-    price > 0 ? '<div class="item-sub" style="color:var(--muted)">' + pct + '% مسدد</div>' : '<div class="item-sub" style="color:var(--muted)">لم يحدد سعر الاشتراك</div>') +
-    '</div>' +
-    '</div>' +
-    '<div class="item-card-actions">' +
-    '<button class="btn btn-success btn-sm" onclick="quickSubPayment(' + s.id + ')"> <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg> دفعة</button>' + (
-    rsStudentSubRenewButton(s) + rsSubReminderButtons(s)) +
-    '</div>' +
-    '</div>' + (
-    price > 0 ?
-    '<div style="display:flex;justify-content:center;margin:10px 0 4px">' + radialProgress(pct, { size: 74, label: 'نسبة السداد', tip: fmt(paid) + ' من ' + fmt(price) }) + '</div>' +
-    '<div class="item-stats">' +
-    '<div class="item-stat"><div class="item-stat-val" style="color:var(--gold);font-size:11px">' + fmt(price) + '</div><div class="item-stat-lbl">إجمالي الاشتراكات</div></div>' +
-    '<div class="item-stat"><div class="item-stat-val" style="color:var(--success);font-size:11px">' + fmt(paid) + '</div><div class="item-stat-lbl">المسدد</div></div>' +
-    '<div class="item-stat"><div class="item-stat-val" style="color:' + (rem > 0 ? 'var(--danger)' : 'var(--success)') + ';font-size:11px">' + fmt(rem) + '</div><div class="item-stat-lbl">' + (rem <= 0 ? 'مكتمل' : 'متبقي') + '</div></div>' +
-    '</div>' + (
-    payments.length ?
-    '<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border2);max-height:210px;overflow-y:auto">' +
-    '<div style="font-size:9px;color:var(--muted);margin-bottom:5px;font-weight:700">سجل الدفعات:</div>' +
-    payments.slice().reverse().map(function (p) {
-      return '<div style="display:flex;justify-content:space-between;font-size:10px;padding:3px 0">' +
-      '<span style="color:var(--success);font-weight:600">+' + fmt(p.amount) + '</span>' +
-      '<span style="color:var(--muted)">' + p.date + (p.note ? ' — ' + p.note : '') + ' <button type="button" class="btn btn-wa btn-sm" style="padding:3px 8px;font-size:10px" onclick="rzPaymentReceiptOpen(\'sub\',' + Number(p.id) + ')">وصل / واتساب</button></span>' +
-      '</div>';
-    }).join('') +
-    '</div>' : '') +
-    (unlogged > 0 ?
-    '<div style="margin-top:8px;padding:9px;background:rgba(184,138,68,.08);border:1px solid var(--border);border-radius:9px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">' +
-    '<span style="font-size:10px;color:var(--muted)">مسدد سابقاً بلا سجل دفعة مستقل: <b style="color:var(--gold)">' + fmt(unlogged) + '</b></span>' +
-    '<button type="button" class="btn btn-wa btn-sm" style="font-size:10px;padding:5px 9px" onclick="rzPaymentReceiptOpen(\'sub-unlogged\',' + Number(s.id) + ')">بيان المسدد / واتساب</button>' +
-    '</div>' : '') :
-    '<div style="text-align:center;padding:8px;font-size:11px;color:var(--muted)">اضغط تعديل الطالب لإضافة سعر الاشتراك</div>') +
-    rsCyclePanel(s) +
-    '</div>';
-  }).join('');
+// Payments view only. Writes, permission checks and receipts stay in the original handlers.
+var pfView=0,pfStatus=0,pfLimit=30,pfOwner=null;
+function pfEl(id){return document.getElementById(id);}
+function pfTab(tab){
+ pfView=tab;pfLimit=30;renderFees();
 }
+function pfState(n){pfStatus=n;pfFilter();}
+function pfFilter(){pfLimit=30;pfList();}
+function pfApply(){rfSet(gVal('pf-mode'),pfEl('rf-fees'));}
+function pfDates(apply){
+ var mode=gVal('pf-mode');
+ pfEl('pf-dates').querySelectorAll('input').forEach(function(n){
+  n.parentNode.hidden=mode!==n.dataset.rf&&!(mode==='custom'&&['from','to'].includes(n.dataset.rf));
+ });
+ if(apply)pfApply();
+}
+function pfReport(ledger){
+ var r=rfPeriod(),td=rfBaghdadDay(),sum=rfSum(ledger,r),warnings=rfWarn(ledger);
+ pfEl('pf-mode').value=rfState.mode;
+ var values={month:rfState.month||td.slice(0,7),year:rfState.year||td.slice(0,4),from:rfState.from||td.slice(0,7)+'-01',to:rfState.to||td};
+ pfEl('pf-dates').querySelectorAll('input').forEach(function(n){n.value=values[n.dataset.rf];});
+ pfDates(false);
+ pfEl('pf-report').innerHTML='<small>الفترة المعروضة · <bdi>'+rzEscHTML(r.label)+'</bdi></small>'+
+ '<strong>'+fmt(sum.income)+'</strong><div class="pf-split"><div><small>دفعات الاشتراكات</small><b>'+fmt(sum.sub)+'</b></div><div><small>رسوم أخرى</small><b>'+fmt(sum.fee)+'</b></div></div>'+
+ '<p>يشمل التحصيل الدفعات المؤرّخة فقط. يعرض تبويب الحسابات أرصدة الطلبة لكل الفترات.</p>'+
+ (warnings.length?'<details class="pf-alert"><summary>تنبيهات مالية ('+warnings.length+')</summary>'+warnings.map(w=>'<p>'+rzEscHTML(w)+'</p>').join('')+'</details>':'');
+}
+function pfMoney(n){return Number(n).toLocaleString('ar-IQ');}
+function pfBalance(s){
+ var total=Number(s.subPrice)||0,paid=Number(s.subPaid)||0,left=total-paid;
+ return {total:total,paid:paid,left:left,state:total<=0?4:left<=0?3:paid>0?2:1};
+}
+function pfReceipt(p,kind,student){
+ var id=rzEscHTML(String(p.id)),date=rfDate(p.date)||'تاريخ غير موثّق';
+ return '<div class="pf-receipt"><div>'+(student?'<b>'+rzEscHTML(sName(p.studentId))+'</b>':'')+
+ '<small><bdi>'+date+'</bdi> · '+(kind==='sub'?(p.cxCut?'صافي الاشتراك بعد التسوية':'اشتراك'):'رسوم')+'</small>'+
+ (p.note?'<small>'+rzEscHTML(p.note)+'</small>':'')+'</div><div><b>'+fmt(p.amount)+'</b>'+
+ '<button class="pf-text" data-id="'+id+'" onclick="rzPaymentReceiptOpen(\''+kind+'\',this.dataset.id)">الوصل / واتساب</button></div></div>';
+}
+function pfCompare(a,b){return rfDate(b.date).localeCompare(rfDate(a.date))||Number(b.id)-Number(a.id);}
+function pfDetail(node,id){
+ if(!node.open)return;
+ var s=gS(id);if(!s||!rsCan('fees.view')||!rsAllowStudent(id))return;
+ var unlogged=rsSubUnloggedAmount(s),rows=cxRows(s).sort(pfCompare);
+ node.querySelector('.pf-body').innerHTML=(s.subCancelled?'':'<div class="pf-row"><span>سعر الفترة الحالية</span><b>'+fmt(rsCyclePrice(s))+'</b></div>'+
+ '<small>من <bdi>'+rzEscHTML(s.subStart||'—')+'</bdi> إلى <bdi>'+rzEscHTML(s.subEnd||'—')+'</bdi></small>')+
+ '<div class="pf-actions">'+rsStudentSubRenewButton(s)+ruButton(s)+(!s.subCancelled&&cxAllowed()&&(s.subPrice||s.subStart||s.subEnd)?'<button type="button" class="btn btn-danger btn-sm" onclick="cxDialog('+id+')">إلغاء الاشتراك</button>':'')+(rsSubCanRenew(s)?'<button class="btn btn-wa btn-sm" onclick="sendSubExpiryWA('+id+')">تذكير بالتجديد</button>':'')+'</div>'+
+ ruHistory(s)+rsCyclePanel(s)+(unlogged>0?'<div class="pf-alert">مسدّد بلا إيصال مستقل · '+fmt(unlogged)+' <button class="pf-text" onclick="rzPaymentReceiptOpen(\'sub-unlogged\','+id+')">بيان المسدّد / واتساب</button></div>':'')+
+ '<b>دفعات الاشتراك ('+rows.length+')</b><div class="pf-scroll">'+rows.map(p=>pfReceipt(p,'sub',false)).join('')+'</div>';
+ rsUiQueue();
+}
+function pfExpand(event,card){
+ if(event.target.closest('button,details,a,input,select'))return;
+ var detail=card.querySelector('details');
+ if(detail)detail.open=!detail.open;
+}
+function pfCard(s){
+ var b=pfBalance(s),id=Number(s.id),name=rzEscHTML((s.fname||'')+' '+(s.lname||'')),pct=b.total?Math.round(100*b.paid/b.total):0;
+ return '<article class="pf-box pf-card" onclick="pfExpand(event,this)"><div class="pf-row"><div class="pf-who">'+
+ '<button class="pf-text" onclick="openStudentProfile('+id+')">'+name+'</button><small>'+(s.subCancelled?'ملغى · ':'')+rzEscHTML(s.stage||'ابتدائي')+'</small></div>'+
+ '<span class="pf-badge pf-b'+b.state+'">'+['','غير مسدد','جزئي · '+Math.min(99,pct)+'%','مكتمل',s.subCancelled?'ملغى':'دون سعر'][b.state]+'</span></div>'+
+ (b.total>0?'<div class="pf-amounts"><div><small>الإجمالي</small><b>'+pfMoney(b.total)+'</b></div><div><small>المسدّد</small><b>'+pfMoney(b.paid)+'</b></div><div><small>المتبقي</small><b>'+pfMoney(b.left)+'</b></div></div>':s.subCancelled?'':'<small>حدّد سعر الاشتراك من تعديل بيانات الطالب.</small>')+
+ '<div class="pf-foot">'+(rsCan('payments.add')&&b.left>0?'<button class="pf-pay" onclick="quickSubPayment('+id+')">＋ دفعة</button>':'')+
+ (rsSubCanDue(s)?'<button class="pf-wa" onclick="sendSubPaymentReminderWA('+id+')">تذكير واتساب</button>':'')+
+ '<details ontoggle="pfDetail(this,'+id+')"><summary>التفاصيل</summary><div class="pf-body"></div></details></div></article>';
+}
+function pfList(){
+ if(pfView===2||!rsCan('fees.view'))return;
+ var q=rsSlipSubjectKey(gVal('fee-search')),stage=gVal('pf-stage');
+ var students=rsSubScopedStudents().filter(s=>(!stage||(s.stage||'ابتدائي')===stage)&&(!q||rsSlipSubjectKey(s.fname+' '+s.lname).includes(q)));
+ pfEl('pf-states').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===pfStatus)));
+ var list,history=pfView===1;
+ if(history){
+  var ids=new Set(students.map(s=>String(s.id)));
+  list=[];
+  (rfAccess()?['subPayments','payments']:['subPayments']).forEach(k=>(k==='subPayments'?cxPayments(data):(data[k]||[])).forEach(p=>{
+   if(p&&ids.has(String(p.studentId)))list.push({p:p,kind:k==='subPayments'?'sub':'fee'});
+  }));
+  list.sort((a,b)=>pfCompare(a.p,b.p));
+ }else list=students.filter(s=>pfStatus===4?!!s.subCancelled:(!pfStatus||pfBalance(s).state===pfStatus));
+ pfEl('pf-count').textContent=(history?'الدفعات المسجّلة · ':'حسابات الطلبة · ')+pfMoney(list.length)+(history?' · الأحدث أولاً':' · بالدينار العراقي');
+ pfEl('fees-cards').innerHTML=list.length?list.slice(0,pfLimit).map(x=>history?pfReceipt(x.p,x.kind,true):pfCard(x)).join(''):'<div class="pf-empty">لا توجد '+(history?'دفعات':'حسابات')+' مطابقة</div>';
+ pfEl('pf-more').hidden=list.length<=pfLimit;
+ rsUiQueue();
+}
+function renderFees(){
+ if(!rsCan('fees.view')){pfEl('page-fees').querySelector('.pf-wrap').hidden=true;return;}
+ pfEl('page-fees').querySelector('.pf-wrap').hidden=false;
+ var access=rfAccess(),students=rsSubScopedStudents(),ledger=access?rfLedger(data):null;
+ rfPeriod();
+ if(pfOwner!==rfState.owner){
+  pfOwner=rfState.owner;pfView=pfStatus=0;pfLimit=30;pfEl('fee-search').value='';pfEl('pf-stage').value='';
+ }
+ if(!access&&pfView===2)pfView=0;
+ pfEl('pf-t2').hidden=!access;
+ var warn=access&&rfWarn(ledger).length>0;
+ pfEl('pf-dot').hidden=!warn;
+ pfEl('pf-t2').title=warn?'توجد تنبيهات مالية للمراجعة':'';
+ pfEl('pf-t2').setAttribute('aria-label',warn?'التقارير · توجد تنبيهات مالية':'التقارير');
+ [0,1,2].forEach(i=>pfEl('pf-t'+i).setAttribute('aria-pressed',String(i===pfView)));
+ pfEl('pf-overview').hidden=pfView!==0;pfEl('pf-tools').hidden=pfView===2;
+ pfEl('pf-states').hidden=pfView!==0;pfEl('rf-fees').hidden=pfView!==2;
+ if(pfView===2){pfReport(ledger);return;}
+ var stage=gVal('pf-stage'),stages=Array.from(new Set(students.map(s=>s.stage||'ابتدائي')));
+ pfEl('pf-stage').innerHTML='<option value="">كل المراحل</option>'+stages.map(x=>'<option>'+rzEscHTML(x)+'</option>').join('');
+ pfEl('pf-stage').value=stages.includes(stage)?stage:'';
+ var total=students.reduce((a,s)=>a+(Number(s.subPrice)||0),0),paid=students.reduce((a,s)=>a+(Number(s.subPaid)||0),0);
+ pfEl('fee-total').textContent=fmt(total);pfEl('fee-paid').textContent=fmt(paid);pfEl('fee-rem').textContent=fmt(total-paid);
+ var pct=total>0?Math.round(1000*paid/total)/10:0;
+ pfEl('pf-rate').textContent='التحصيل '+(total?pct+'%':'—');pfEl('pf-bar').style.width=Math.min(100,Math.max(0,pct))+'%';
+ pfList();
+}
+
 function openFeeDetail(sid) {
   if (typeof Perms !== 'undefined' && !Perms.canFinance()) {try {rbacToast('ليس لديك صلاحية لعرض الأمور المالية', 'err');} catch (e) {}return;}
   var s = gS(sid);
@@ -11714,6 +12032,7 @@ function sendCustomWAStudent(sid) {
 // SUBSCRIPTION HELPERS
 // ══════════════════════════════════════════════
 function getSubStatus(s) {
+  if(s.subCancelled)return rsSubFrozenBadge(s);
   if(rsSubFrozen(s))return rsSubFrozenBadge(s);
   if (!s.subEnd) return '';
   var today = new Date();
@@ -15167,7 +15486,7 @@ function renderKPIDashboard() {
 
   // مؤشرات الطلاب
   var activeStudents = students.filter(function (s) {
-    return !rsSubFrozen(s) && (!s.subEnd || daysDiff(s.subEnd) >= 0);
+    return !s.subCancelled && !rsSubFrozen(s) && (!s.subEnd || daysDiff(s.subEnd) >= 0);
   }).length;
 
   // مؤشرات الدورات
