@@ -6233,7 +6233,7 @@ function cxPlan(s,refund,all){
   var take=Math.min(left,Number(p.amount));
   if(take>0){cuts.push({id:p.id,amount:take});left-=take;}
  });
- if(sum>paid)throw Error('مجموع الإيصالات أكبر من الرصيد المسدّد. راجع الدفعات قبل الإلغاء.');
+ if(sum>paid)throw Object.assign(Error('مجموع الإيصالات أكبر من الرصيد المسدّد. راجع الدفعات قبل الإلغاء.'),{code:'CX_EXCESS'});
  return {cycle:cycle,previous:previous,waived:drop,debt:cycle.remaining+drop,returned:returned,retained:cycle.paid-returned,
   left:previous-drop,unlogged:left,cuts:cuts,total:total-cycle.remaining-drop-returned,paid:paid-returned};
 }
@@ -6243,10 +6243,55 @@ function cxHistory(s){
  '<div><bdi>'+rzEscHTML(v.date)+'</bdi> · '+'المالك'+'<br>الفترة من <bdi>'+rzEscHTML(v.cycle.start||'—')+'</bdi> إلى <bdi>'+rzEscHTML(v.cycle.end||'—')+'</bdi><br>السعر '+fmt(v.cycle.price)+' · المسدّد '+fmt(v.cycle.paid)+'<br>الدين المسقط '+fmt(v.debt)+' (منه سابق '+fmt(v.waived)+')<br>'+(v.voided?'المبلغ المُبطل ':'المُعاد ')+fmt(v.returned)+' · المحتفظ به '+fmt(v.retained)+(v.note?'<br>'+rzEscHTML(v.note):'')+'</div>').join('')+'</details>';
 }
 function cxSignature(s){return JSON.stringify([today(),data.activeProfileId,typeof currentUser!=='undefined'&&currentUser&&currentUser.id,s,cxRows(s)]);}
+// Resolve excess subscription receipts explicitly. Never create a second cash entry.
+function cxClosePlan(s,choices){
+ if(!s||s.subCancelled||!cxAllowed()||!rsAllowStudent(s.id)||data.students.filter(x=>String(x.id)===String(s.id)).length!==1)throw Error('تعذر تحديد حساب الطالب أو صلاحية المالك');
+ var rows=cxRows(s),paid=Number(s.subPaid||0),total=Number(s.subPrice||0),past=rsPastCharges(s);
+ if(!Array.isArray(choices)||choices.length!==rows.length||![paid,total,past].every(n=>Number.isFinite(n)&&n>=0)||past>total||paid>total)throw Error('راجع مبالغ الاشتراك أولاً');
+ var ids=new Set(),cuts=[],kept=0,removed=0,receipts=[];
+ rows.forEach((r,i)=>{
+  var amount=rfAmount(r.amount),id=String(r.id),choice=choices[i];
+  if(r.id==null||!id.trim()||ids.has(id)||amount===null)throw Error('راجع أرقام الإيصالات ومبالغها');
+  ids.add(id);
+  if(choice==='void'){cuts.push({id:r.id,amount});removed+=amount;}
+  else if(choice==='keep')kept+=amount;
+  else throw Error('حدّد مصير كل إيصال أولاً');
+  receipts.push({id:r.id,date:r.date||'',amount,choice});
+ });
+ if(kept+removed<=paid||kept<paid||kept>total)throw Error('المبلغ المعتمد يجب أن يكون بين المسدّد المسجل وإجمالي الاشتراك. راجع الاختيارات.');
+ var cycle=rsCycleRecord(Object.assign({},s,{subPaid:kept})),previous=Math.max(0,past-kept);
+ return {finalClose:true,choices:choices.slice(),receipts,originalPaid:paid,cycle,previous,waived:previous,debt:total-kept,returned:removed,retained:cycle.paid,left:0,unlogged:0,cuts,total:kept,paid:kept};
+}
+function cxCloseDialog(s){
+ var id=s.id,sig=cxSignature(s),rows=cxRows(s),box,ok;
+ function preview(){
+  ok.disabled=true;
+  var out=box.querySelector('#cx-preview');
+  try{
+   var p=cxClosePlan(s,rows.map((r,i)=>box.querySelector('#cx-choice-'+i).value));
+   out.innerHTML='المسدّد المعتمد لكل الفترات '+fmt(p.paid)+'<br>المستبعد من الإيرادات '+fmt(p.returned)+'<br>الدين الذي سيُسقط '+fmt(p.debt)+'<br><b>المتبقي بعد الإلغاء '+fmt(0)+'</b>';
+   ok.disabled=!box.querySelector('#cx-agree').checked;
+   return p;
+  }catch(e){out.textContent=e.message;}
+ }
+ showConfirm({title:'إلغاء الاشتراك نهائياً',confirmText:'تأكيد الإلغاء النهائي',msg:'<div id="cx-box"><b>'+rzEscHTML(sName(id))+' · رقم '+rzEscHTML(String(id))+'</b><br>المسدّد '+fmt(Number(s.subPaid||0))+' أقل من مجموع الإيصالات. اختر لكل إيصال حسب المبلغ المستلم فعلاً.'+
+ rows.map((r,i)=>'<label>وصل رقم '+rzEscHTML(String(r.id))+' · <bdi>'+(rfDate(r.date)||'بلا تاريخ')+'</bdi> · '+fmt(r.amount)+
+ '<select id="cx-choice-'+i+'"><option value="">اختر مصير الإيصال</option><option value="void">إبطال الإيصال الخاطئ</option><option value="keep">اعتماد المبلغ المستلم</option></select></label>').join('')+
+ '<div id="cx-preview"></div><label><input type="checkbox" id="cx-agree"> أؤكد إلغاء الاشتراك وإسقاط كل ديونه الحالية والسابقة.</label>يبقى ملف الطالب وسجله والرسوم الأخرى. لا تُردّ أموال تلقائياً.</div>'},function(){
+  var now=gS(id);
+  if(!now||!cxAllowed()||!rsAllowStudent(id)||sig!==cxSignature(now)){toast('تغيّر الحساب، أعد فتحه للمراجعة');return;}
+  var p=preview();if(!p||ok.disabled)return;
+  cxCommit(id,sig,p,0,'إلغاء نهائي وتسوية تعارض الإيصالات',p.returned>0);
+ });
+ box=document.getElementById('cx-box');ok=document.getElementById('confirm-ok');
+ box.closest('.confirm-box').classList.add('cx-modal');
+ document.getElementById('confirm-cancel').textContent='رجوع';
+ box.oninput=box.onchange=preview;preview();
+}
 function cxDialog(id){
  var s=gS(id);if(!s||!cxAllowed()||!rsAllowStudent(id))return;
  var restart=!!s.subCancelled,plan;
- try{if(!restart)plan=cxPlan(s,false,false);}catch(e){toast(e.message);return;}
+ try{if(!restart)plan=cxPlan(s,false,false);}catch(e){if(e.code==='CX_EXCESS')return cxCloseDialog(s);toast(e.message);return;}
  var sig=cxSignature(s),price=restart?Number(s.subCancelled.price):0;
  var title=(restart?'اشتراك جديد · ':'إلغاء الاشتراك · ')+rzEscHTML(sName(id));
  var html=restart?'<label>سعر الاشتراك الجديد (د.ع)<input id="cx-price" type="number" min="0" value="'+price+'"></label>':
@@ -6284,7 +6329,11 @@ function cxCommit(id,sig,p,price,note,voided){
   next.subStart=day;next.subEnd=rsStudentSubAddDays(day,29);next.subPrice=Number(next.subPrice)+price;
   next.subLastRenewal={kind:"restart",start:day,end:next.subEnd,price:price};delete next.subCancelled;op='subscription_restart';
  }else{
-  if(!p||JSON.stringify(p)!==JSON.stringify(cxPlan(s,p.returned>0,p.waived>0)))return false;
+  if(!p)return false;
+  try{
+   var checked=p.finalClose?cxClosePlan(s,p.choices):cxPlan(s,p.returned>0,p.waived>0);
+   if(JSON.stringify(p)!==JSON.stringify(checked))return false;
+  }catch(e){toast(e.message);return false;}
   var event=Object.assign({},p,{date:day,actor:financialAuditActor(),note:note,voided:!!voided});
   next.subCancellations=cxLog(next).concat(event);
   next.subCancelled={date:day,price:p.cycle.price};
@@ -6294,6 +6343,22 @@ function cxCommit(id,sig,p,price,note,voided){
   op='subscription_cancel';
  }
  var idx=data.students.findIndex(x=>Number(x.id)===Number(id));if(idx<0)return false;
+ if(p&&p.finalClose){
+  var db=data,oldLog=db.financialAuditLog,oldId=db.nextId.financialAuditLog,entry;
+  try{
+   db.financialAuditLog=(oldLog||[]).slice();
+   entry=pfAppendAudit(op,financialAuditActor(),before,next);
+   db.students[idx]=next;_invalidateCache();
+   if(save()===false)throw Error('save');
+  }catch(e){
+   if(data===db){db.students[idx]=s;db.financialAuditLog=oldLog;db.nextId.financialAuditLog=oldId;}
+   _invalidateCache();toast('تعذّر حفظ الإلغاء. راجع المزامنة.');return false;
+  }
+  pfPublishAudit(entry);
+  if(typeof rzCurrentPaymentReceipt!=='undefined')rzCurrentPaymentReceipt=null;
+  if(currentPage==='student-profile')pfRefreshProfile();else renderCurrentPage();
+  toast('أُلغي الاشتراك نهائياً. المتبقي من الاشتراك صفر');return true;
+ }
  data.students[idx]=next;_invalidateCache();
  if(save()===false){if(data.students[idx]===next)data.students[idx]=before;_invalidateCache();toast('لم يتم الحفظ، راجع حالة المزامنة');return false;}
  logFinancialAudit(op,financialAuditActor(),before,cloneFinancialData(next)).then(()=>save()).catch(()=>toast('راجع سجل التدقيق'));
