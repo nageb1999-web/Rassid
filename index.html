@@ -9093,19 +9093,111 @@ async function saveEditStudent() {
   }
   save();closeModal('edit-student');renderStudents();pfRefreshProfile();if(currentPage==='fees')renderFees();if(currentPage==='subscriptions-monitor')rsRenderSubscriptionMonitor();toast('تم تحديث بيانات الطالب');
 }
-function delStudent(id) {
-  if (typeof Perms !== 'undefined' && !Perms.require('students.delete')) return;
-  var st = gS(id);var stName = st ? st.fname + ' ' + st.lname : 'هذا الطالب';
-  showConfirm({ title: 'حذف ' + stName, msg: 'سيتم حذف جميع بياناته بشكل نهائي (الحضور، النتائج، الرسوم، السلوك، المخالفات).', confirmText: 'نعم، احذف' }, function () {
-    var feeIds=(data.fees||[]).filter(function(f){return Number(f.studentId)===Number(id);}).map(function(f){return f.id;});
-    data.students=(data.students||[]).filter(function(x){return Number(x.id)!==Number(id);});
-    ['attendance','results','fees','behaviors','violationRecords','warningRecords','parentNotifications','subPayments','slips'].forEach(function(k){
-      if(data[k])data[k]=data[k].filter(function(x){return Number(x.studentId)!==Number(id);});
-    });
-    data.payments=(data.payments||[]).filter(function(p){return Number(p.studentId)!==Number(id) && feeIds.indexOf(p.feeId)===-1;});
-    (data.courses||[]).forEach(function(c){if(c.studentIds)c.studentIds=c.studentIds.filter(function(sid){return Number(sid)!==Number(id);});});
-    save();renderStudents();toast('تم حذف ' + stName);
-  });
+function sdAllowed(){
+ return Perms.isOwner() && rsCan('students.delete') && rsCan('payments.delete') &&
+   (typeof _entryMode==='undefined'||_entryMode!=='employee') && (typeof _employeeEntryMode==='undefined'||!_employeeEntryMode);
+}
+function sdButton(id){
+ return sdAllowed()?'<button type="button" class="btn btn-danger btn-sm" onclick="event.stopPropagation();delStudent('+Number(id)+')">حذف الطالب نهائياً</button>':'';
+}
+function sdAuditFor(a,sid){
+ function matches(o){
+  if(!o)return false;
+  if(String(o.studentId)===sid||String(o.student?.id)===sid||String(o.fee?.studentId)===sid||String(o.payment?.studentId)===sid)return true;
+  if(/^(student_|subscription_)/.test(a.operationType||'')&&String(o.id)===sid)return true;
+  return ['fees','payments','subPayments'].some(k=>Array.isArray(o[k])&&o[k].some(x=>x&&String(x.studentId)===sid));
+ }
+ return matches(a)||matches(a.beforeData)||matches(a.afterData);
+}
+function sdPlan(id){
+ if(!sdAllowed()||!rsAllowStudent(id))throw Error('الحذف النهائي متاح لمالك المعهد فقط');
+ var sid=String(id),same=x=>x!=null&&String(x)===sid,own=x=>same(x.studentId);
+ if(!Number.isSafeInteger(Number(id))||Number(id)<=0)throw Error('رقم الطالب غير صالح');
+ var affected={},next={},keys=new Set(),count=0;
+ function collect(k,test,update){
+  var list=data[k]||[],rows=[],kept=[],ids=new Set();
+  for(var row of list){
+   if(!row||!test(row)){kept.push(row);continue;}
+   rows.push(row);
+   if(update)kept.push(update(row));
+   if(row.id==null||String(row.id).trim()===''||ids.has(String(row.id)))throw Error('رقم سجل مفقود أو مكرر. راجع البيانات قبل الحذف');
+   ids.add(String(row.id));keys.add(k+':'+row.id);
+  }
+  if(rows.length){
+   if(list.some(x=>x&&ids.has(String(x.id))&&!test(x)))throw Error('رقم سجل مشترك بين طالبين. توقف الحذف');
+   next[k]=kept;count+=rows.length;
+  }
+  return affected[k]=rows;
+ }
+ var student=collect('students',x=>same(x.id))[0];
+ if(!student)throw Error('الطالب غير موجود');
+ var fees=new Set(collect('fees',own).map(x=>String(x.id)));
+ var foreignFees=new Set((data.fees||[]).filter(x=>x&&!own(x)).map(x=>String(x.id)));
+ collect('payments',p=>{
+  if(p.feeId!=null&&((fees.has(String(p.feeId))&&p.studentId!=null&&!own(p))||(own(p)&&foreignFees.has(String(p.feeId)))))throw Error('توجد دفعة مرتبطة برسوم طالب آخر. راجعها قبل الحذف');
+  return own(p)||fees.has(String(p.feeId));
+ });
+ ['attendance','results','behaviors','violationRecords','subPayments','slips','waLog'].forEach(k=>collect(k,own));
+ var violations=new Set(affected.violationRecords.map(x=>String(x.id)));
+ ['warningRecords','parentNotifications'].forEach(k=>collect(k,x=>own(x)||(x.studentId==null&&violations.has(String(x.violationId)))));
+ collect('financialAuditLog',x=>sdAuditFor(x,sid));
+ collect('activityLog',own);
+ collect('courses',c=>Array.isArray(c.studentIds)&&c.studentIds.some(same),c=>Object.assign({},c,{studentIds:c.studentIds.filter(x=>!same(x))}));
+ var ownerKey=window.sdSyncGuard(keys,own);
+ var sum=rows=>rows.reduce((n,x)=>n+(Number(x.amount)||0),0),net=cxRows(student),sub=pfBalance(student);
+ var income=rfSum(rfLedger(data)).income-rfSum(rfLedger(Object.assign({},data,next))).income;
+ return {student,affected,next,count:count-1-affected.courses.length,sub:sub.left,fee:sum(affected.fees)-sum(affected.payments),
+  income,mismatch:sum(net)!==sub.paid,receipts:net.length+affected.payments.length,
+  sig:JSON.stringify([ownerKey,typeof currentUser!=='undefined'&&currentUser&&currentUser.id,data.activeProfileId,affected,net,income])};
+}
+function sdClearStudent(id,p){
+ var same=x=>String(x)===String(id);
+ if(typeof bulkList!=='undefined'&&Array.isArray(bulkList)){
+  for(var i=bulkList.length-1;i>=0;i--)if(same(bulkList[i].id)){bulkList.splice(i,1);if(i<bulkIdx)bulkIdx--;}
+ }
+ if(typeof attState!=='undefined')delete attState[id];
+ if(typeof _rsStudentAttTimeState!=='undefined')delete _rsStudentAttTimeState[id];
+ if(typeof rzCurrentPaymentReceipt!=='undefined'&&rzCurrentPaymentReceipt&&same(rzCurrentPaymentReceipt.studentId))rzCurrentPaymentReceipt=null;
+ if(typeof rsSlipWAQueue!=='undefined'&&same(rsSlipWAQueue.studentId))rsSlipWAQueue={slipId:0,studentId:0,rows:[],missing:[]};
+ if(typeof currentSlipId!=='undefined'&&p.affected.slips.some(x=>String(x.id)===String(currentSlipId)))currentSlipId=0;
+ try{
+  var q=JSON.parse(localStorage.getItem('pending_absent_notif')||'null');
+  if(q&&Array.isArray(q.studentIds)&&q.studentIds.some(same)){
+   q.studentIds=q.studentIds.filter(x=>!same(x));
+   if(q.studentIds.length)localStorage.setItem('pending_absent_notif',JSON.stringify(q));else localStorage.removeItem('pending_absent_notif');
+  }
+ }catch(e){}
+ var profile=document.getElementById('student-profile-content');
+ if(profile&&same(profile.dataset.accountId)){profile.replaceChildren();delete profile.dataset.accountId;}
+}
+function delStudent(id){
+ var a,field,ok,used=false;
+ try{a=sdPlan(id);}catch(e){toast(e.message);return;}
+ var s=a.student,r=a.affected;
+ var msg='<div id="cx-box"><b>'+rzEscHTML(s.fname+' '+(s.lname||''))+'</b> · رقم '+rzEscHTML(String(s.id))+'<br>'+
+ 'سيُحذف الملف و'+a.count+' سجل مرتبط، منها '+r.attendance.length+' حضور و'+r.results.length+' نتيجة و'+a.receipts+' إيصال فعلي. سيُزال من '+r.courses.length+' دورة دون حذف الدورات.'+
+ '<div id="cx-preview">رصيد الاشتراك المتبقي '+fmt(a.sub)+'<br>متبقي الرسوم '+fmt(a.fee)+'<br>النقص في الإيرادات المسجّلة '+fmt(a.income)+'</div>'+
+ (a.mismatch?'<b style="color:var(--danger)">يوجد اختلاف بين المسدّد والإيصالات. سيُحذف كلاهما.</b><br>':'')+
+ 'يشمل الحذف الاشتراكات والدفعات والديون والسلوك والقصاصات وسجل التواصل المرتبط. لا يمكن التراجع ولا تُردّ أموال تلقائياً. تبقى النسخ الاحتياطية وسجلات التدقيق الخارجية.'+
+ '<label>اكتب كلمة <b>حذف</b> للتأكيد<input id="sd-confirm" autocomplete="off" dir="rtl" placeholder="حذف"></label></div>';
+ showConfirm({title:'حذف الطالب نهائياً؟',msg,confirmText:'حذف نهائي'},function(){
+  if(used||!field||field.value.trim()!=='حذف')return;
+  used=true;
+  var p;
+  try{p=sdPlan(id);}catch(e){toast(e.message);return;}
+  if(p.sig!==a.sig){toast('تغيّرت بيانات الحساب. افتح الحذف مجدداً لمراجعتها');return;}
+  var db=data,old={};
+  Object.keys(p.next).forEach(k=>{old[k]=db[k];db[k]=p.next[k];});
+  try{_invalidateCache();if(save()===false)throw Error('save');}
+  catch(e){if(db===data)Object.assign(db,old);_invalidateCache();toast('تعذّر حفظ الحذف. راجع حالة الحساب والمزامنة');return;}
+  sdClearStudent(id,p);
+  if(currentPage==='student-profile')showPage('students');else renderCurrentPage();
+  toast('حُذف الطالب وسجلاته من الجهاز. راجع حالة المزامنة لتأكيد الحذف السحابي');
+ });
+ field=document.getElementById('sd-confirm');ok=document.getElementById('confirm-ok');
+ field.closest('.confirm-box').classList.add('cx-modal');
+ ok.disabled=true;field.oninput=()=>{ok.disabled=field.value.trim()!=='حذف';};
+ document.getElementById('confirm-cancel').textContent='رجوع';
 }
 
 // ══════════════════════════════════════════════
@@ -9402,7 +9494,7 @@ function openStudentProfile(id,refreshOnly) {
   profileHtml += '<button class="btn btn-info btn-sm" onclick="openEditStudent(' + id + ')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> تعديل</button>';
   profileHtml += rsStudentSubRenewButton(s)+ruButton(s);
   if(!s.subCancelled&&cxAllowed()&&(s.subPrice||s.subStart||s.subEnd))profileHtml+='<button type="button" class="btn btn-danger btn-sm" onclick="cxDialog('+Number(s.id)+')">إلغاء الاشتراك</button>';
-  profileHtml += rsSubFreezeHistoryHTML(s);
+  profileHtml += rsSubFreezeHistoryHTML(s)+sdButton(s.id);
   profileHtml += '<button class="btn btn-gold btn-sm" onclick="openAddViolationModal(' + id + ')" style="display:inline-flex;align-items:center;gap:5px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/></svg> مخالفة</button>';
   profileHtml += '<button class="btn btn-purple btn-sm" onclick="openBehModal(' + id + ')" style="display:inline-flex;align-items:center;gap:5px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> تقييم</button>';
   if (s.parentPhone) profileHtml += '<button class="btn btn-wa btn-sm" onclick="sendCustomWAStudent(' + id + ')"> واتساب</button>';
@@ -11203,7 +11295,7 @@ function pfDetail(node,id){
  '<small>من <bdi>'+rzEscHTML(s.subStart||'—')+'</bdi> إلى <bdi>'+rzEscHTML(s.subEnd||'—')+'</bdi></small>')+
  '<div class="pf-actions">'+rsStudentSubRenewButton(s)+ruButton(s)+(!s.subCancelled&&cxAllowed()&&(s.subPrice||s.subStart||s.subEnd)?'<button type="button" class="btn btn-danger btn-sm" onclick="cxDialog('+id+')">إلغاء الاشتراك</button>':'')+(rsSubCanRenew(s)?'<button class="btn btn-wa btn-sm" onclick="sendSubExpiryWA('+id+')">تذكير بالتجديد</button>':'')+'</div>'+
  ruHistory(s)+rsCyclePanel(s)+pfCheck(s,rows)+
- '<b>دفعات الاشتراك ('+rows.length+')</b><div class="pf-scroll">'+rows.map(p=>pfReceipt(p,'sub',false)).join('')+'</div>';
+ '<b>دفعات الاشتراك ('+rows.length+')</b><div class="pf-scroll">'+rows.map(p=>pfReceipt(p,'sub',false)).join('')+'</div><div style="margin-top:16px;border-top:1px solid var(--border);padding-top:12px">'+sdButton(id)+'</div>';
  rsUiQueue();
 }
 function pfExpand(event,card){
@@ -22029,15 +22121,37 @@ window.rsSyncProfileSaved=function(){
  if(rsPendingCounts().ready)rsSchedule(100);
  else if(!rsPendingCounts().conflicts&&rsCanCloud())rsSyncPull();
 };
+// On a second device accept only a newer server tombstone for an unchanged,
+// previously synced row. Absence alone never authorizes removing a local row.
+function sdConfirmedDeletes(remote,versions,local){
+ var keys=new Set(),base=rsV2&&rsV2.base,prior=rsV2&&rsV2.versions||{};
+ if(!base||!Array.isArray(remote.students)||!versions)return keys;
+ function confirmed(k,match){
+  if(!Array.isArray(remote[k]))return;
+  var old=rsCollectionMap(base[k]),now=rsCollectionMap(remote[k]);
+  (local[k]||[]).forEach(x=>{
+   if(!x||x.id==null||now[x.id]||!old[x.id])return;
+   var key=k+':'+x.id;
+   if(Number(versions[key])>Number(prior[key]||0)&&rsSame(old[x.id],x)&&!rsHasPendingRecord(k,x.id)&&match(x))keys.add(key);
+  });
+ }
+ confirmed('students',()=>true);
+ if(!keys.size)return keys;
+ var gone=Array.from(keys,k=>k.slice(9)),linked=x=>keys.has('students:'+x.studentId);
+ ['attendance','results','fees','subPayments','slips','behaviors','waLog','violationRecords','warningRecords','parentNotifications','activityLog'].forEach(k=>confirmed(k,linked));
+ confirmed('payments',x=>linked(x)||x.studentId==null&&keys.has('fees:'+x.feeId));
+ confirmed('financialAuditLog',x=>gone.some(id=>sdAuditFor(x,id)));
+ return keys;
+}
 function rsSafeRecoverMissing(remote,versions,local,includeShared){
  if(!rsV2||!remote||!local)return {added:0,conflicts:0};
- var added=0,conflicts=0;
+ var added=0,conflicts=0,deleted=sdConfirmedDeletes(remote,versions,local);
  RS_COLLECTIONS.forEach(function(coll){
   var serverMap=rsCollectionMap(remote[coll]);
   (Array.isArray(local[coll])?local[coll]:[]).forEach(function(row){
    if(!row||row.id===undefined||row.id===null)return;
    var id=String(row.id),key=coll+':'+id;
-   if(rsHasPendingRecord(coll,id))return;
+   if(rsHasPendingRecord(coll,id)||deleted.has(key))return;
    var onServer=serverMap[id];
    if(onServer===undefined){
     var rev=Number((versions||{})[key])||0;
@@ -22445,6 +22559,14 @@ function rsResolve(opId,choice){
 window.rsSyncResolve=rsResolve;
 window.rsSyncChooseBootstrap=rsChooseBootstrap;
 window.rsSyncNow=function(){if(rsV2&&(rsV2.bootstrapPending||(!rsPendingCounts().ready&&rsPendingCounts().conflicts))){rsShowPanel();return Promise.resolve();}rsV2RetryDelay=0;return rsSyncFlush();};
+window.sdSyncGuard=function(keys,own){
+ var sync=typeof rsV2!=='undefined'&&rsV2;
+ if(typeof rsV2Booting!=='undefined'&&rsV2Booting||sync&&sync.bootstrapPending||
+   !sync&&typeof _supabase!=='undefined'&&_supabase&&rsOwnerId())throw Error('انتظر تهيئة المزامنة ثم أعد المحاولة');
+ if(sync&&(sync.queue||[]).some(o=>(keys.has(o.collection+':'+o.id)||['students','attendance','results','payments','fees','subPayments','slips','behaviors','waLog','parentNotifications','warningRecords','violationRecords'].includes(o.collection)&&[o.prior,o.value].some(x=>x&&own(x)))&&(o.inFlight||o.dispatched||o.conflict)))
+  throw Error('توجد مزامنة جارية أو تعارض يخص هذا الطالب. أكمل المزامنة أو راجع التعارض ثم أعد المحاولة');
+ return rsOwnerId();
+};
 window.rsSyncDetails=rsShowPanel;
 window.rsSyncDownloadLocal=function(){
  try{var payload={exportedAt:new Date().toISOString(),ownerId:rsOwnerId(),local:rsClone(data),pending:rsV2?rsClone(rsV2.queue):[],serverBaseline:rsV2?rsClone(rsV2.base):null};
@@ -22827,7 +22949,7 @@ function rsUnStudentCard(s,fin){
  var color=function(v){return v==null?'var(--text-3)':v>=75?'var(--success)':v>=50?'var(--warning)':'var(--danger)';};
  var stats=stat('الحضور',rate==null?'—':rate+'%',color(rate))+stat('المعدل',avg==null?'—':avg+'%',color(avg));
  var moneyRows='';if(fin){var f=feeStats(id),rem=pfBalance(s).left;moneyRows='<div class="rs-un-money">'+stat('متبقي الاشتراك',fmt(rem),rem?'var(--danger)':'var(--text)')+stat('متبقي الرسوم الأخرى',fmt(f.remaining||0),f.remaining>0?'var(--danger)':'var(--text)')+'</div>';}
- var actions=(rsCan('students.edit')?'<button type="button" class="btn btn-outline" onclick="openEditStudent('+id+')">تعديل البيانات</button>':'')+(rsCan('behavior.manage')?'<button type="button" class="btn btn-outline" onclick="openAddViolationModal('+id+')">إضافة مخالفة</button>':'')+rsStudentSubRenewButton(s)+(rsCan('students.delete')?'<button type="button" class="btn btn-danger" onclick="delStudent('+id+')">حذف الطالب</button>':'');
+ var actions=(rsCan('students.edit')?'<button type="button" class="btn btn-outline" onclick="openEditStudent('+id+')">تعديل البيانات</button>':'')+(rsCan('behavior.manage')?'<button type="button" class="btn btn-outline" onclick="openAddViolationModal('+id+')">إضافة مخالفة</button>':'')+rsStudentSubRenewButton(s)+sdButton(id);
  var phone=s.phone?'<div>هاتف الطالب <b dir="ltr">'+esc(s.phone)+'</b></div>':'';if(s.parentPhone)phone+='<div>ولي الأمر <a dir="ltr" href="https://wa.me/'+String(s.parentPhone).replace(/\D/g,'')+'">'+esc(s.parentPhone)+'</a></div>';
  var detail=phone||actions||beh||viol?'<details class="rs-un-student-more"><summary>المزيد من التفاصيل والإجراءات</summary><div class="rs-un-contact">'+phone+'<div>السلوك <b>'+esc(status.label)+'</b></div>'+(beh?'<div>التقييم <span>'+starsHtml(beh.stars)+'</span></div>':'')+(viol?'<div>المخالفات <b>'+viol+'</b></div>':'')+'</div>'+(actions?'<div class="rs-un-student-actions">'+actions+'</div>':'')+'</details>':'';
  return '<article class="item-card rs-un-student"><button type="button" class="rs-un-student-head" onclick="openStudentProfile('+id+')"><span class="avatar avatar-gold">'+esc(rzInitial(s.fname))+'</span><span class="rs-un-student-name"><strong>'+esc(s.fname+' '+s.lname)+'</strong><small>'+esc(s.stage||'ابتدائي')+'</small></span><svg class="rs-un-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m15 6-6 6 6 6"/></svg></button><div class="rs-un-subline"><span class="rs-un-status '+(sub==='soon'?'rs-un-soon':'')+'">'+state+'</span>'+(s.subEnd?'<small>حتى <b dir="ltr">'+esc(s.subEnd)+'</b></small>':'')+'</div><div class="rs-un-stats">'+stats+'</div>'+moneyRows+detail+'</article>';
