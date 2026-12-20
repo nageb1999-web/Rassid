@@ -2890,6 +2890,11 @@ body:has(#ra-profile[open]){overflow:hidden!important}
 #rn-dates input{display:block;width:100%;box-sizing:border-box}
 #rn-dates button{font-size:12px;cursor:pointer}
 #rn-preview{padding:9px 0;color:var(--gold);font-weight:700}
+</style><style>
+#rs-sync-v2-modal>div{width:100%;overflow-wrap:anywhere;max-height:84dvh!important;overscroll-behavior:contain}
+#rs-sync-v2-modal button{font:inherit;font-size:12px;font-weight:700;border-radius:11px;border:1px solid var(--border);background:var(--card2);color:var(--gold);padding:9px;min-height:42px;cursor:pointer}
+#rs-sync-v2-modal>div>div:last-child{flex-wrap:wrap}
+#rs-sync-v2-modal button:focus-visible{outline:2px solid var(--gold)}
 </style></head>
 <body>
 
@@ -9011,10 +9016,15 @@ function addStudent() {
   if (initialPayment) rzPaymentReceiptOpen('sub', initialPayment.id);
 }
 
+var rsEditBaseline=null;
+function rsEditState(st){
+ return JSON.stringify(['id','fname','lname','stage','phone','parentPhone','subStart','subEnd','subPrice','subPaid','subCancelled','subHistory','subFreezeHistory','subCancellations'].map(k=>st[k]));
+}
 function openEditStudent(id) {
   if(!rsAllowStudent(id))return;
   if (!(rsAllow('students.edit'))) return;
   var s = gS(id);if (!s) return;
+  rsEditBaseline=rsEditState(s);
   document.getElementById('edit-s-id').value = s.id;
   document.getElementById('edit-s-fname').value = s.fname || '';
   document.getElementById('edit-s-lname').value = s.lname || '';
@@ -9047,7 +9057,10 @@ async function saveEditStudent() {
   var lname = document.getElementById('edit-s-lname').value.trim();
   if (!fname || !lname) {toast('يرجى إدخال الاسم');return;}
   var idx = data.students.findIndex(function (s) {return s.id === id;});
-  if (idx === -1) return;
+  if(idx===-1){toast('الطالب لم يعد موجوداً. أعد فتح القائمة');return;}
+  if(rsEditBaseline!==rsEditState(data.students[idx])){
+   showConfirm({title:'تغيّرت بيانات الطالب أثناء التعديل',msg:'لم يُحفظ النموذج القديم حتى لا يستبدل تعديل الجهاز الآخر. يمكنك الرجوع لنسخ تعديلاتك أو فتح أحدث بيانات الطالب.',confirmText:'فتح أحدث بيانات',cancelText:'رجوع'},()=>openEditStudent(id));return;
+  }
   var beforeStudent = cloneFinancialData(data.students[idx]);
   // Protected fields stay bit-for-bit unchanged for accounts without payments.edit.
   var canEditFinance = rsCan('payments.edit')&&!beforeStudent.subCancelled;
@@ -9091,7 +9104,7 @@ async function saveEditStudent() {
   if (financialChanged) {
     await logFinancialAudit('student_subscription_update', financialAuditActor(), beforeStudent, cloneFinancialData(data.students[idx]));
   }
-  save();closeModal('edit-student');renderStudents();pfRefreshProfile();if(currentPage==='fees')renderFees();if(currentPage==='subscriptions-monitor')rsRenderSubscriptionMonitor();toast('تم تحديث بيانات الطالب');
+  if(save()===false)return;closeModal('edit-student');renderStudents();pfRefreshProfile();if(currentPage==='fees')renderFees();if(currentPage==='subscriptions-monitor')rsRenderSubscriptionMonitor();toast('تم تحديث بيانات الطالب');
 }
 function sdAllowed(){
  return Perms.isOwner() && rsCan('students.delete') && rsCan('payments.delete') &&
@@ -9508,7 +9521,7 @@ function openStudentProfile(id,refreshOnly) {
   profileHtml += '<button class="btn btn-info btn-sm" onclick="openEditStudent(' + id + ')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> تعديل</button>';
   profileHtml += rsStudentSubRenewButton(s)+ruButton(s);
   if(!s.subCancelled&&cxAllowed()&&(s.subPrice||s.subStart||s.subEnd))profileHtml+='<button type="button" class="btn btn-danger btn-sm" onclick="cxDialog('+Number(s.id)+')">إلغاء الاشتراك</button>';
-  profileHtml += rsSubFreezeHistoryHTML(s)+sdButton(s.id)+(sdAllowed()?'<small style="width:100%;text-align:center;color:var(--muted)">راصد · إصدار <bdi>R24</bdi></small>':'');
+  profileHtml += rsSubFreezeHistoryHTML(s)+sdButton(s.id)+(sdAllowed()?'<small style="width:100%;text-align:center;color:var(--muted)">راصد · إصدار <bdi>R25</bdi></small>':'');
   profileHtml += '<button class="btn btn-gold btn-sm" onclick="openAddViolationModal(' + id + ')" style="display:inline-flex;align-items:center;gap:5px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/></svg> مخالفة</button>';
   profileHtml += '<button class="btn btn-purple btn-sm" onclick="openBehModal(' + id + ')" style="display:inline-flex;align-items:center;gap:5px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> تقييم</button>';
   if (s.parentPhone) profileHtml += '<button class="btn btn-wa btn-sm" onclick="sendCustomWAStudent(' + id + ')"> واتساب</button>';
@@ -13606,6 +13619,7 @@ function saveAttendance() {
   var hadPresentBefore = data.attendance.some(function (a) {return a.studentId && a.date === dv && a.status === 'present';});
   (Perms.isScoped() ? Perms.scopeStudents(data.students) : data.students).forEach(function (s) {
     if(!rsSubAttendanceAllowed(s,dv))return;
+    if(!attState[s.id]&&data.attendance.some(a=>String(a.studentId)===String(s.id)&&a.date===dv))return;
     if(attState[s.id]==='unmarked'||(!attState[s.id]&&rsAttExpired(s,dv)))return;
     var st = attState[s.id] || 'absent';
     var idx = data.attendance.findIndex(function (a) {return a.studentId === s.id && a.date === dv;});
@@ -13619,7 +13633,8 @@ function saveAttendance() {
       else delete rec.departTime;
     }else{delete rec.arrivalTime;delete rec.departTime;}
   });
-  attState = {};_rsStudentAttTimeState={};_rsStudentAttTimeDate='';save();
+  if(save()===false)return;
+  attState = {};_rsStudentAttTimeState={};_rsStudentAttTimeDate='';renderAttGrid();
   // Schedule absent notifications if today and first save
   if (isToday && !hadPresentBefore) {scheduleAbsentNotifications();}
   toast('تم حفظ الحضور');
@@ -14714,7 +14729,7 @@ async function doLogout() {raClose();
     if (currentUser && currentUser.id) localStorage.removeItem('sub_cache_' + currentUser.id);
     localStorage.removeItem('cached_user');
   } catch (e) {}
-  try {await _supabase.auth.signOut();} catch (e) {}
+  try {await _supabase.auth.signOut({scope:"local"});} catch (e) {}
   currentUser = null;
   location.reload();
 }
@@ -21783,10 +21798,31 @@ function rsV2Editing(){
     ae.closest && ae.closest('#app,.modal-overlay,#rbac-overlay,#rp-modal'))return true;
  return !!document.querySelector('.modal-overlay.open,#rbac-overlay.open,#rp-modal.open,#rs-sync-v2-modal,#rs-att-time-editor');
 }
+function rsRefreshAttendance(oldRows,newRows){
+ var input=document.getElementById('att-date'),date=input&&input.value;
+ if(!date||typeof attState==='undefined')return;
+ var prior=new Map(),now=new Map(),changed=false;
+ (oldRows||[]).forEach(r=>{if(r.date===date)prior.set(String(r.studentId),r);});
+ (newRows||[]).forEach(r=>{if(r.date===date)now.set(String(r.studentId),r);});
+ Object.keys(attState).forEach(id=>{
+   var a=prior.get(id),b=now.get(id);
+   if(rsEquivalent(a,b))return;
+   var draft=attState[id],time=_rsStudentAttTimeState[id];
+   if((draft!==(a?a.status:'absent')&&draft!=='unmarked'&&draft!==b?.status)||
+      (time&&((time.in||'')!==(b?.arrivalTime||'')||(time.out||'')!==(b?.departTime||''))))changed=true;
+   delete _rsStudentAttTimeState[id];
+   if(b)attState[id]=b.status;else attState[id]='unmarked';
+ });
+ if(changed&&currentPage==='attendance')toast('تغيّر الحضور من جهاز آخر. راجع الحالات المحدّثة قبل الحفظ','info',6500);
+}
 function rsV2RefreshSafe(){
  if(document.visibilityState==='hidden'||rsV2Editing()){rsV2DeferredRender=true;return;}
  rsV2DeferredRender=false;
- try{renderCurrentPage();raDraw(true);rsUiQueue();}catch(e){console.warn('[Rasid stability] render',e);}
+ try{if(currentPage==='student-profile'){
+   var root=document.getElementById('student-profile-content'),sid=Number(root&&root.dataset.accountId);
+   if(sid&&!gS(sid)){root.replaceChildren();delete root.dataset.accountId;showPage('students');}
+   else pfRefreshProfile();
+ }else renderCurrentPage();raDraw(true);rsUiQueue();}catch(e){console.warn('[Rasid stability] render',e);}
 }
 function rsV2TryRefresh(){
  if(!rsV2DeferredRender||document.visibilityState==='hidden'||rsV2Editing())return;
@@ -21795,11 +21831,12 @@ function rsV2TryRefresh(){
 }
 function rsV2PullSoon(delay){
  if(!rsV2 || rsV2.bootstrapPending || !rsCanCloud() || document.visibilityState==='hidden')return;
- if(rsV2PullTimer)clearTimeout(rsV2PullTimer);
+ if(rsV2PullTimer)return;
  rsV2PullTimer=setTimeout(function(){
   rsV2PullTimer=null;
   // Multiple focus/visibility/realtime events often arrive together.
-  if(Date.now()-rsV2LastPull<12000)return;
+  if(rsV2Busy){rsV2PullSoon(800);return;}
+  var wait=2000-(Date.now()-rsV2LastPull);if(wait>0){rsV2PullSoon(wait+20);return;}
   if(rsPendingCounts().ready){rsSchedule(350);return;}
   rsSyncPull();
  },delay===undefined?750:delay);
@@ -21830,7 +21867,7 @@ function rsDiff(before,after,versions){
   var old=rsCollectionMap(a[coll]),now=rsCollectionMap(b[coll]), ids={};
   Object.keys(old).concat(Object.keys(now)).forEach(function(id){ids[id]=1;});
   Object.keys(ids).forEach(function(id){
-   if(rsSame(old[id],now[id]))return;
+   if(rsEquivalent(old[id],now[id]))return;
    var action=old[id]===undefined?'add':(now[id]===undefined?'delete':'update');
    ops.push({opId:rsUuid(),collection:coll,id:id,action:action,baseRev:Number((versions||{})[coll+':'+id])||0,value:now[id]===undefined?null:rsClone(now[id]),prior:rsClone(old[id])});
   });
@@ -21838,7 +21875,7 @@ function rsDiff(before,after,versions){
  var os=a.settings||{},ns=b.settings||{},keys={};
  Object.keys(os).concat(Object.keys(ns)).forEach(function(id){keys[id]=1;});
  Object.keys(keys).forEach(function(id){
-  if(rsSame(os[id],ns[id]))return;
+  if(rsEquivalent(os[id],ns[id]))return;
   ops.push({opId:rsUuid(),collection:'settings',id:id,action:os[id]===undefined?'add':(ns[id]===undefined?'delete':'update'),baseRev:Number((versions||{})['settings:'+id])||0,value:ns[id]===undefined?null:rsClone(ns[id])});
  });
  return ops;
@@ -21875,22 +21912,73 @@ function rsFinancialLinks(o,base){
  if(coll==='payrollStatements'&&row.teacherId!=null&&row.month)add('payroll',String(row.teacherId)+':'+row.month);
  return out;
 }
-function rsMergeProfiles(remote,versions){
- var q=rsV2.queue||[];
- var groups=rsLinkedGroups(q,rsV2.base);
- groups.forEach(function(g){
-  if(g.length!==1)return;
-  var o=g[0],allowed=o.collection==='students'?['fname','lname','phone','parentPhone','parentName','stage']:o.collection==='teachers'?['fname','lname','phone','subject']:null;
-  if(!allowed||o.action!=='update'||o.dispatched||o.conflict||!o.prior||!o.value)return;
-  var rev=Number((versions||{})[rsOperationKey(o)])||0, row=rsCollectionMap(remote[o.collection])[o.id];
-  if(!row||rev<=Number(o.baseRev||0))return;
-  var fields=Array.from(new Set(Object.keys(o.prior).concat(Object.keys(o.value)))).filter(function(k){return !rsSame(o.prior[k],o.value[k]);});
-  if(!fields.length||fields.some(function(k){return !allowed.includes(k)||(!rsSame(o.prior[k],row[k])&&!rsSame(o.value[k],row[k]));}))return;
+// Reconcile only outcomes that are provably identical. A matching amount or
+// name never identifies an independent payment, registration or reversal.
+function rsEquivalent(a,b){
+ if(a===b)return true;
+ if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;
+ var keys=Object.keys(a);
+ return keys.length===Object.keys(b).length&&keys.every(k=>Object.prototype.hasOwnProperty.call(b,k)&&rsEquivalent(a[k],b[k]));
+}
+function rsReconcileDevices(remote,versions,previous){
+ var q=rsV2.queue, drop=new Set(), maps={},dates=new Map(),counts=new Map();
+ function rows(k){return maps[k]||(maps[k]=rsCollectionMap(remote[k]));}
+ q.forEach(o=>{var k=rsOperationKey(o);counts.set(k,(counts.get(k)||0)+1);});
+ ['attendance','teacherAttendance'].forEach(k=>(remote[k]||[]).forEach(r=>{
+   var key=rsAttendanceKey(k,r);if(key)dates.set(key,dates.has(key)?null:r);
+ }));
+ function mark(r,k){
+  var v=Object.assign({},r);delete v.id;
+  ['time','timeOut','arrivalTime','departTime','previousArrivalTime','previousDepartureTime'].forEach(t=>{if(v[t]===''||v[t]===null)delete v[t];});
+  var person=k==='attendance'?'studentId':'teacherId';v[person]=String(v[person]);return v;
+ }
+ rsLinkedGroups(q,rsV2.base).forEach(g=>{
+  if(g.some(o=>o.inFlight||(o.dispatched&&!o.conflict)||counts.get(rsOperationKey(o))!==1))return;
+  if(g.length===1){
+   var o=g[0],k=o.collection,key=rsOperationKey(o),server=k==='settings'?(remote.settings||{})[o.id]:rows(k)[o.id];
+   var date=rsAttendanceKey(k,o.value),match=date&&dates.get(date);
+   if(match&&(!server||server===match)&&rsEquivalent(mark(match,k),mark(o.value,k))){drop.add(o);return;}
+   if(['students','teachers','results','courses','courseChapters','courseTopics','behaviors','schedules','slips','waLog','activityLog'].includes(k)&&server&&o.value&&rsEquivalent(o.value,server)){drop.add(o);return;}
+   if(o.action==='delete'&&k!=='settings'&&!server&&Array.isArray(remote[k])&&Number(versions[key]||0)>Number(o.baseRev||0)){drop.add(o);return;}
+  }
+  var profile=g.find(o=>['students','teachers'].includes(o.collection)&&o.action==='update'&&o.prior&&o.value);
+  if(!profile||g.some(o=>o.conflict||o.dispatched))return;
+  var k=profile.collection,row=rows(k)[profile.id],rev=Number(versions[rsOperationKey(profile)]||0);
+  if(!row||rev<=Number(profile.baseRev||0))return;
+  var allowed=k==='students'?['fname','lname','phone','parentPhone','parentName','stage','school']:['fname','lname','phone','subject'];
+  var prior=profile.prior,local=profile.value;
+  var keys=Array.from(new Set([...Object.keys(prior),...Object.keys(local),...Object.keys(row)]));
+  var a=keys.filter(f=>!rsEquivalent(prior[f],local[f])),b=keys.filter(f=>!rsEquivalent(prior[f],row[f]));
+  if(!a.length||a.some(f=>b.includes(f)&&(!allowed.includes(f)||!rsEquivalent(local[f],row[f]))))return;
+  if(!b.every(f=>allowed.includes(f))&&!(g.length===1&&a.every(f=>allowed.includes(f))))return;
   var merged=rsClone(row);
-  fields.forEach(function(k){if(o.value[k]===undefined)delete merged[k];else merged[k]=rsClone(o.value[k]);});
-  o.prior=rsClone(row);o.value=merged;o.baseRev=rev;
+  a.forEach(f=>{if(local[f]===undefined)delete merged[f];else merged[f]=rsClone(local[f]);});
+  if(g.length===1&&rsEquivalent(merged,row)){drop.add(profile);return;}
+  profile.prior=rsClone(row);profile.value=merged;profile.baseRev=rev;
+ });
+ if(drop.size)rsV2.queue=q.filter(o=>!drop.has(o));
+ // Stop a stale balance and its receipts together before the server sees
+ // a partial update. Keep the original operations for explicit review.
+ rsLinkedGroups(rsV2.queue,rsV2.base).forEach(g=>{
+  if(!g.some(o=>['subPayments','payments','salaryPayments','payrollAdjustments'].includes(o.collection))||g.some(o=>o.dispatched||o.conflict||o.inFlight))return;
+  var stale=g.some(o=>Number(versions[rsOperationKey(o)]||0)>Number(o.baseRev||0));
+  var receipts=g.filter(x=>['payments','subPayments'].includes(x.collection)&&x.action==='add'&&x.value);
+  var receipt=receipts[0],v=receipt&&receipt.value;
+  if(v&&previous){
+   var sub=receipt.collection==='subPayments';
+   var byAccount=x=>sub?String(x.studentId)===String(v.studentId):String(x.feeId)===String(v.feeId);
+   var account=d=>rsCollectionMap((d[receipt.collection]||[]).filter(byAccount));
+   if(!rsEquivalent(account(previous),account(remote)))stale=true;
+   if(!sub&&!rsEquivalent(rsCollectionMap(previous.fees)[v.feeId],rows('fees')[v.feeId]))stale=true;
+  }
+  if(!stale)return;
+  var simple=receipts.length===1&&g.every(o=>o===receipt||o.collection==='students'&&o.action==='update'&&o.prior&&o.value&&
+    rsEquivalent({...o.prior,subPaid:0},{...o.value,subPaid:0})&&Number(o.value.subPaid)-Number(o.prior.subPaid)===Number(v.amount));
+  var token=simple?rsUuid():null;
+  g.forEach(o=>{o.conflict={reason:simple?'DEVICE_RECEIPT':'LINKED_REVIEW',reviewToken:token,message:simple?'تغيّر الحساب من جهاز آخر. الدفعة المحلية معلّقة ولا تدخل في الرصيد.':'تغيّر الحساب من جهاز آخر. راجع المبلغ والإيصال قبل الاعتماد.',serverRevision:Number(versions[rsOperationKey(o)]||0),serverValue:rsClone(rows(o.collection)[o.id]||null)};});
  });
 }
+
 function rsLinkedGroups(queue,base){
  // Each connected financial group is sent in one request. This is not a
  // substitute for a server-side transaction that rejects partial acceptance.
@@ -21903,7 +21991,7 @@ function rsLinkedGroups(queue,base){
 function rsLocalOverlay(snapshot,queue){
  var result=rsClone(snapshot||{});if(!result.settings)result.settings={};
  (queue||[]).forEach(function(op){
-  if(op.conflict&&op.conflict.reason==='ATTENDANCE_DUPLICATE')return;
+  if(op.conflict&&['ATTENDANCE_DUPLICATE','DEVICE_RECEIPT'].includes(op.conflict.reason))return;
   if(op.collection==='settings'){
    if(op.action==='delete')delete result.settings[op.id];else result.settings[op.id]=rsClone(op.value);return;
   }
@@ -21914,16 +22002,29 @@ function rsLocalOverlay(snapshot,queue){
  });
  return result;
 }
+// Use a device-local range even when a login snapshot carries higher counters
+// allocated by a different device. Never change any existing record ID.
+var rsDeviceRange=0;
 function rsIdRange(){
- // Avoid concurrent offline devices issuing identical legacy integer IDs.
- // Device prefix is random 11-12 digits, below Number.MAX_SAFE_INTEGER and safe with parseInt.
- var seed=0;
- try{seed=Number(localStorage.getItem('rasid_sync_id_range'));}catch(e){}
- if(!seed || seed<100000000000){seed=100000000000+Math.floor(Math.random()*700000)*1000000;
-  try{localStorage.setItem('rasid_sync_id_range',String(seed));}catch(e){}}
- if(data && data.nextId)Object.keys(data.nextId).forEach(function(k){
-  var n=Number(data.nextId[k])||1;if(n<seed)data.nextId[k]=seed;
- });
+ if(!data||!data.nextId)return;
+ var first=100000000000,width=1000000,seed=rsDeviceRange;
+ if(!seed)try{seed=Number(localStorage.getItem('rasid_sync_id_range'));}catch(e){}
+ function choose(){return first+Math.floor(Math.random()*700000)*width;}
+ if(!Number.isSafeInteger(seed)||seed<first||seed>=800000000000||seed%width!==0)seed=choose();
+ var floor=seed,owner=rsOwnerId(),prefix='rasid_floor_'+owner+'_';
+ try{floor=Math.max(seed,Number(localStorage.getItem(prefix+seed))||seed);}catch(e){}
+ function include(n){n=Number(n);if(Number.isSafeInteger(n)&&n>=seed&&n<seed+width)floor=Math.max(floor,n+1);}
+ RS_COLLECTIONS.forEach(k=>(data[k]||[]).forEach(r=>{if(r)include(r.id);}));
+ if(rsV2&&rsV2.ownerId===owner)(rsV2.queue||[]).forEach(op=>include(op.id));
+ Object.values(data.nextId).forEach(n=>include(Number(n)-1));
+ if(floor>=seed+width-1000){
+  var occupied=new Set([seed]);
+  RS_COLLECTIONS.forEach(k=>(data[k]||[]).forEach(r=>{if(r)occupied.add(Math.floor(Number(r.id)/width)*width);}));
+  do{seed=choose();}while(occupied.has(seed));floor=seed;
+ }
+ rsDeviceRange=seed;
+ try{localStorage.setItem('rasid_sync_id_range',String(seed));localStorage.setItem(prefix+seed,String(floor));}catch(e){}
+ Object.keys(data.nextId).forEach(k=>{data.nextId[k]=floor;});
 }
 function rsLocalPersist(){
  try{_stampOwner();localStorage.setItem('institute_v4',JSON.stringify(data));}catch(e){rsV2Err='تعذّر الحفظ المحلي: '+e.message;}
@@ -22002,7 +22103,8 @@ function rsPaint(){
  var state=rsV2Err?'error':(rsV2&&rsV2.bootstrapPending||counts.conflicts?'conflict':(counts.ready||profilePending)?'pending':'ok');
  b.style.borderColor=state==='error'?'rgba(239,83,80,.5)':state==='conflict'?'rgba(255,170,20,.55)':'rgba(212,166,90,.3)';
  // A large journal is not a loading screen: data is already accessible locally.
- if(rsV2Err)b.textContent='⚠ المزامنة متوقفة — راجع التفاصيل';
+ if(!navigator.onLine)b.textContent='غير متصل · محفوظ على الجهاز';
+ else if(rsV2Err)b.textContent='⚠ المزامنة متوقفة — راجع التفاصيل';
  else if(rsV2&&rsV2.bootstrapPending)b.textContent='⚠ اختلاف نسخ — مراجعة مطلوبة';
  else if(counts.ready)b.textContent='☁ البيانات جاهزة • مزامنة بالخلفية'+(counts.conflicts?' ⚠ مراجعة':'');
  else if(counts.conflicts)b.textContent='⚠ '+counts.conflicts+' تعارض يحتاج مراجعة';
@@ -22016,13 +22118,14 @@ function rsPaint(){
 function rsEsc(s){return String(s===undefined||s===null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function rsShowPanel(){
  var modal=document.getElementById('rs-sync-v2-modal');
- if(!modal){modal=document.createElement('div');modal.id='rs-sync-v2-modal';modal.className='modal-overlay';
+ if(!modal){modal=document.createElement('div');modal.id='rs-sync-v2-modal';modal.className='rs-device-panel';modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-label','مزامنة الأجهزة');
   modal.style.cssText='position:fixed;inset:0;z-index:999999;display:flex;justify-content:center;align-items:center;background:rgba(0,0,0,.68);padding:16px';
   modal.onclick=function(e){if(e.target===modal)modal.remove();};document.body.appendChild(modal);
  }
  var queue=rsV2&&rsV2.queue||[],h='<div style="background:var(--surface,#1b1e24);color:var(--text,#eee);border:1px solid var(--border,#333);border-radius:16px;padding:20px;max-width:520px;width:100%;max-height:82vh;overflow:auto;direction:rtl;box-shadow:0 14px 60px #0009">';
- h+='<div style="display:flex;justify-content:space-between;align-items:center"><b>حالة مزامنة راصد</b><button type="button" onclick="document.getElementById(\'rs-sync-v2-modal\').remove()">✕</button></div>';
- h+='<p style="font-size:12px">'+rsEsc(rsV2Err||rsV2Notice||'تُحفظ العمليات محلياً ثم تُعتمد على الخادم حسب إصدار كل سجل.')+'</p>';
+ h+='<div style="display:flex;justify-content:space-between;align-items:center"><b>حالة مزامنة راصد · R25</b><button type="button" onclick="document.getElementById(\'rs-sync-v2-modal\').remove()">✕</button></div>';
+ h+='<p style="font-size:12px">'+rsEsc(rsV2Err||(rsPendingCounts().conflicts?'توجد تغييرات تحتاج مراجعتك. بقية السجلات تتزامن بشكل مستقل.':rsV2Notice)||'تُحفظ العمليات محلياً ثم تُعتمد على الخادم حسب إصدار كل سجل.')+'</p>';
+ if(rsV2&&rsV2.updatedAt&&Number.isFinite(Date.parse(rsV2.updatedAt)))h+='<div style="font-size:12px">آخر تعديل سحابي معروف · '+rsEsc(new Date(rsV2.updatedAt).toLocaleString('ar-IQ',{timeZone:'Asia/Baghdad'}))+'</div>';
  if(rsV2&&rsV2.bootstrapPending){h+='<p style="color:#efb84d;font-size:12px">اختلفت البيانات المحلية عن نسخة السحابة عند تشغيل نظام المزامنة للمرة الأولى. احتفظنا بنسخة استرداد ولم نفرض اختياراً صامتاً.</p>';
   h+='<button type="button" onclick="rsSyncChooseBootstrap(\'safe\')" style="padding:8px">دمج آمن دون حذف سجلات</button>';
  }
@@ -22038,7 +22141,20 @@ function rsShowPanel(){
  }
 
  queue.filter(function(o){return o.conflict;}).slice(0,50).forEach(function(o){
-  var k=rsEsc(o.collection+' / '+o.id);h+='<div style="padding:10px;border:1px solid #d8a3446b;border-radius:10px;margin:8px 0;font-size:12px">'+k+' — '+rsEsc(o.conflict.message||'يوجد تعديل أحدث على الخادم');
+  var k=rsEsc(o.collection+' / '+o.id),record=o.value||o.prior||{};
+  if(o.conflict.reason==='DEVICE_RECEIPT'&&o.collection==='students')return;
+  var sid=o.collection==='students'?o.id:record.studentId;
+  if(sid&&rsCan('students.view')&&(!Perms.isScoped()||Perms.canSeeStudent(Number(sid)))&&gS(Number(sid)))k=rsEsc(sName(Number(sid)))+' · '+k;
+  if(record.date)k+=' · '+rsEsc(record.date);
+  h+='<div style="padding:10px;border:1px solid #d8a3446b;border-radius:10px;margin:8px 0;font-size:12px">'+k+' — '+rsEsc(o.conflict.message||'يوجد تعديل أحدث على الخادم');
+  if(o.conflict.reason==='DEVICE_RECEIPT'&&Perms.isOwner()&&!_employeeEntryMode&&/^[0-9a-f-]{36}$/i.test(o.conflict.reviewToken)){
+    h+='<div>'+fmt(record.amount)+'</div><button type="button" onclick="document.getElementById(\'rs-sync-v2-modal\').remove();rsReviewReceipt(\''+o.conflict.reviewToken+'\')">مراجعة الدفعة</button></div>';return;
+  }
+  if(['attendance','teacherAttendance'].includes(o.collection)&&record.status&&o.conflict.serverValue){
+    var labelsAtt={present:'حاضر',absent:'غائب',excused:'بعذر',late:'متأخر'};
+    var display=r=>rsEsc([labelsAtt[r.status]||r.status,r.time||r.arrivalTime,r.timeOut||r.departTime].filter(Boolean).join(' · '));
+    h+='<div>هذا الجهاز — '+display(record)+'<br>الخادم — '+display(o.conflict.serverValue)+'</div>';
+  }
   h+='<div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:8px">';if(!rsSensitiveConflict(o))h+='<button type="button" onclick="rsSyncResolve(\''+rsEsc(o.opId)+'\',\'local\')">اعتماد تعديلي الآن</button>';
   if(rsCanUseServerConflict(o))h+='<button type="button" onclick="rsSyncResolve(\''+rsEsc(o.opId)+'\',\'server\')">اعتماد تعديل الخادم</button>';else h+='<small>صدّر نسخة الجهاز للمراجعة؛ لا يمكن فرض عملية مالية متعارضة منفردة.</small>';h+='</div></div>';
  });
@@ -22046,7 +22162,7 @@ function rsShowPanel(){
  h+='</div>';modal.innerHTML=h;
 }
 function rsQueueChanges(oldState,newState,skipProfile){
- if(!rsV2||rsV2.bootstrapPending)return;
+ if(!rsV2||rsV2.bootstrapPending||rsV2.ownerId&&rsV2.ownerId!==rsOwnerId())return;
  var ops=rsDiff(oldState,newState,rsV2.versions);
  if(skipProfile)ops=ops.filter(function(o){return o.collection!=='settings'||RS_INSTITUTE_PROFILE_FIELDS.indexOf(o.id)<0;});
  if(!ops.length)return; // No data delta: no new timer, queue rewrite or network pull.
@@ -22209,7 +22325,7 @@ function rsSafeRecoverMissing(remote,versions,local,includeShared){
       serverRevision:rev,serverValue:null};conflicts++;
     }else added++;
     rsV2.queue.push(op);
-   }else if(includeShared && !rsSame(row,onServer)){
+   }else if(includeShared && !rsEquivalent(row,onServer)){
     // On first migration we cannot know which legacy field edit is newest.
     // Keep it visible and preserve both, but NEVER silently overwrite server.
     var ver=Number((versions||{})[key])||0;
@@ -22271,11 +22387,12 @@ function rsAdoptRemote(raw, skipProfileKey){
  }
  var recoveredProfile = rsQueueInstituteProfileRecovery(remote, raw.versions || {}, skipProfileKey);
  rsV2.dataProtectionHold=false;
+ var previousCloud=rsV2.base;
  rsV2.base=rsClone(remote);rsV2.versions=raw.versions||{};rsV2.revision=Number(raw.revision)||0;
  if(raw.updated_at)rsV2.updatedAt=String(raw.updated_at);
  // The overlay retains *all* pending writes and quarantined local rows, while
  // remote-only records are kept. A cloud pull is never treated as a deletion.
- rsCheckAttendancePending(remote);rsMergeProfiles(remote,raw.versions||{});
+ rsReconcileDevices(remote,raw.versions||{},previousCloud);rsCheckAttendancePending(remote);
  var combined=rsLocalOverlay(remote,rsV2.queue);
  var pendingProfile=rsReadInstituteProfilePending(data.settings||{});
  RS_INSTITUTE_PROFILE_FIELDS.forEach(function(key){
@@ -22283,8 +22400,11 @@ function rsAdoptRemote(raw, skipProfileKey){
  });
  var lastNext=rsClone(data.nextId||{}),lastActive=data.activeProfileId;
  data=migrateData(combined);data.nextId=lastNext;data.activeProfileId=lastActive;
+ rsRefreshAttendance(before.attendance,data.attendance);
  rsRememberInstituteProfile(data.settings);
- rsIdRange();_invalidateCache();rsLocalPersist();
+ rsIdRange();_invalidateCache();
+ if(typeof rsSecActive!=='undefined'&&rsSecActive)rsSecSnapshot=JSON.stringify(data);
+ rsLocalPersist();
  rsV2.shadow=rsClone(data);rsStoreState();
  if(rsNew.added||rsNew.conflicts){
   rsV2Notice='تم الاحتفاظ بالسجلات الناقصة: '+rsNew.added+' بانتظار الرفع، '+rsNew.conflicts+' للمراجعة';
@@ -22312,6 +22432,7 @@ function rsBuildBatch(){
   if(group.some(function(o){return o.conflict||o.inFlight;})){
    group.forEach(function(o){if(!o.conflict&&!o.inFlight)o.conflict={reason:'LINKED_REVIEW',message:'عملية مالية مرتبطة بسجل يحتاج مراجعة؛ لم تُرسل منفردة'};});return;
   }
+  if(group.some(o=>q.some(x=>x!==o&&x.conflict&&rsOperationKey(x)===rsOperationKey(o))))return;
   var keys=new Set(), eligible=group.filter(function(o){var k=rsOperationKey(o);if(keys.has(k)){return false;}keys.add(k);return true;});
   if(eligible.length!==group.length&&group.length>1){
    // Multiple edits of one financial record require review instead of sending
@@ -22350,7 +22471,7 @@ async function rsSyncPull(){
   // not advance, avoid expensive cloning, migration, localStorage/IndexedDB
   // writes and UI rendering. Local unsynced edits are already in the queue.
   var adopted=true;
-  if(Number(r&&r.revision)!==Number(rsV2.revision)||
+  if(rsPendingCounts().conflicts||Number(r&&r.revision)!==Number(rsV2.revision)||
      (r&&r.updated_at&&String(r.updated_at)!==String(rsV2.updatedAt||''))||
      Object.keys(rsReadInstituteProfilePending(data.settings)).length){
    adopted=rsAdoptRemote(r);
@@ -22365,11 +22486,12 @@ async function rsSyncPull(){
  return rb3PullConfirmed;
 }
 async function rsSyncFlush(){
- if(!rsV2||rsV2Busy||rsV2.bootstrapPending||!rsCanCloud()||document.visibilityState==='hidden')return;
- var pendingAttendance=(rsV2.queue||[]).some(function(o){return !o.conflict&&!o.dispatched&&((o.action==='add'&&!!rsAttendanceKey(o.collection,o.value))||(o.action==='update'&&['students','teachers'].includes(o.collection)));});
- if(pendingAttendance){
+ if(!rsV2||rsV2.bootstrapPending||!rsCanCloud()||document.visibilityState==='hidden')return;
+ if(rsV2Busy){rsSchedule(700);return;}
+ var preflight=(rsV2.queue||[]).some(o=>!o.conflict&&!o.dispatched&&['attendance','teacherAttendance','subPayments','payments','salaryPayments','payrollAdjustments','students','teachers','results'].includes(o.collection));
+ if(preflight&&!rsV2.queue.some(o=>o.dispatched&&!o.conflict)){
   var state=rsV2, owner=rsOwnerId();rsV2Busy=true;
-  try{var latest=await rsRpc('rasid_sync_pull',rsArgs());if(rsV2!==state||rsOwnerId()!==owner)return;if(!rsAdoptRemote(latest))throw new Error('تعذر التحقق من سجل الحضور السحابي');}
+  try{var latest=await rsRpc('rasid_sync_pull',rsArgs());if(rsV2!==state||rsOwnerId()!==owner)return;if(!rsAdoptRemote(latest))throw new Error('تعذّر التحقق من آخر تغييرات الأجهزة');}
   catch(e){rsV2Err=String(e.message||e);rsSchedule(3000);rsPaint();return;}
   finally{rsV2Busy=false;}
  }
@@ -22447,15 +22569,34 @@ async function rsSyncFlush(){
  }
 }
 
+function rsStartWatch(){
+  // Poll on old clients if Realtime is unavailable; one source of truth remains the RPC.
+  if(rsV2Interval)clearInterval(rsV2Interval);
+  rsV2Interval=setInterval(function(){if(document.visibilityState==='visible')rsV2PullSoon(600);},20000);
+  // Realtime provides fast refresh, not required for correctness.
+  try{
+   if(_supabase && _supabase.channel){
+    if(rsV2Realtime)try{_supabase.removeChannel(rsV2Realtime);}catch(e){}
+    rsV2Realtime=_supabase.channel('rasid-v2-'+rsOwnerId().slice(0,28))
+      .on('postgres_changes',{event:'UPDATE',schema:'public',table:'app_backups',filter:'user_id=eq.'+rsOwnerId()},function(){rsV2PullSoon(1100);})
+      .subscribe();
+   }
+  }catch(e){}
+}
 async function rsSyncBoot(){
  if(rsV2Booting||rsV2)return;
  rsV2Booting=true;rsPaint();
  try{
   if(!rsOwnerId())throw new Error('لم تُحدد هوية المعهد');
+  var bootOwner=rsOwnerId(),login=rsLoginSnapshot;
   var local=rsClone(data),stored=await rsReadState();
+  if(rsOwnerId()!==bootOwner||stored&&stored.ownerId&&stored.ownerId!==bootOwner)return;
+  if(login&&_entryMode!=='employee')login=null;
   if(!rsCanCloud()){
    if(stored){rsV2=stored;rsV2.queue=(rsV2.queue||[]).map(function(o){if(o.inFlight)o.dispatched=true;o.inFlight=false;return o;});
-    rsQueueChanges(stored.shadow||local,local,true);rsV2Notice='محفوظ محلياً — بانتظار الاتصال أو جلسة الموظف';}
+    rsQueueChanges(login||stored.shadow||local,local,true);
+    if(login){data=rsLocalOverlay(local,rsV2.queue);_invalidateCache();rsV2.shadow=rsClone(data);rsLocalPersist();rsStoreState();rsV2RefreshSafe();}
+    rsV2Notice='محفوظ محلياً — بانتظار الاتصال أو جلسة الموظف';}
    else rsV2Err='لا توجد جلسة مزامنة مصادق عليها؛ سجّل الدخول مع الإنترنت';
    return;
   }
@@ -22467,12 +22608,24 @@ async function rsSyncBoot(){
    }else throw e;
   }
   // Never mix data from different institutes / signed-in owners.
+  if(rsOwnerId()!==bootOwner)return;
   var ownerOnServer=String((server.data&&server.data.settings&&
       (server.data.settings._ownerId||server.data.settings._ownerUserId))||rsOwnerId());
   if(ownerOnServer!==rsOwnerId())throw new Error('بيانات الخادم تخص معهداً مختلفاً — تم إيقاف المزامنة لحماية بياناتك');
   // Reflect edits made while the initial cloud request was in flight.
   local=rsClone(data);
-  if(stored && (stored.base || (stored.queue && stored.queue.length))){
+  if(login&&server.data&&server.data.settings&&!stored?.bootstrapPending){
+   // A staff RPC is a server snapshot, never a batch of edits made by the employee.
+   if(stored&&Number(stored.revision||0)>Number(server.revision||0))throw Error('نسخة الخادم أقدم من النسخة المحفوظة');
+   rsV2=stored||{ownerId:bootOwner,clientId:rsV2ClientId,queue:[],revision:0};
+   rsV2.queue=(rsV2.queue||[]).map(o=>{if(o.inFlight)o.dispatched=true;o.inFlight=false;return o;});
+   rsV2.versions=rsV2.versions||server.versions||{};
+   rsQueueChanges(login,local,true);
+   var active=data.activeProfileId,ids=data.nextId;
+   data=rsLocalOverlay(rsClone(server.data),rsV2.queue);data.nextId=ids;data.activeProfileId=active;
+   if(!data.settings._ownerId)data.settings._ownerId=bootOwner;
+   if(!rsAdoptRemote(server)){data=local;_invalidateCache();throw Error('تعذّر تحديث بيانات الموظف');}
+  }else if(stored && (stored.base || (stored.queue && stored.queue.length))){
    rsV2=stored;rsV2.queue=(stored.queue||[]).map(function(o){if(o.inFlight)o.dispatched=true;o.inFlight=false;return o;});
    if(!rsV2.base){rsV2.base=rsClone(server.data);rsV2.versions=server.versions||{};rsV2.revision=Number(server.revision)||0;rsV2.shadow=rsClone(local);}
    if(rsV2.bootstrapPending){
@@ -22525,21 +22678,10 @@ async function rsSyncBoot(){
    rsAdoptRemote(server);
    rsStoreState();
   }
-  rsIdRange();rsLocalPersist();rsPaint();
+  rsLoginSnapshot=null;rsIdRange();rsLocalPersist();rsPaint();
   if(server&&server.data&&server.data.settings&&Array.isArray(server.data.students)&&Array.isArray(server.data.results))rb3MarkSync(rb3BootOwner);
   if(rsV2.queue.some(function(x){return !x.conflict;}))rsSchedule(700);
-  // Poll on old clients if Realtime is unavailable; one source of truth remains the RPC.
-  if(rsV2Interval)clearInterval(rsV2Interval);
-  rsV2Interval=setInterval(function(){if(document.visibilityState==='visible')rsV2PullSoon(600);},45000);
-  // Realtime provides fast refresh, not required for correctness.
-  try{
-   if(_supabase && _supabase.channel){
-    if(rsV2Realtime)try{_supabase.removeChannel(rsV2Realtime);}catch(e){}
-    rsV2Realtime=_supabase.channel('rasid-v2-'+rsOwnerId().slice(0,28))
-      .on('postgres_changes',{event:'UPDATE',schema:'public',table:'app_backups',filter:'user_id=eq.'+rsOwnerId()},function(){rsV2PullSoon(1100);})
-      .subscribe();
-   }
-  }catch(e){}
+  rsStartWatch();
  }catch(e){rsV2Err='تعذّر تشغيل المزامنة الجديدة: '+e.message;console.warn('[Rasid Sync V2]',e);}
  finally{rsV2Booting=false;rsPaint();}
 }
@@ -22559,6 +22701,29 @@ function rsChooseBootstrap(choice){
  rsStoreState();rsPaint();if(res.added)rsSchedule(700);
  var m=document.getElementById('rs-sync-v2-modal');if(m)m.remove();
 }
+function rsReviewReceipt(token){
+ var state=rsV2;
+ if(!state||!Perms.isOwner()||_employeeEntryMode||!rsCan('payments.delete'))return;
+ function group(){return state.queue.filter(o=>o.conflict&&o.conflict.reviewToken===token);}
+ var items=group(),receipt=items.find(x=>['payments','subPayments'].includes(x.collection));
+ if(!receipt||items.some(x=>x.inFlight||x.dispatched))return;
+ var v=receipt.value,sub=receipt.collection==='subPayments',s=gS(Number(v.studentId));
+ if(!s||!rsAllowStudent(s.id))return;
+ var recent=(sub?cxPayments(state.base):state.base.payments||[]).filter(x=>String(x.studentId)===String(v.studentId)&&(sub||String(x.feeId)===String(v.feeId))).sort(pfCompare).slice(0,4);
+ var stamp=JSON.stringify([state.revision,items,s]),name=sName(s.id);
+ showConfirm({title:'مراجعة دفعة معلّقة',msg:name+'\nدفعة هذا الجهاز '+fmt(v.amount)+' · '+(rfDate(v.date)||'بلا تاريخ')+'\nآخر الإيصالات المسجلة على الخادم\n'+(recent.map(x=>(rfDate(x.date)||'بلا تاريخ')+' · '+fmt(x.amount)).join('\n')||'لا توجد إيصالات')+'\nإذا كانت الدفعة مكررة، يمكنك استبعاد الطلب المحلي مع حفظ نسخة للمراجعة. لن يُحذف أي إيصال من الخادم. إذا كانت دفعة مستقلة، ارجع وراجع الحساب أولاً.',confirmText:'استبعاد الطلب المكرر',cancelText:'رجوع'},function(){
+  if(rsV2!==state||rsV2Busy||!Perms.isOwner()||_employeeEntryMode||!rsCan('payments.delete')||stamp!==JSON.stringify([state.revision,group(),gS(s.id)])){toast('تغيّر الحساب. حدّث المزامنة وراجع المبلغ');return;}
+  var keep=state.queue.filter(o=>!items.includes(o)),oldQueue=state.queue;
+  try{
+   localStorage.setItem('rasid_emergency_'+rsOwnerId()+'_'+Date.now(),JSON.stringify({at:new Date().toISOString(),reason:'receipt review',document:{operations:items}}));
+  }catch(e){toast('تعذّر حفظ نسخة للمراجعة. بقيت الدفعة معلّقة');return;}
+  state.queue=keep;rsStoreState();
+  var guard=rsReadQueueGuard();
+  if(!guard||guard.savedAt!==state.savedAt){state.queue=oldQueue;rsStoreState();toast('تعذّر تثبيت المراجعة');return;}
+  rsPaint();rsSchedule();toast('استُبعد الطلب المحلي وبقيت إيصالات الخادم كما هي');
+ });
+}
+window.rsReviewReceipt=rsReviewReceipt;
 function rsSensitiveConflict(o){return !!(o&&o.conflict&&(['ATTENDANCE_DUPLICATE','LINKED_REVIEW','PARTIAL_FINANCIAL'].includes(o.conflict.reason)||['attendance','teacherAttendance','students','subPayments','fees','payments','salaryPayments','expenses','salaries','payrollStatements','payrollAdjustments'].includes(o.collection)));}
 function rsCanUseServerConflict(o){return !rsSensitiveConflict(o)||['attendance','teacherAttendance'].includes(o.collection);}
 function rsResolve(opId,choice){
@@ -22590,7 +22755,13 @@ function rsResolve(opId,choice){
 }
 window.rsSyncResolve=rsResolve;
 window.rsSyncChooseBootstrap=rsChooseBootstrap;
-window.rsSyncNow=function(){if(rsV2&&(rsV2.bootstrapPending||(!rsPendingCounts().ready&&rsPendingCounts().conflicts))){rsShowPanel();return Promise.resolve();}rsV2RetryDelay=0;return rsSyncFlush();};
+window.rsSyncNow=async function(){
+ if(!rsV2){await rsSyncBoot();return;}
+ if(rsV2.bootstrapPending){rsShowPanel();return;}
+ rsV2RetryDelay=0;
+ if(!rsPendingCounts().ready)await rsSyncPull();else await rsSyncFlush();
+ if(document.getElementById('rs-sync-v2-modal'))rsShowPanel();
+};
 window.sdRefreshSync=async function(){
  if(!rsV2&&!rsV2Booting)await rsSyncBoot();
  for(var n=0;n<60&&(rsV2Busy||rsV2Booting);n++)await new Promise(r=>setTimeout(r,150));
@@ -22629,6 +22800,7 @@ window.sdSyncGuard=function(keys,own,student,fees,violations){
   var k=o.collection,key=rsOperationKey(o);
   if(!chosen.has(key))return;
   if(k==='courses')throw Error('يوجد تعارض في دورة مشتركة. راجع الدورة من شاشة المزامنة أولاً');
+  if(o.conflict&&o.conflict.reason==='DEVICE_RECEIPT')throw Error('راجع الدفعة المعلّقة من شاشة المزامنة قبل حذف الطالب');
   if(!keys.has(key)&&o.action!=='delete')throw Error('توجد عملية تخص سجلاً خارج المعاينة. راجع المزامنة أولاً');
   if(!mapped[k])mapped[k]=rsCollectionMap(sync.base[k]);
   var row=mapped[k][o.id],rev=Number(sync.versions[key]||0);
@@ -22829,6 +23001,13 @@ var rsOldSave=window.save;
 window.save=function(){
  var result=rsOldSave.apply(this,arguments);
  if(result===false)return result;
+ if(rsDeviceRange&&data.nextId){
+  var high=rsDeviceRange;
+  Object.values(data.nextId).forEach(x=>{if(x>=rsDeviceRange&&x<=rsDeviceRange+1000000)high=Math.max(high,x);});
+  try{var floorKey='rasid_floor_'+rsOwnerId()+'_'+rsDeviceRange;
+   if(high>Number(localStorage.getItem(floorKey)||0))localStorage.setItem(floorKey,String(high));}catch(e){}
+  if(high>=rsDeviceRange+999000)rsIdRange();
+ }
  try{if(rsV2&&!rsV2.bootstrapPending){rsQueueChanges(rsV2.shadow||data,data);}}
  catch(e){rsV2Err='خطأ في قائمة المزامنة: '+e.message;rsPaint();}
  return result;
@@ -22836,8 +23015,11 @@ window.save=function(){
 // PERFORMANCE HOTFIX — first show the dashboard from local data, then bootstrap
 // cloud sync on the next browser turn. Pending operations remain stored as-is.
 var rsV2StaffTicketTask=null,rsV2DeferredBootTimer=null;
+var rsLoginSnapshot=null;
 var rsOldStart=window.startApp;
 window.startApp=async function(){
+ if(_staffLoadedFromRpc)rsIdRange();
+ rsLoginSnapshot=_staffLoadedFromRpc?rsClone(data):null;
  var r=await rsOldStart.apply(this,arguments);
  rsIdRange();
  if(rsV2DeferredBootTimer)clearTimeout(rsV2DeferredBootTimer);
@@ -22874,9 +23056,12 @@ var rsOldEmployeeExit=window.employeeExitToLogin;
 window.employeeExitToLogin=function(){
  try{sessionStorage.removeItem('rasid_sync_staff_token');}catch(e){}
  if(rsV2Interval){clearInterval(rsV2Interval);rsV2Interval=null;}
+ if(rsV2PullTimer){clearTimeout(rsV2PullTimer);rsV2PullTimer=null;}
+ if(rsV2Realtime){try{_supabase.removeChannel(rsV2Realtime);}catch(e){}rsV2Realtime=null;}
  rsV2=null;return rsOldEmployeeExit.apply(this,arguments);
 };
 function rsV2Resume(){
+ if(rsV2&&!rsV2Interval&&rsCanCloud())rsStartWatch();
  rsV2TryRefresh();
  if(!rsV2){rsSyncBoot();return;}
  if(rsV2.bootstrapPending)return;
@@ -22885,6 +23070,7 @@ function rsV2Resume(){
  if(rsV2.queue && rsV2.queue.some(function(o){return !o.conflict;}))rsSchedule(250);
  else rsV2PullSoon(650);
 }
+window.addEventListener('offline',rsPaint);
 window.addEventListener('online',rsV2Resume);
 window.addEventListener('focus',rsV2Resume);
 document.addEventListener('visibilitychange',function(){
