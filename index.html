@@ -6099,7 +6099,7 @@ function rnDialog(s,previous,initial,correct,details,apply){
   preview.textContent=chosen?'نهاية الاشتراك '+chosen.end+' · 30 يوماً شاملة يوم البداية'+(chosen.end<day?' · هذه الفترة منتهية بالفعل':''):'اختر بداية بين '+range.first+' و '+range.last;
   return chosen;
  }
- showConfirm({title:(correct?'تصحيح تواريخ تجديد ':'تجديد اشتراك ')+rzEscHTML(sName(s.id)),
+ showConfirm({rasidForm:true,title:(correct?'تصحيح تواريخ تجديد ':'تجديد اشتراك ')+rzEscHTML(sName(s.id)),
   msg:'<div id="rn-dates">آخر يوم في الفترة السابقة <bdi>'+previous+'</bdi>'+
   (correct?'<br>الفترة المسجّلة <bdi>'+rzEscHTML(s.subStart)+'</bdi> إلى <bdi>'+rzEscHTML(s.subEnd)+'</bdi>':'')+
   '<label>بداية الاشتراك بتوقيت بغداد<input id="rn-start" type="date" dir="ltr" min="'+range.first+'" max="'+range.last+'" value="'+range.start+'" '+(range.first===range.last?'readonly':'')+'></label>'+
@@ -6175,7 +6175,7 @@ function ruOpen(id){
  var s=gS(id);if(!s||!cxAllowed()||!rsAllowStudent(id))return;
  var plan;try{plan=ruPlan(s);}catch(e){toast(e.message);return;}
  var sig=cxSignature(s),prev=plan.previous;
- showConfirm({title:'تراجع عن تجديد '+rzEscHTML(sName(id)),
+ showConfirm({rasidForm:true,title:'تراجع عن تجديد '+rzEscHTML(sName(id)),
  msg:'إزالة تجديد <bdi>'+rzEscHTML(s.subStart)+'</bdi> إلى <bdi>'+rzEscHTML(s.subEnd)+'</bdi>'+
  '<br>المبلغ المضاف بالخطأ: <b>'+fmt(plan.price)+'</b><br>المتبقي الآن: '+fmt(plan.before)+
  '<br><b>المتبقي بعد التراجع: '+fmt(plan.after)+'</b><br>المسدّد يبقى '+fmt(plan.paid)+
@@ -6274,7 +6274,7 @@ function cxCloseDialog(s){
    return p;
   }catch(e){out.textContent=e.message;}
  }
- showConfirm({title:'إلغاء الاشتراك نهائياً',confirmText:'تأكيد الإلغاء النهائي',msg:'<div id="cx-box"><b>'+rzEscHTML(sName(id))+' · رقم '+rzEscHTML(String(id))+'</b><br>المسدّد '+fmt(Number(s.subPaid||0))+' أقل من مجموع الإيصالات. اختر لكل إيصال حسب المبلغ المستلم فعلاً.'+
+ showConfirm({rasidForm:true,title:'إلغاء الاشتراك نهائياً',confirmText:'تأكيد الإلغاء النهائي',msg:'<div id="cx-box"><b>'+rzEscHTML(sName(id))+' · رقم '+rzEscHTML(String(id))+'</b><br>المسدّد '+fmt(Number(s.subPaid||0))+' أقل من مجموع الإيصالات. اختر لكل إيصال حسب المبلغ المستلم فعلاً.'+
  rows.map((r,i)=>'<label>وصل رقم '+rzEscHTML(String(r.id))+' · <bdi>'+(rfDate(r.date)||'بلا تاريخ')+'</bdi> · '+fmt(r.amount)+
  '<select id="cx-choice-'+i+'"><option value="">اختر مصير الإيصال</option><option value="void">إبطال الإيصال الخاطئ</option><option value="keep">اعتماد المبلغ المستلم</option></select></label>').join('')+
  '<div id="cx-preview"></div><label><input type="checkbox" id="cx-agree"> أؤكد إلغاء الاشتراك وإسقاط كل ديونه الحالية والسابقة.</label>يبقى ملف الطالب وسجله والرسوم الأخرى. لا تُردّ أموال تلقائياً.</div>'},function(){
@@ -6311,7 +6311,7 @@ function cxDialog(id){
   (p.returned?'<br>يُستبعد '+fmt(p.returned-p.unlogged)+' من الإيرادات بدءاً بأحدث الدفعات على تواريخها الأصلية. لا يتم تحويل أموال تلقائياً.':''));
   return {plan:p,amount:amount};
  }
- showConfirm({title:title,msg:'<div id="cx-box">'+html+'<div id="cx-preview"></div></div>',confirmText:restart?'تسجيل الاشتراك':'تأكيد الإلغاء'},function(){
+ showConfirm({rasidForm:true,title:title,msg:'<div id="cx-box">'+html+'<div id="cx-preview"></div></div>',confirmText:restart?'تسجيل الاشتراك':'تأكيد الإلغاء'},function(){
   var now=gS(id);if(!now||!cxAllowed()||!rsAllowStudent(id)||sig!==cxSignature(now)){toast('تغيّرت بيانات الطالب، افتح النافذة مجدداً');return;}
   var choice=review();if(button.disabled)return;
   cxCommit(id,sig,choice.plan,choice.amount,restart?'':field('note').value.trim(),!!(field('refund')&&field('refund').value==='void'));
@@ -9175,7 +9175,7 @@ function delStudent(id){
  try{a=sdPlan(id);}catch(e){
    if(!e.sdWaiting){toast(e.message);return;}
    var st=gS(id),uid=typeof currentUser!=='undefined'&&currentUser&&currentUser.id;
-   showConfirm({title:'بانتظار المزامنة',msg:rzEscHTML(e.message)+'<br>يمكنك تحديث حالة المزامنة والعودة إلى معاينة الحذف. لن يُحذف شيء بهذه الخطوة.',confirmText:'تحديث ومراجعة'},async function(){
+   showConfirm({rasidForm:true,title:'بانتظار المزامنة',msg:rzEscHTML(e.message)+'<br>يمكنك تحديث حالة المزامنة والعودة إلى معاينة الحذف. لن يُحذف شيء بهذه الخطوة.',confirmText:'تحديث ومراجعة'},async function(){
     try{
      await window.sdRefreshSync();
      if(st&&sdAllowed()&&uid===(typeof currentUser!=='undefined'&&currentUser&&currentUser.id)&&gS(id)&&sName(id)===st.fname+' '+st.lname)delStudent(id);
@@ -9190,7 +9190,7 @@ function delStudent(id){
  (a.mismatch?'<b style="color:var(--danger)">يوجد اختلاف بين المسدّد والإيصالات. سيُحذف كلاهما.</b><br>':'')+
  'يشمل الحذف الاشتراكات والدفعات والديون والسلوك والقصاصات وسجل التواصل المرتبط. لا يمكن التراجع ولا تُردّ أموال تلقائياً. تبقى النسخ الاحتياطية وسجلات التدقيق الخارجية.'+
  '<label>اكتب كلمة <b>حذف</b> للتأكيد<input id="sd-confirm" autocomplete="off" dir="rtl" placeholder="حذف"></label></div>';
- showConfirm({title:'حذف الطالب نهائياً؟',msg,confirmText:'حذف نهائي'},function(){
+ showConfirm({rasidForm:true,title:'حذف الطالب نهائياً؟',msg,confirmText:'حذف نهائي'},function(){
   if(used||!field||field.value.trim()!=='حذف'||a.sync.count&&(!consent||!consent.checked))return;
   used=true;
   var p;
@@ -9508,7 +9508,7 @@ function openStudentProfile(id,refreshOnly) {
   profileHtml += '<button class="btn btn-info btn-sm" onclick="openEditStudent(' + id + ')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> تعديل</button>';
   profileHtml += rsStudentSubRenewButton(s)+ruButton(s);
   if(!s.subCancelled&&cxAllowed()&&(s.subPrice||s.subStart||s.subEnd))profileHtml+='<button type="button" class="btn btn-danger btn-sm" onclick="cxDialog('+Number(s.id)+')">إلغاء الاشتراك</button>';
-  profileHtml += rsSubFreezeHistoryHTML(s)+sdButton(s.id);
+  profileHtml += rsSubFreezeHistoryHTML(s)+sdButton(s.id)+(sdAllowed()?'<small style="width:100%;text-align:center;color:var(--muted)">راصد · إصدار <bdi>R24</bdi></small>':'');
   profileHtml += '<button class="btn btn-gold btn-sm" onclick="openAddViolationModal(' + id + ')" style="display:inline-flex;align-items:center;gap:5px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/></svg> مخالفة</button>';
   profileHtml += '<button class="btn btn-purple btn-sm" onclick="openBehModal(' + id + ')" style="display:inline-flex;align-items:center;gap:5px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> تقييم</button>';
   if (s.parentPhone) profileHtml += '<button class="btn btn-wa btn-sm" onclick="sendCustomWAStudent(' + id + ')"> واتساب</button>';
@@ -11259,7 +11259,7 @@ function pfDeleteAsk(kind,id,sid,detail){
  try{a=pfDeletePlan(kind,id,sid);}catch(e){toast(e.message);return;}
  var sub=kind==='sub',used=false;
  function line(label,x,y){return '<div class="pf-change"><span>'+label+'</span><span>من <bdi>'+fmt(x)+'</bdi> إلى <bdi>'+fmt(y)+'</bdi></span></div>';}
- showConfirm({title:sub?'حذف دفعة اشتراك؟':'حذف دفعة رسوم؟',confirmText:'حذف الدفعة',
+ showConfirm({rasidForm:true,title:sub?'حذف دفعة اشتراك؟':'حذف دفعة رسوم؟',confirmText:'حذف الدفعة',
  msg:'<b>'+rzEscHTML(sName(a.s.id))+'</b> · <bdi>'+(rfDate(a.p.date)||'بلا تاريخ')+'</bdi><br>'+
  (a.p.cxCut?'سيُحذف الصافي بعد التسوية فقط، وهو ':'سيُخصم من الإيرادات مبلغ ')+fmt(a.amount)+
  '<div class="pf-changes">'+line('المسدّد',a.paid,a.paid-a.amount)+line('المتبقي',a.left,a.left+a.amount)+'</div>'+
@@ -20814,17 +20814,35 @@ html.rz-ui-stage1 .save-indicator.saving{border-radius:10px}
     var box=document.createElement('div');box.className='confirm-box';box.setAttribute('role','alertdialog');box.setAttribute('aria-modal','true');
     var title=document.createElement('div');title.className='confirm-title';title.id='rz-confirm-title';title.textContent=String(opts.title||'تأكيد الإجراء');
     var msg=document.createElement('div');msg.className='confirm-msg';msg.id='rz-confirm-message';msg.textContent=String(opts.msg||'هل أنت متأكد من تنفيذ هذا الإجراء؟');
+    if(opts.rasidForm===true){
+      // Only internal forms opt in. Other callers always render plain text.
+      var fragment=document.createElement('template');
+      fragment.innerHTML=String(opts.msg||'');
+      var allowed=/^(DIV|SPAN|B|BDI|BR|LABEL|SMALL|STRONG|BUTTON|INPUT|SELECT|OPTION)$/;
+      fragment.content.querySelectorAll('*').forEach(function(node){
+       if(!allowed.test(node.tagName)){node.replaceWith(document.createTextNode(node.textContent));return;}
+       Array.from(node.attributes).forEach(function(a){
+        if(!/^(id|class|dir|type|value|min|max|step|role|placeholder|maxlength|readonly|disabled|checked|autocomplete|selected)$/.test(a.name))node.removeAttribute(a.name);
+       });
+      });
+      msg.replaceChildren(fragment.content);
+      msg.style.whiteSpace='normal';
+    }
     box.setAttribute('aria-labelledby',title.id);box.setAttribute('aria-describedby',msg.id);
     var actions=document.createElement('div');actions.className='confirm-actions';
     var cancel=document.createElement('button');cancel.type='button';cancel.id='confirm-cancel';cancel.className='confirm-btn-cancel';cancel.textContent=String(opts.cancelText||'إلغاء');
     var yes=document.createElement('button');yes.type='button';yes.id='confirm-ok';yes.className='confirm-btn-danger';yes.textContent=String(opts.confirmText||'تأكيد');
     var prior=document.activeElement,done=false;
     function dismiss(){if(done)return;done=true;overlay.remove();if(prior&&typeof prior.focus==='function')try{prior.focus({preventScroll:true});}catch(e){}}
-    function key(ev){if(ev.key==='Escape'){ev.preventDefault();ev.stopPropagation();dismiss();}if(ev.key==='Tab'){var target=document.activeElement===cancel?yes:cancel;if(ev.shiftKey)target=document.activeElement===yes?cancel:yes;ev.preventDefault();target.focus();}}
+    function key(ev){if(ev.key==='Escape'){ev.preventDefault();ev.stopPropagation();dismiss();}if(ev.key==='Tab'){
+      var list=Array.from(box.querySelectorAll('input:not(:disabled),select:not(:disabled),button:not(:disabled)'));
+      var i=list.indexOf(document.activeElement);
+      if(list.length){ev.preventDefault();list[(i+(ev.shiftKey?-1:1)+list.length)%list.length].focus();}
+    }}
     cancel.addEventListener('click',dismiss);
     overlay.addEventListener('click',function(e){if(e.target===overlay)dismiss();});
     overlay.addEventListener('keydown',key,true);
-    yes.addEventListener('click',function(){if(done)return;dismiss();if(typeof onConfirm==='function'){try{var result=onConfirm();if(result&&typeof result.catch==='function')result.catch(function(err){console.error('[Rasid] Action failed:',err);notify('تعذر إتمام العملية، يرجى المحاولة مجدداً.','error');});}catch(err){console.error('[Rasid] Action failed:',err);notify('تعذر إتمام العملية، يرجى المحاولة مجدداً.','error');}}});
+    yes.addEventListener('click',function(){if(done||yes.disabled)return;dismiss();if(typeof onConfirm==='function'){try{var result=onConfirm();if(result&&typeof result.catch==='function')result.catch(function(err){console.error('[Rasid] Action failed:',err);notify('تعذر إتمام العملية، يرجى المحاولة مجدداً.','error');});}catch(err){console.error('[Rasid] Action failed:',err);notify('تعذر إتمام العملية، يرجى المحاولة مجدداً.','error');}}});
     actions.appendChild(yes);actions.appendChild(cancel);
     box.appendChild(title);box.appendChild(msg);box.appendChild(actions);overlay.appendChild(box);document.body.appendChild(overlay);
     cancel.focus({preventScroll:true});
