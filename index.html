@@ -2895,7 +2895,36 @@ body:has(#ra-profile[open]){overflow:hidden!important}
 #rs-sync-v2-modal button{font:inherit;font-size:12px;font-weight:700;border-radius:11px;border:1px solid var(--border);background:var(--card2);color:var(--gold);padding:9px;min-height:42px;cursor:pointer}
 #rs-sync-v2-modal>div>div:last-child{flex-wrap:wrap}
 #rs-sync-v2-modal button:focus-visible{outline:2px solid var(--gold)}
-</style></head>
+</style><script>
+/* One writer for the shared local document, including offline tabs. */
+window.r263Blocked=false;
+(function(){
+ function stop(){
+  window.r263Blocked=true;
+  function show(){
+   if(document.getElementById('r263-block'))return;
+   var d=document.createElement('dialog');d.id='r263-block';d.dir='rtl';
+   d.style.cssText='max-width:min(88%,420px);margin:auto;padding:24px;border-radius:18px;color:#fff;background:#15202c;border:1px solid #d7ac62;line-height:2';
+   d.innerHTML='راصد مفتوح في تبويب آخر. استخدمه لحماية التعديلات، أو أغلقه ثم أعد المحاولة.<br><button class="btn btn-gold" onclick="location.reload()">إعادة المحاولة</button>';
+   d.oncancel=e=>e.preventDefault();document.body.append(d);d.showModal();
+  }
+  if(document.body)show();else document.addEventListener('DOMContentLoaded',show);
+ }
+ function fallback(){
+  if(!window.BroadcastChannel)return;
+  var c=new BroadcastChannel('rasid-single-tab-263'),id=Date.now()+'-'+Math.random(),ready=false;
+  c.onmessage=e=>{if(window.r263Blocked)return;
+   if(e.data.ask&&(ready||id<e.data.ask))c.postMessage({stop:e.data.ask});
+   if(e.data.stop===id)stop();
+  };c.postMessage({ask:id});setTimeout(()=>ready=true,120);
+ }
+ if(navigator.locks)navigator.locks.request('rasid-document-263',{ifAvailable:true},lock=>{
+  if(!lock){stop();return;}
+  return new Promise(done=>window.addEventListener('pagehide',()=>done(),{once:true}));
+ }).catch(fallback);else fallback();
+ window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+})();
+</script></head>
 <body>
 
 <!-- ══ شاشة التحميل عند فحص الجلسة ══ -->
@@ -4196,6 +4225,7 @@ body:has(#ra-profile[open]){overflow:hidden!important}
 
  <!-- SETTINGS -->
  <div class="page" id="page-settings">
+<div id="health264" hidden style="margin:14px 0"><button class="btn btn-gold" style="width:100%" onclick="r264Inspect()">فحص سلامة البيانات</button></div>
 <div id="rp-settings-entry" hidden style="margin:12px"><button class="btn btn-outline" onclick="rpOpen()">إدارة أولياء الأمور</button></div>
  <div class="sec-header"><span class="sec-title"><span style="display:inline-flex;align-items:center;gap:6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> الإعدادات</span></span></div>
  <div id="rasid-set-jump" style="display:none"></div>
@@ -4240,8 +4270,8 @@ body:has(#ra-profile[open]){overflow:hidden!important}
  </div>
  <div class="profile-section">
  <div class="profile-sec-title"><span style="display:inline-flex;align-items:center;gap:5px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> قوالب رسائل واتساب</span></div>
- <div class="form-group"><label>رسالة النتيجة</label><textarea id="tmpl-result" rows="1" oninput="autoResizeTA(this)" onfocus="autoResizeTA(this)"></textarea></div>
- <div class="form-group"><label>رسالة الغياب</label><textarea id="tmpl-absent" rows="1" oninput="autoResizeTA(this)" onfocus="autoResizeTA(this)"></textarea></div>
+ <div class="form-group"><label>رسالة النتيجة · {تاريخ} لتاريخ الاختبار</label><textarea id="tmpl-result" rows="1" oninput="autoResizeTA(this)" onfocus="autoResizeTA(this)"></textarea></div>
+ <div class="form-group"><label>رسالة الغياب · {تاريخ} ليوم الغياب</label><textarea id="tmpl-absent" rows="1" oninput="autoResizeTA(this)" onfocus="autoResizeTA(this)"></textarea></div>
  <div class="form-group"><label>رسالة الأقساط</label><textarea id="tmpl-fees" rows="1" oninput="autoResizeTA(this)" onfocus="autoResizeTA(this)"></textarea></div>
  <button class="btn btn-gold" onclick="saveTemplates()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> حفظ القوالب</button>
  </div>
@@ -4394,7 +4424,7 @@ body:has(#ra-profile[open]){overflow:hidden!important}
  </div>
  <div class="form-row">
  <div class="form-group"><label><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 1 0 0 7h5a3.5 3.5 0 1 1 0 7H6"/></svg> سعر الفترة الحالية (د.ع)</label><input type="number" id="edit-s-sub-price" min="0" placeholder="0"></div>
- <div class="form-group"><label><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> إجمالي المسدد لكل الفترات (د.ع)</label><input type="number" id="edit-s-sub-paid" min="0" placeholder="0"></div>
+ <div class="form-group"><label><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> إجمالي المسدد لكل الفترات (د.ع)</label><input type="number" id="edit-s-sub-paid" min="0" placeholder="0"><small>يتغير المسدّد بتسجيل دفعة أو إلغائها من قسم المدفوعات.</small></div>
  </div>
 <div class="pf-audit" id="pf-edit-preview" hidden></div>
  <div class="modal-footer">
@@ -4408,6 +4438,7 @@ body:has(#ra-profile[open]){overflow:hidden!important}
  <div class="modal">
  <h3><span style="display:inline-flex;align-items:center;gap:6px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg> إضافة نتيجة</span></h3>
  <div class="form-group"><label>الطالب</label><select id="r-student" onchange="onResultStudentChange()"></select></div>
+ <div class="form-group"><label for="r-exam-day">تاريخ الاختبار</label><input type="date" id="r-exam-day" onchange="updateAttempt()" required></div>
  <div class="form-group"><label>نوع المهمة</label><select id="r-type" onchange="updateAttempt()"></select></div>
  <div class="form-group"><label>المادة</label><select id="r-subject" onchange="updateAttempt();raAssign()"><option value="">-- اختر الطالب أولاً --</option></select></div>
  <div class="form-row">
@@ -5234,8 +5265,8 @@ function _idbSet(value, onDone) {
     var tx = _idb.transaction(_IDB_STORE, 'readwrite');
     var st = tx.objectStore(_IDB_STORE);
     var req = st.put(value, _IDB_KEY);
-    req.onsuccess = function () {onDone && onDone(true);};
-    req.onerror = function () {onDone && onDone(false);};
+    tx.oncomplete = function () {onDone && onDone(true);};
+    tx.onabort = function () {onDone && onDone(false);};
   } catch (e) {onDone && onDone(false);}
 }
 
@@ -5270,6 +5301,7 @@ function _stampOwner() {
 }
 
 function _lsSave() {
+ if(window.r263Blocked)return false;
   _stampOwner();
   try {localStorage.setItem('institute_v4', JSON.stringify(data));} catch (e) {}
 }
@@ -5394,33 +5426,71 @@ function migrateData(d) {
 var data = defaultData();
 
 // الحفظ: IndexedDB أولاً + localStorage دائماً كنسخة احتياطية
+var r264Last='',r264Doc=null,r264Effects=[],r264Failed=false;
+function r264Snapshot(json){r264Doc=data;r264Last=json||JSON.stringify(data);}
+function r264Begin(){if(data!==r264Doc)r264Snapshot();}
+function r264Restore(){
+ r264Effects=[];
+ if(r264Last&&r264Doc===data){
+  data=JSON.parse(r264Last);r264Doc=data;
+  if(typeof rsSecActive!=='undefined'&&rsSecActive)rsSecSnapshot=r264Last;
+  _invalidateCache();
+  if(typeof renderCurrentPage==='function')renderCurrentPage();
+ }
+}
+function r264After(fn){
+ if(r263Saving&&r263Pending)r263Pending.then(ok=>{if(ok)fn()});
+ else fn();
+}
+function r264Commit(json){
+ r264Snapshot(json);
+ var effects=r264Effects.splice(0);
+ for(var fn of effects)try{fn()}catch(e){console.warn(e)}
+}
+function r264Similar(rows,sid,feeId,amount,date){
+ var ids=rows.filter(p=>String(p.studentId)===String(sid)&&(feeId==null||String(p.feeId)===String(feeId))&&Number(p.amount)===amount&&p.date===date).map(p=>String(p.id)).sort();
+ if(ids.length&&!confirm('توجد دفعة بنفس المبلغ والتاريخ لهذا الحساب. هل استلمت مبلغاً آخر مستقلاً قدره '+fmt(amount)+'؟ اضغط إلغاء إذا كان هذا تكراراً.'))return null;
+ return ids;
+}
+var r263Pending=null,r263PaymentWrite=false,r263Saving=false;
+function r263Failure(){
+ r264Restore();
+ clearTimeout(_saveTimer);
+ var el=document.getElementById('save-indicator');
+ if(el){el.className='save-indicator error';el.textContent='فشل الحفظ';}
+ if(typeof toast==='function')toast('تعذر الحفظ. أبقِ الصفحة مفتوحة وتحقق من مساحة التخزين قبل المتابعة');
+ return false;
+}
 function save() {
-  if (!rsSecurityValidate()) return false;
-  _invalidateCache(); // PERF: invalidate lookup cache
-  if (!data.settings) data.settings = {};
-  data.settings._localSavedAt = new Date().toISOString();
-  _stampOwner();
-  _lsSave(); // localStorage دائماً — ضمان عدم فقدان البيانات
-  if (_idbAvailable === false) {saveWithIndicator();return;}
-  if (_idb) {
-    // IndexedDB متاح — احفظ فيه — PERF: reuse snapshot
-    var snapshot = JSON.stringify(data);
-    _idbSet(snapshot, function (ok) {
-      if (!ok) {_lsSave();} // fallback إضافي
-    });
-    saveWithIndicator(snapshot);
-  } else if (_idbAvailable === null) {
-    // لم يُفتح بعد — افتح ثم احفظ
-    _openIDB(function () {
-      var snapshot = JSON.stringify(data);
-      _idbSet(snapshot, null);
-      saveWithIndicator(snapshot);
-    }, function () {
-      saveWithIndicator(); // localStorage كافي
-    });
-  } else {
-    saveWithIndicator();
-  }
+ if(window.r263Blocked||r263Saving)return false;
+ if(!rsSecurityValidate()){r264Effects=[];r264Snapshot();return false;}
+ _invalidateCache();
+ if(!data.settings)data.settings={};
+ data.settings._localSavedAt=new Date().toISOString();_stampOwner();
+ var json;
+ try{json=JSON.stringify(data);}catch(e){return r263Failure();}
+ r263Pending=null;
+ try{localStorage.setItem('institute_v4',json);}
+ catch(e){
+  if(!_idb)return r263Failure();
+  r263Saving=true;document.documentElement.inert=true;
+  r263Pending=new Promise(resolve=>_idbSet(json,ok=>{
+   r263Saving=false;document.documentElement.inert=false;
+   if(ok){
+    // The committed IDB copy supersedes the stale quota-consuming local mirror.
+    try{
+     var prior=rsLocalCandidate(localStorage.getItem('institute_v4'),'localStorage'),now=rsLocalCandidate(json,'IndexedDB');
+     if(prior&&now&&prior.owner&&prior.owner===now.owner&&prior.date<=now.date)localStorage.removeItem('institute_v4');
+    }catch(_){}
+    r264Commit(json);saveWithIndicator(json);
+   }else r263Failure();
+   resolve(ok);
+  }));
+  return true;
+ }
+ r264Commit(json);if(_idb)_idbSet(json,null);
+ saveWithIndicator(json);
+ return true;
 }
 
 // RECOVERY HOTFIX — keep the newest valid per-institute snapshot when returning after logout.
@@ -5471,7 +5541,7 @@ function rsFinishLocalLoad(chosen,other){
  }
  data=migrateData(chosen.doc);_invalidateCache();
  try{
-  var finalJson=JSON.stringify(data);
+  var finalJson=JSON.stringify(data);r264Snapshot(finalJson);
   // Synchronize the two stores only AFTER the newest snapshot was selected.
   if(chosen.source!=='localStorage')localStorage.setItem('institute_v4',finalJson);
   if(_idb && chosen.source!=='IndexedDB')_idbSet(finalJson,null);
@@ -5601,7 +5671,12 @@ function avgGrade(sid) {_ensureIdx();var g = _dataIdx.res[sid];if (!g || !g.leng
 function gradeLabel(p) {if (p >= 90) return ['ممتاز', 'success'];if (p >= 75) return ['جيد جداً', 'success'];if (p >= 60) return ['جيد', 'warning'];if (p >= 50) return ['مقبول', 'warning'];return ['راسب', 'danger'];}
 function feeStats(sid) {_ensureIdx();var f = _dataIdx.fees[sid] || [];var p = _dataIdx.pay[sid] || [];var total = 0,paid = 0;for (var i = 0; i < f.length; i++) total += Number(f[i].amount)||0;for (var j = 0; j < p.length; j++) paid += Number(p[j].amount)||0;return { total: total, paid: paid, remaining: total - paid };}
 function fmt(n) {return Number(n).toLocaleString('ar-IQ') + ' د.ع';}
-function today() {var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function today(){return rsTeacherClock().date;}
+function rsCalendarToday(){return new Date(today()+'T12:00:00');}
+function rsLogClock(l){
+ var t=l.sentAt&&Date.parse(l.sentAt);
+ return Number.isFinite(t)?rsTeacherClock(t):{date:rfDate(l.date)||'غير موثق',time:''};
+}
 function toArabicDigits(str) {return String(str || '').replace(/\d/g, function (d) {return '٠١٢٣٤٥٦٧٨٩'[d];});}
 function formatTime12(value) {
   if (!value) return '';
@@ -5612,7 +5687,7 @@ function formatTime12(value) {
   var h12 = h % 12;if (h12 === 0) h12 = 12;
   return toArabicDigits(h12 + ':' + min) + ' ' + suffix;
 }
-function currentTime24() {var n = new Date();return String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0');}
+function currentTime24(){return rsTeacherClock().time;}
 function parseTimeInput12(value) {
   value = String(value || '').trim();
   if (!value) return '';
@@ -6045,7 +6120,7 @@ function openModal(name) {
     if (data.students.length) loadSubPayInfo();
   }
   if (name === 'backup') {setTimeout(calcStorageSize, 100);setTimeout(updateLastCloudBackupInfo, 120);setTimeout(loadAutoBackupState, 150);}
-  if (name === 'add-result') {populateResultModal();}
+  if (name === 'add-result') {document.getElementById('r-exam-day').value=today();populateResultModal();}
   if (name === 'add-expense') {
     document.getElementById('exp-date').value = today();
     document.getElementById('exp-cat').value = 'إيجار';
@@ -6138,9 +6213,9 @@ function rnCorrect(id){
   var before=cloneFinancialData(cur);
   cur.subStart=period.start;cur.subEnd=period.end;
   cur.subLastRenewal=Object.assign({},cur.subLastRenewal,{start:period.start,end:period.end});
-  if(save()===false){Object.assign(cur,before);_invalidateCache();toast('تعذّر حفظ التصحيح');return;}
-  await logFinancialAudit('student_renewal_dates_corrected',financialAuditActor(),before,cloneFinancialData(cur));
-  save();renderCurrentPage();toast('تم تصحيح الفترة دون تغيير الرصيد');
+  r264Stage('student_renewal_dates_corrected',financialAuditActor(),before,cloneFinancialData(cur));
+  if(save()===false||r263Pending&&!await r263Pending)return;
+  renderCurrentPage();toast('تم تصحيح الفترة دون تغيير الرصيد');
  });
 }
 
@@ -6200,9 +6275,10 @@ function ruCommit(id,sig){
  var entry={date:today(),start:s.subStart,end:s.subEnd,price:p.price,remaining:p.after,actor:financialAuditActor()};
  next.renewalReversals=(next.renewalReversals||[]).concat(entry);
  data.students[idx]=next;_invalidateCache();
+ r264Stage('student_subscription_renewal_undo',entry.actor,cloneFinancialData(s),cloneFinancialData(next));
  try{if(save()===false)throw Error('save');}
  catch(e){if(data.students[idx]===next)data.students[idx]=s;_invalidateCache();toast('تعذّر حفظ التراجع. راجع حالة الحفظ والمزامنة.');return false;}
- Promise.resolve(logFinancialAudit('student_subscription_renewal_undo',entry.actor,cloneFinancialData(s),cloneFinancialData(next))).then(()=>save()).catch(()=>toast('راجع سجل التدقيق'));
+
  if(currentPage==='student-profile')openStudentProfile(id);else if(currentPage==='fees')renderFees();else renderCurrentPage();
  toast('تم التراجع عن التجديد. المتبقي '+fmt(p.after));return true;
 }
@@ -6359,14 +6435,15 @@ function cxCommit(id,sig,p,price,note,voided){
    if(data===db){db.students[idx]=s;db.financialAuditLog=oldLog;db.nextId.financialAuditLog=oldId;}
    _invalidateCache();toast('تعذّر حفظ الإلغاء. راجع المزامنة.');return false;
   }
-  pfPublishAudit(entry);
+  r264After(()=>pfPublishAudit(entry));
   if(typeof rzCurrentPaymentReceipt!=='undefined')rzCurrentPaymentReceipt=null;
   if(currentPage==='student-profile')pfRefreshProfile();else renderCurrentPage();
   toast('أُلغي الاشتراك نهائياً. المتبقي من الاشتراك صفر');return true;
  }
  data.students[idx]=next;_invalidateCache();
+ r264Stage(op,financialAuditActor(),before,cloneFinancialData(next));
  if(save()===false){if(data.students[idx]===next)data.students[idx]=before;_invalidateCache();toast('لم يتم الحفظ، راجع حالة المزامنة');return false;}
- logFinancialAudit(op,financialAuditActor(),before,cloneFinancialData(next)).then(()=>save()).catch(()=>toast('راجع سجل التدقيق'));
+
  if(currentPage==='student-profile')openStudentProfile(id);else renderCurrentPage();
  toast(p?'تم إلغاء الاشتراك وحفظ التسوية':'تم تسجيل الاشتراك الجديد');return true;
 }
@@ -6535,8 +6612,9 @@ function renewStudentSubscription(sid) {
     current.subStart = start;
     current.subEnd = end;
     current.subLastRenewal = {start:start,end:end,price:cycle.price};
-    await logFinancialAudit('student_subscription_renewal',financialAuditActor(),beforeStudent,cloneFinancialData(current));
+    r264Stage('student_subscription_renewal',financialAuditActor(),beforeStudent,cloneFinancialData(current));
     if (save() === false) return;
+    if(r263Pending&&!await r263Pending)return;
     try {logActivity('تجديد اشتراك الطالب ' + studentName + ' من ' + start + ' إلى ' + end,'الاشتراكات');} catch (e) {}
     try {if(currentPage==='student-profile')openStudentProfile(sid);else renderCurrentPage();} catch (e) {}
     toast('تم تجديد اشتراك ' + studentName + ' · الدين الآن '+fmt(due+cycle.price)+' د.ع');
@@ -6635,8 +6713,16 @@ function rsSubReminderOpen(kind,sid) {
 }
 function sendSubPaymentReminderWA(sid) { return rsSubReminderOpen('due',sid); }
 function sendSubExpiryWA(sid) { return rsSubReminderOpen('renew',sid); }
+function waPeriodStillCurrent(r,event){
+  if(!r)return false;
+  var student=gS(r.studentId);
+  if(student&&student.parentPhone===r.phone&&(r.kind!=='renewed'||student.subLastRenewal)&&rsSubReminderBuild(r.kind,student).message===r.message)return true;
+  if(event)event.preventDefault();
+  toast('تغيّرت بيانات الاشتراك. افتح الرسالة من جديد لمراجعتها');return false;
+}
 function rsSubReminderLogClick(event) {
   var r = rsSubReminderCurrent;
+  if(r&&!waPeriodStillCurrent(r,event))return false;
   if(r&&r.kind!=='due'&&rsSubFrozen(gS(r.studentId))){if(event)event.preventDefault();toast('اشتراك الطالب مجمد');return false;}
   if (!r || !/^9647\d{9}$/.test(waPhone(r.phone))) {
     if (event) event.preventDefault();
@@ -6649,13 +6735,13 @@ function rsSubReminderLogClick(event) {
     data.waLog.push({id:data.nextId.waLog++,studentId:r.studentId,
       type:r.kind==='due'?'تذكير بقسط اشتراك':r.kind==='renewed'?'وصل تجديد اشتراك':'تذكير بتجديد اشتراك',source:'اشتراكات',
       phone:r.phone,msg:r.message,date:today(),sentAt:new Date().toISOString(),sentBy:u&&u.name||'المالك'});
-    save();
+    if(save()===false)return;
   } catch(e) {console.warn('Subscription reminder log:',e);}
   toast('تم فتح رابط واتساب؛ يجب تأكيد إرسال الرسالة داخل المحادثة');
   return true;
 }
 function rsSubReminderCopy() {
-  if (!rsSubReminderCurrent) return;
+  if (!waPeriodStillCurrent(rsSubReminderCurrent)) return;
   var msg = rsSubReminderCurrent.message;
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(msg).then(function(){toast('تم نسخ نص التذكير');},function(){prompt('انسخ نص التذكير:',msg);});
@@ -6807,7 +6893,7 @@ function collectSlipData() {
         teacherId: teacherSelect ? (Number(teacherSelect.value) || 0) : 0 });
     }
   });
-  return { studentId: sid, date: gVal('slip-date') || today(), grade: gVal('slip-grade'), items: items,
+  return { studentId: sid, date: rfDate(gVal('slip-date')), grade: gVal('slip-grade'), items: items,
     note: gVal('slip-note'), createdAt: today() };
 }
 function rsSaveSlipCore(sendAfterSaving) {
@@ -6819,6 +6905,7 @@ function rsSaveSlipCore(sendAfterSaving) {
   if (!rsAllowStudent(sid)) {rsSlipFormError('لا تملك صلاحية الوصول إلى هذا الطالب.');return;}
   if (!rsSlipValidGrade(gVal('slip-grade'))) {rsSlipFormError('حدد الصف الابتدائي للطالب من الأول إلى السادس قبل الحفظ.');return;}
   var slip = collectSlipData();
+  if(slip&&!slip.date){rsSlipFormError('اختر تاريخ القصاصة');return;}
   if (!slip || !slip.items.length) {rsSlipFormError('اختر مادة واحدة على الأقل قبل حفظ القصاصة.');return;}
   if (!Array.isArray(data.slips)) data.slips = [];
   if (!data.nextId) data.nextId = {};
@@ -7033,7 +7120,7 @@ function markSlipDone(slipId) {
   }
   slip.done = true;
   slip.doneAt = today();
-  save();
+  if(save()===false)return;
   renderSlips();
   toast('تم تحديد القصاصة كمكتملة');
 
@@ -7056,7 +7143,7 @@ function deleteSlip(slipId) {
   if (!(rsAllow('attendance.manage'))) return;
   if (!confirm('حذف هذه القصاصة؟')) return;
   data.slips = (data.slips || []).filter(function (x) {return x.id !== slipId;});
-  save();
+  if(save()===false)return;
   closeModal('view-slip');
   renderSlips();
   toast('تم الحذف');
@@ -7211,8 +7298,8 @@ function renderCommandCenter() {
         btn: 'متابعة', action: "showPage('attendance')" });
     }
     // 7) إنذارات سلوكية حديثة (آخر 7 أيام)
-    var weekAgo = new Date();weekAgo.setDate(weekAgo.getDate() - 7);weekAgo.setHours(0, 0, 0, 0);
-    var recentWarn = (data.warningRecords || []).filter(function (w) {var dd = new Date(w.date);return !isNaN(dd.getTime()) && dd >= weekAgo;});
+    var warningDay=today();
+    var recentWarn=(data.warningRecords||[]).filter(function(w){var diff=daysDiff(w.date);return diff!==null&&diff>=-6&&w.date<=warningDay;});
     if (recentWarn.length) {
       alerts.push({ prio: 'med', color: 'var(--warning)',
         icon: '<path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
@@ -7228,7 +7315,7 @@ function renderCommandCenter() {
     alerts.forEach(function (a) {counts[a.prio]++;});
 
     // ===== الرؤى التشغيلية (مقارنة شهرية) =====
-    var now = new Date();
+    var now = rsCalendarToday();
     function mkey(d) {return d.getFullYear() + '-' + (d.getMonth() + 1 < 10 ? '0' : '') + (d.getMonth() + 1);}
     var curKey = mkey(now);
     var prevKey = mkey(new Date(now.getFullYear(), now.getMonth() - 1, 1));
@@ -7938,6 +8025,7 @@ function rsSecurityValidate() {
   }
 }
 function rsSecurityStart() {
+ if(data)r264Snapshot();
   try {
     rsSecActive=!!(typeof Perms!=='undefined' && !Perms.isOwner());
     rsSecSnapshot=rsSecActive?JSON.stringify(data):null;
@@ -8015,7 +8103,7 @@ document.addEventListener('DOMContentLoaded',function(){
 });
 
 /* ===== سجل النشاطات ===== */
-function logActivity(action, section) {
+function logActivity(action, section, defer) {
   try {
     rbacEnsure();
     var u = Perms.activeUser();
@@ -8026,7 +8114,7 @@ function logActivity(action, section) {
       action: action || '', section: section || '',
       ts: now.toISOString()
     });
-    if (data.activityLog.length > 1500) data.activityLog = data.activityLog.slice(-1500);
+    if (data.activityLog.length > 1500) data.activityLog = data.activityLog.slice(-1500);if(defer)return;
     try {save();} catch (e) {}
   } catch (e) {}
 }
@@ -8185,8 +8273,8 @@ function rbacRenderAudit() {
   if (!rows.length) {h += '<div class="rbac-empty">لا توجد نشاطات مسجّلة بعد.</div>';b.innerHTML = h;return;}
   h += '<div class="rbac-table-wrap"><table class="rbac-table"><thead><tr><th>المستخدم</th><th>العملية</th><th>القسم</th><th>التاريخ</th><th>الوقت</th></tr></thead><tbody>';
   rows.slice(0, 400).forEach(function (r) {
-    var d = new Date(r.ts);var dateS = isNaN(d.getTime()) ? '—' : d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
-    var timeS = isNaN(d.getTime()) ? '' : pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+    var tick=Date.parse(r.ts),clock=Number.isFinite(tick)?rsTeacherClock(tick):null,dateS=clock?clock.date:'—';
+    var timeS=clock?clock.time:'';
     h += '<tr><td><b>' + rbacEsc(r.userName) + '</b><div class="rbac-role-sm">' + rbacEsc(r.role || '') + '</div></td><td>' + rbacEsc(r.action) + '</td><td>' + rbacEsc(r.section) + '</td><td>' + dateS + '</td><td>' + timeS + '</td></tr>';
   });
   h += '</tbody></table></div>';
@@ -8645,8 +8733,8 @@ function renderDashboard() {
   var netProfit = rfDash.net;
 
   // ── التحية وتاريخ اليوم ──
-  var now = new Date();
-  var h = now.getHours();
+  var now = rsCalendarToday();
+  var h=Number(currentTime24().slice(0,2));
   var greeting = h < 12 ? 'صباح الخير' : h < 17 ? 'مساء الخير' : 'مساء النور';
   var days = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
   var months = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
@@ -8965,13 +9053,41 @@ function renderStudents() {
     el.innerHTML += '<div style="text-align:center;padding:16px"><button onclick="_stuShowMore()" class="btn btn-outline" style="font-size:12px;padding:10px 28px;border-radius:10px">عرض المزيد (' + (totalCount - showCount) + ' طالب متبقي)</button></div>';
   }
 }
+function rsStudentNameKey(s){
+ return ((s.fname||'')+' '+(s.lname||'')).normalize('NFKC')
+  .replace(/[أإآٱ]/g,'ا').replace(/[ىی]/g,'ي').replace(/ک/g,'ك').replace(/ة/g,'ه')
+  .replace(/[\s\u061c\u0640\u064b-\u065f\u0670\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g,'').toLowerCase();
+}
+function rsUniqueName(fname,lname,original){
+ var key=rsStudentNameKey({fname,lname});
+ if(!key){toast('أدخل اسم الطالب الكامل');return false;}
+ if(original&&rsStudentNameKey(original)===key)return true;
+ var match=data.students.find(s=>s&&(!original||String(s.id)!==String(original.id))&&rsStudentNameKey(s)===key);
+ if(!match)return true;
+ toast('يوجد طالب بهذا الاسم الكامل. راجع ملفه أو أضف الاسم الرباعي للتمييز بين طالبين.', 'info',6500);
+ return false;
+}
+function rsCheckRosterImport(d){
+ if(!Array.isArray(d.students)){toast('قائمة الطلبة غير صالحة');return false;}
+ var seen=new Set(),ids=new Set();
+ for(var s of d.students){
+  if(!s||s.id==null||ids.has(String(s.id))||!rsStudentNameKey(s)||seen.has(rsStudentNameKey(s))){
+   toast('لم يتم الاستيراد. راجع الأسماء الكاملة وأرقام الطلبة المكررة أو الناقصة في النسخة.', 'info',7000);return false;
+  }
+  seen.add(rsStudentNameKey(s));ids.add(String(s.id));
+ }
+ return true;
+}
 function addStudent() {
+  if(r263Saving)return;r264Begin();
   if (typeof Perms !== 'undefined' && !Perms.require('students.add')) return;
   var fname = document.getElementById('s-fname').value.trim(),lname = document.getElementById('s-lname').value.trim();
   if (!fname || !lname) {toast('يرجى إدخال الاسم');return;}
+  if(!rsUniqueName(fname,lname))return;
   var stage = document.getElementById('s-stage').value;
   var subStart = gVal('s-sub-start');
   var subEnd = gVal('s-sub-end');
+  if((subStart&&!rfDate(subStart))||(subEnd&&!rfDate(subEnd))||(subStart&&subEnd&&subEnd<subStart)){toast('راجع تاريخي الاشتراك، يجب ألا تسبق النهاية البداية');return;}
   var priceInput = gVal('s-sub-price').trim(),paidInput = gVal('s-sub-paid').trim();
   var subPrice = priceInput === '' ? 0 : Number(priceInput);
   var subPaid = paidInput === '' ? 0 : Number(paidInput);
@@ -9003,17 +9119,18 @@ function addStudent() {
     };
     data.subPayments.push(initialPayment);
     // Audit the receipt without adding the amount a second time to the balance.
-    logFinancialAudit('subscription_payment_at_registration', financialAuditActor(),
+    r264Stage('subscription_payment_at_registration', financialAuditActor(),
       {student: null, subPayments: []},
       {student: cloneFinancialData(student), payment: cloneFinancialData(initialPayment)});
   }
   if (save() === false) return;
-  closeModal('add-student');renderStudents();
+r264After(()=>{  closeModal('add-student');renderStudents();
   if (typeof renderFees === 'function') renderFees();
   ['s-fname', 's-lname', 's-phone', 's-pphone', 's-sub-start', 's-sub-end', 's-sub-price', 's-sub-paid'].forEach(function (id) {document.getElementById(id).value = '';});
   document.getElementById('s-stage').value = 'ابتدائي';
   toast(initialPayment ? 'تمت إضافة الطالب وتسجيل دفعة الاشتراك' : 'تمت إضافة الطالب');
   if (initialPayment) rzPaymentReceiptOpen('sub', initialPayment.id);
+});
 }
 
 var rsEditBaseline=null;
@@ -9045,11 +9162,12 @@ function openEditStudent(id) {
   }
   ['edit-s-sub-price','edit-s-sub-paid'].forEach(k=>document.getElementById(k).oninput=previewTotals);previewTotals();
   ['edit-s-sub-start','edit-s-sub-end','edit-s-sub-price','edit-s-sub-paid'].forEach(function(fid){
-    var field=document.getElementById(fid),frozenDate=rsSubFrozen(s)&&(fid==='edit-s-sub-start'||fid==='edit-s-sub-end');if(field){field.disabled=!_rsFinAllowed||!!frozenDate;field.title=frozenDate?'أعد تفعيل الاشتراك لتعديل التواريخ':_rsFinAllowed?'':'يحتاج إلى صلاحية مالية';}
+    var field=document.getElementById(fid),frozenDate=rsSubFrozen(s)&&(fid==='edit-s-sub-start'||fid==='edit-s-sub-end');if(field){field.disabled=fid==='edit-s-sub-paid'||!_rsFinAllowed||!!frozenDate;field.title=frozenDate?'أعد تفعيل الاشتراك لتعديل التواريخ':_rsFinAllowed?'':'يحتاج إلى صلاحية مالية';}
   });
   document.getElementById('modal-edit-student').classList.add('open');
 }
 async function saveEditStudent() {
+  if(r263Saving)return;r264Begin();
   var _rsStuId=Number(gVal('edit-s-id'));if(!rsAllowStudent(_rsStuId))return;
   if (!(rsAllow('students.edit'))) return;
   var id = parseInt(document.getElementById('edit-s-id').value);
@@ -9061,18 +9179,20 @@ async function saveEditStudent() {
   if(rsEditBaseline!==rsEditState(data.students[idx])){
    showConfirm({title:'تغيّرت بيانات الطالب أثناء التعديل',msg:'لم يُحفظ النموذج القديم حتى لا يستبدل تعديل الجهاز الآخر. يمكنك الرجوع لنسخ تعديلاتك أو فتح أحدث بيانات الطالب.',confirmText:'فتح أحدث بيانات',cancelText:'رجوع'},()=>openEditStudent(id));return;
   }
+  if(!rsUniqueName(fname,lname,data.students[idx]))return;
   var beforeStudent = cloneFinancialData(data.students[idx]);
   // Protected fields stay bit-for-bit unchanged for accounts without payments.edit.
   var canEditFinance = rsCan('payments.edit')&&!beforeStudent.subCancelled;
   var nextSubStart = canEditFinance && !rsSubFrozen(beforeStudent) ? gVal('edit-s-sub-start') : beforeStudent.subStart;
   var nextSubEnd = canEditFinance && !rsSubFrozen(beforeStudent) ? gVal('edit-s-sub-end') : beforeStudent.subEnd;
   var nextSubPrice = canEditFinance ? rsPastCharges(beforeStudent) + (parseFloat(gVal('edit-s-sub-price')) || 0) : beforeStudent.subPrice;
-  var nextSubPaid = canEditFinance ? (parseFloat(gVal('edit-s-sub-paid')) || 0) : beforeStudent.subPaid;
+  var nextSubPaid = beforeStudent.subPaid;
   if(canEditFinance && (nextSubPrice<rsPastCharges(beforeStudent)||nextSubPaid<0||nextSubPaid>nextSubPrice)){toast('راجع سعر الفترة وإجمالي المسدد لكل الفترات');return;}
   if(canEditFinance&&Number(nextSubPaid)!==Number(beforeStudent.subPaid||0)&&nextSubPaid<cxRows(beforeStudent).reduce((n,p)=>n+(Number(p.amount)||0),0)){
     toast('المسدّد أقل من صافي الإيصالات. راجع الدفعات قبل تعديل الرصيد.');return;
   }
   var dateEdit=canEditFinance&&((beforeStudent.subStart||'')!==(nextSubStart||'')||(beforeStudent.subEnd||'')!==(nextSubEnd||''));
+  if(dateEdit&&((nextSubStart&&!rfDate(nextSubStart))||(nextSubEnd&&!rfDate(nextSubEnd)))){toast('راجع تاريخ الاشتراك');return;}
   if(dateEdit&&nextSubStart&&nextSubEnd&&nextSubEnd<nextSubStart){toast('نهاية الاشتراك تسبق بدايته');return;}
   if(dateEdit&&ruCandidate(beforeStudent)){
     var previous=rsSubPast(beforeStudent).slice(-1)[0];
@@ -9102,9 +9222,9 @@ async function saveEditStudent() {
     data.students[idx].subLastRenewal=Object.assign({},beforeStudent.subLastRenewal,{start:nextSubStart,end:nextSubEnd});
   }
   if (financialChanged) {
-    await logFinancialAudit('student_subscription_update', financialAuditActor(), beforeStudent, cloneFinancialData(data.students[idx]));
+    r264Stage('student_subscription_update', financialAuditActor(), beforeStudent, cloneFinancialData(data.students[idx]));
   }
-  if(save()===false)return;closeModal('edit-student');renderStudents();pfRefreshProfile();if(currentPage==='fees')renderFees();if(currentPage==='subscriptions-monitor')rsRenderSubscriptionMonitor();toast('تم تحديث بيانات الطالب');
+  if(save()===false)return;if(r263Pending&&!await r263Pending)return;closeModal('edit-student');renderStudents();pfRefreshProfile();if(currentPage==='fees')renderFees();if(currentPage==='subscriptions-monitor')rsRenderSubscriptionMonitor();toast('تم تحديث بيانات الطالب');
 }
 function sdAllowed(){
  return Perms.isOwner() && rsCan('students.delete') && rsCan('payments.delete') &&
@@ -9214,10 +9334,12 @@ function delStudent(id){
   Object.keys(p.next).forEach(k=>{old[k]=db[k];db[k]=p.next[k];});
   try{_invalidateCache();if(save()===false)throw Error('save');}
   catch(e){if(rollback)rollback();if(db===data)Object.assign(db,old);_invalidateCache();toast('تعذّر حفظ الحذف. راجع حالة الحساب والمزامنة');return;}
+  if(r263Pending)r263Pending.then(ok=>{if(!ok&&rollback)rollback()});
+  r264After(()=>{
   if(p.sync.finish)p.sync.finish();
   sdClearStudent(id,p);
   if(currentPage==='student-profile')showPage('students');else renderCurrentPage();
-  toast('حُذف الطالب وسجلاته من الجهاز. راجع حالة المزامنة لتأكيد الحذف السحابي');
+  toast('حُذف الطالب وسجلاته من الجهاز. راجع حالة المزامنة لتأكيد الحذف السحابي');});
  });
  field=document.getElementById('sd-confirm');ok=document.getElementById('confirm-ok');
  field.closest('.confirm-box').classList.add('cx-modal');
@@ -9377,7 +9499,7 @@ function s360PrintReport(sid) {
   var viols = (data.violationRecords || []).filter(function (v) {return v.studentId === sid;});
   var slips = (data.slips || []).filter(function (sl) {return sl.studentId === sid;});
   var instName = data.settings && data.settings.instName ? data.settings.instName : 'راصد';
-  var now = new Date();
+  var now = rsCalendarToday();
   var dateStr = now.getFullYear() + '-' + (now.getMonth() + 1) + '-' + now.getDate();
 
   var html = '<div class="s360-print-page">';
@@ -9521,7 +9643,7 @@ function openStudentProfile(id,refreshOnly) {
   profileHtml += '<button class="btn btn-info btn-sm" onclick="openEditStudent(' + id + ')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> تعديل</button>';
   profileHtml += rsStudentSubRenewButton(s)+ruButton(s);
   if(!s.subCancelled&&cxAllowed()&&(s.subPrice||s.subStart||s.subEnd))profileHtml+='<button type="button" class="btn btn-danger btn-sm" onclick="cxDialog('+Number(s.id)+')">إلغاء الاشتراك</button>';
-  profileHtml += rsSubFreezeHistoryHTML(s)+sdButton(s.id)+(sdAllowed()?'<small style="width:100%;text-align:center;color:var(--muted)">راصد · إصدار <bdi>R26</bdi></small>':'');
+  profileHtml += rsSubFreezeHistoryHTML(s)+sdButton(s.id)+(sdAllowed()?'<small style="width:100%;text-align:center;color:var(--muted)">راصد · إصدار <bdi>R26.4</bdi></small>':'');
   profileHtml += '<button class="btn btn-gold btn-sm" onclick="openAddViolationModal(' + id + ')" style="display:inline-flex;align-items:center;gap:5px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/></svg> مخالفة</button>';
   profileHtml += '<button class="btn btn-purple btn-sm" onclick="openBehModal(' + id + ')" style="display:inline-flex;align-items:center;gap:5px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> تقييم</button>';
   if (s.parentPhone) profileHtml += '<button class="btn btn-wa btn-sm" onclick="sendCustomWAStudent(' + id + ')"> واتساب</button>';
@@ -9816,7 +9938,7 @@ function saveViolation() {
   if (!(rsAllow('behavior.manage'))) return;
   var sel = document.getElementById('viol-student');
   var sid = parseInt(sel ? sel.value : '');
-  var date = document.getElementById('viol-date').value || today();
+  var date = rfDate(gVal('viol-date'));if(!date){toast('اختر تاريخ المخالفة');return;}
   var recorder = document.getElementById('viol-recorder').value.trim();
   var type = document.getElementById('viol-type').value || _violSelectedType;
   var desc = document.getElementById('viol-desc').value.trim();
@@ -9846,7 +9968,7 @@ function saveViolation() {
 
   // auto-generate warning
   var warn = autoGenerateWarning(sid);
-  save();
+  if(save()===false)return;
   closeModal('add-violation');
   renderStudents();
   if (typeof renderDisciplinePage === 'function') renderDisciplinePage();
@@ -9873,7 +9995,7 @@ function deleteViolation(vid) {
     data.violationRecords = (data.violationRecords || []).filter(function (x) {return x.id !== vid;});
     // remove associated warning if exists
     data.warningRecords = (data.warningRecords || []).filter(function (w) {return w.violationId !== vid;});
-    save();
+    if(save()===false)return;
     closeModal('viol-detail');
     if (typeof renderDisciplinePage === 'function') renderDisciplinePage();
     renderStudents();
@@ -9912,10 +10034,14 @@ function openViolationDetail(vid) {
 }
 
 // ── Parent Notification ──
-var _pnotifSid = null,_pnotifVid = null;
+var _pnotifSid = null,_pnotifVid = null,_pnotifRecord='';
+function rsBehaviorStamp(sid,vid){
+ var v=vid?(data.violationRecords||[]).find(x=>x.id===vid&&String(x.studentId)===String(sid)):null;
+ return JSON.stringify([gS(sid)?.parentPhone||'',v?.date,v?.type,v?.description]);
+}
 
 function openParentNotifModal(sid, vid) {
-  _pnotifSid = sid;_pnotifVid = vid;
+  _pnotifSid = sid;_pnotifVid = vid;_pnotifRecord=rsBehaviorStamp(sid,vid);
   var s = gS(sid);if (!s) return;
   var v = vid ? (data.violationRecords || []).find(function (x) {return x.id === vid;}) : null;
   var warn = vid ? (data.warningRecords || []).find(function (w) {return w.violationId === vid;}) : null;
@@ -9928,7 +10054,7 @@ function openParentNotifModal(sid, vid) {
   msg += nl + 'السلام عليكم ورحمة الله وبركاته،' + nl;
   msg += nl + 'نحيطكم علماً بتسجيل ملاحظة سلوكية على ابنكم';
   if (v) {
-    msg += ' بتاريخ ' + v.date + ' بسبب: ' + v.type + '.' + nl;
+    msg += ' بتاريخ ' + (rfDate(v.date)||'غير موثق') + ' بسبب: ' + v.type + '.' + nl;
     msg += nl + ' وصف الملاحظة: ' + v.description;
   }
   msg += nl;
@@ -9962,6 +10088,7 @@ function copyParentNotif() {
 
 function sendParentNotifWA() {
   if (!_pnotifSid) return;
+  if(_pnotifRecord!==rsBehaviorStamp(_pnotifSid,_pnotifVid)){toast('تغيّرت بيانات الملاحظة. أعد فتح الإشعار للمراجعة');return;}
   var s = gS(_pnotifSid);if (!s || !s.parentPhone) {toast('لا يوجد رقم ولي أمر');return;}
   var msg = document.getElementById('pnotif-msg').value;
   openWhatsAppAndLog({ studentId: _pnotifSid, phone: s.parentPhone, message: msg, type: 'سلوك', source: 'سلوك', relatedId: _pnotifVid, silent: true });
@@ -9969,7 +10096,7 @@ function sendParentNotifWA() {
   if (!data.parentNotifications) data.parentNotifications = [];
   if (!data.nextId.parentNotification) data.nextId.parentNotification = 1;
   data.parentNotifications.push({ id: data.nextId.parentNotification++, studentId: _pnotifSid, violationId: _pnotifVid, message: msg, date: today(), sentAt: new Date().toISOString(), sentVia: 'whatsapp' });
-  save();
+  if(save()===false)return;
   toast('تم فتح واتساب للإرسال');
 }
 
@@ -10088,7 +10215,7 @@ function renderDiscStats() {
   var allWarns = data.warningRecords || [];
   var allNotifs = data.parentNotifications || [];
 
-  var now = new Date();
+  var now = rsCalendarToday();
   var thisMonth = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
   var monthViols = allViols.filter(function (v) {return v.date && v.date.startsWith(thisMonth);}).length;
   var finalWarns = allWarns.filter(function (w) {return w.level >= 4;}).length;
@@ -10147,7 +10274,7 @@ function renderDiscMonthlyChart() {
   if (!barsEl || !labelsEl) return;
   var allViols = data.violationRecords || [];
   var months = [];
-  var now = new Date();
+  var now = rsCalendarToday();
   for (var i = 5; i >= 0; i--) {
     var d = new Date(now.getFullYear(), now.getMonth() - i, 1);
     months.push(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'));
@@ -10418,14 +10545,19 @@ function saveBehavior() {
   if(!rsAllowStudent(behSid))return;
   if (!(rsAllow('behavior.manage'))) return;
   data.behaviors.push({ id: data.nextId.behavior++, studentId: behSid, stars: behStars, note: document.getElementById('beh-note').value.trim(), date: today() });
-  save();closeModal('behavior');renderStudents();toast('تم حفظ تقييم السلوك');
+  if(save()===false)return;closeModal('behavior');renderStudents();toast('تم حفظ تقييم السلوك');
 }
 
 
 // ══════════════════════════════════════════════
 // ATTENDANCE
 // ══════════════════════════════════════════════
-var attState = {};
+var attState = {},rsRosterDate='',rsAttendanceDraft=false;
+function rsAttendDayOK(day){
+ if(!rfDate(day)||day>today()){toast('اختر تاريخ حضور صحيحاً حتى اليوم');return false;}
+ if(rsRosterDate&&day!==rsRosterDate){toast('تغيّر تاريخ القائمة. أعد فتح اليوم قبل التسجيل');return false;}
+ return true;
+}
 
 // ════════════════════════════════════════════════════════════════
 // ATTENDANCE TIME: captured on click; editable only by institute owner.
@@ -10454,7 +10586,7 @@ function rsStudentTimes(sid,date){
 }
 function rsSetStudentTimes(sid,date,timeIn,timeOut){
   rsStudentAttTimeDate(date);
-  _rsStudentAttTimeState[String(sid)]={in:timeIn||'',out:timeOut||''};
+  r263Touched.add(String(sid));_rsStudentAttTimeState[String(sid)]={in:timeIn||'',out:timeOut||''};
 }
 function rsCorrectTimeValid(value){
   if(value==='')return true;
@@ -10526,6 +10658,7 @@ function rsSaveAttendanceTimeCorrection(){
   var rec,st,person,name,beforeIn,beforeOut;
   if(ctx.type==='student'){
     person=gS(ctx.id);if(!person)return fail('الطالب غير موجود');
+    if(data.attendance.filter(a=>String(a.studentId)===String(ctx.id)&&a.date===ctx.date).length>1)return fail('راجع تكرار الحضور لهذا اليوم قبل تعديل الوقت');
     if(!rsSubAttendanceAllowed(person,ctx.date))return fail('الاشتراك غير متاح للحضور في هذا التاريخ');
     rec=data.attendance.find(function(a){return String(a.studentId)===String(ctx.id)&&a.date===ctx.date;});
     st=attState[ctx.id]||(rec&&rec.status)||'absent';
@@ -10539,7 +10672,7 @@ function rsSaveAttendanceTimeCorrection(){
   }
   name=person.fname+' '+person.lname;
   rsCloseAttendanceTimeEditor();
-  save();
+  if(save()===false)return;
   if(beforeIn!==tIn || beforeOut!==tOut){
     try{logActivity('تصحيح وقت '+(ctx.type==='student'?'الطالب ':'المدرس ')+name+' بتاريخ '+ctx.date+
       ' (دخول '+(beforeIn||'—')+' ← '+(tIn||'—')+'، خروج '+(beforeOut||'—')+' ← '+(tOut||'—')+')','الحضور');}catch(e){}
@@ -10714,7 +10847,7 @@ function saveTAttendance() {
       data.teacherAttendance.push({ id: data.nextId.teacherAtt++, teacherId: t.id, date: dv, status: st, time: time, timeOut: timeOut });
     }
   });
-  tattState = {};tattTimes = {};save();toast('تم حفظ حضور المدرسين');
+  tattState = {};tattTimes = {};if(save()===false)return;toast('تم حفظ حضور المدرسين');
 }
 
 // ══ Teacher Attendance History ══
@@ -10840,6 +10973,7 @@ function clearSelectedSubjects(pickerId) {
 }
 
 function addTeacher() {
+  if(r263Saving)return;r264Begin();
   if (!(rsAllow('teachers.manage'))) return;
   var fname = document.getElementById('t-fname').value.trim(),lname = document.getElementById('t-lname').value.trim();
   if (!fname || !lname) {toast('يرجى إدخال الاسم');return;}
@@ -10859,6 +10993,7 @@ function openEditTeacher(id) {
   document.getElementById('modal-edit-teacher').classList.add('open');
 }
 function saveEditTeacher() {
+  if(r263Saving)return;r264Begin();
   if (!(rsAllow('teachers.manage'))) return;
   var id = parseInt(document.getElementById('edit-t-id').value);
   var fname = document.getElementById('edit-t-fname').value.trim(),lname = document.getElementById('edit-t-lname').value.trim();
@@ -10866,7 +11001,7 @@ function saveEditTeacher() {
   var idx = data.teachers.findIndex(function (t) {return t.id === id;});if (idx === -1) return;
   var subjects = getSelectedSubjects('edit-t-subjects-picker');
   data.teachers[idx] = Object.assign({}, data.teachers[idx], { fname: fname, lname: lname, subject: subjects, phone: document.getElementById('edit-t-phone').value.trim() });
-  save();closeModal('edit-teacher');renderTeachers();toast('تم تحديث بيانات المدرس');
+  if(save()===false)return;closeModal('edit-teacher');renderTeachers();toast('تم تحديث بيانات المدرس');
 }
 function delTeacher(id) {
   if (typeof Perms !== 'undefined' && !Perms.require('teachers.manage')) return;
@@ -10874,19 +11009,24 @@ function delTeacher(id) {
   showConfirm({ title: 'حذف ' + tcName, msg: 'سيتم حذف بيانات المدرس وسجل حضوره بشكل نهائي.', confirmText: 'نعم، احذف' }, function () {
     data.teachers = data.teachers.filter(function (t) {return t.id !== id;});
     data.teacherAttendance = data.teacherAttendance.filter(function (a) {return a.teacherId !== id;});
-    save();renderTeachers();toast('تم حذف ' + tcName);
+    if(save()===false)return;renderTeachers();toast('تم حذف ' + tcName);
   });
 }
 
 // ══════════════════════════════════════════════
 // RESULTS
 // ══════════════════════════════════════════════
+var r263ResultsPage=0,r263Query='';
+function r263Order(a,b){
+ var x=String(a.date||''),y=String(b.date||'');
+ return x<y?-1:x>y?1:Number(a.id)-Number(b.id);
+}
 function updateAttempt() {
   var sid = parseInt(gVal('r-student') || '0');
   var type = gVal('r-type');
   var subject = gVal('r-subject');
   if (!sid || !subject || !type) return;
-  var prev = data.results.filter(function (r) {return r.studentId === sid && r.subject === subject && r.type === type;});
+  var prev = data.results.filter(function (r) {return r.studentId === sid && r.subject === subject && r.type === type && r.date<=(gVal("r-exam-day")||today());}).sort(r263Order);
   var n = prev.length + 1;
   var el = document.getElementById('attempt-info');
   if (n > 1) {var last = prev[prev.length - 1];var lp = Math.round(last.grade / last.max * 100);el.style.display = 'block';el.textContent = " محاولة رقم " + n + " | آخر درجة: " + lp + "% (" + gradeLabel(lp)[0] + ")";} else
@@ -10898,10 +11038,20 @@ function renderResults() {
   var _baseResults = typeof Perms !== 'undefined' && Perms.isScoped() ? Perms.scopeResults(data.results) : data.results;
   var list = _baseResults.filter(function (r) {var s = gS(r.studentId);return s ? (s.fname + " " + s.lname + " " + r.subject).toLowerCase().includes(q) : false;});
   var tbody = document.getElementById('results-table');
+  var pager=document.getElementById('r263-pages');
+  if(pager)pager.remove();
+  if(q!==r263Query){r263Query=q;r263ResultsPage=0;}
+  var size=40,pages=Math.ceil(list.length/size);
+  r263ResultsPage=Math.max(0,Math.min(pages-1,r263ResultsPage));
+  if(pages>1){
+    pager=document.createElement('div');pager.id='r263-pages';pager.style.cssText='display:flex;justify-content:center;align-items:center;gap:10px;padding:12px';
+    pager.innerHTML='<button class="btn btn-outline btn-sm" onclick="r263ResultsPage--;renderResults()" '+(!r263ResultsPage?'disabled':'')+'>السابق</button><span>'+(r263ResultsPage+1)+' من '+pages+'</span><button class="btn btn-outline btn-sm" onclick="r263ResultsPage++;renderResults()" '+(r263ResultsPage+1===pages?'disabled':'')+'>التالي</button>';
+    tbody.closest('table').after(pager);
+  }
   if (!list.length) {tbody.innerHTML = "<tr><td colspan=\"4\">" + emptyState({ emoji: '📝', title: 'لا توجد نتائج مسجلة بعد', desc: 'أضف نتيجة للطالب من زر إضافة نتيجة', btnLabel: 'إضافة نتيجة', btnAction: "openModal('add-result')" }) + "</td></tr>";return;}
   var attemptMap = {};
-  data.results.slice().sort(function (a, b) {return a.id - b.id;}).forEach(function (r) {var k = r.studentId + "_" + r.subject + "_" + r.type;attemptMap[r.id] = attemptMap[k] = (attemptMap[k] || 0) + 1;});
-  tbody.innerHTML = list.slice().reverse().map(function (r) {
+  data.results.slice().sort(r263Order).forEach(function (r) {var k = r.studentId + "_" + r.subject + "_" + r.type;attemptMap[r.id] = attemptMap[k] = (attemptMap[k] || 0) + 1;});
+  tbody.innerHTML = list.sort(r263Order).reverse().slice(size*r263ResultsPage,size*(r263ResultsPage+1)).map(function (r) {
     var pct = Math.round(r.grade / r.max * 100),[lbl, cls] = gradeLabel(pct),s = gS(r.studentId);
     var attempt = attemptMap[r.id] || 1;
     var passed = pct >= 75;
@@ -10948,6 +11098,7 @@ function toggleResultDetail(id) {
   el.style.display = el.style.display === 'none' ? 'table-row' : 'none';
 }
 function addResult() {
+  if(r263Saving)return;r264Begin();
   var _rsId=Number(gVal('r-student'));if(!rsAllowStudent(_rsId))return;
   if (!(rsAllow('results.manage'))) return;
   var studentId = parseInt(document.getElementById('r-student').value);
@@ -10966,14 +11117,18 @@ function addResult() {
     if(Number(_ru.teacherId)) teacherId = Number(_ru.teacherId);
   }
   if(!raValidate(studentId,subject,teacherId))return;
-  var nr = { id: data.nextId.result++, studentId: studentId, type: type, subject: subject, grade: grade, max: max, note: note, teacherId: teacherId, date: today() };
+  var examDay=rfDate(gVal('r-exam-day'));
+  if(!examDay||examDay>today()){toast('اختر تاريخ اختبار صحيحاً حتى اليوم');return;}
+  var nr = { id: data.nextId.result++, studentId: studentId, type: type, subject: subject, grade: grade, max: max, note: note, teacherId: teacherId, date: examDay };
   if(teacherId&&!Perms.isScoped()&&document.getElementById('ra-remember').checked&&raTeacherMatch(studentId,subject).list.length>1)nr.raPreferred=true;
-  data.results.push(nr);if(save()===false)return;closeModal('add-result');renderResults();
+  data.results.push(nr);if(save()===false)return;r264After(()=>{closeModal('add-result');renderResults();
   ['r-grade', 'r-note'].forEach(function (id) {return document.getElementById(id).value = '';});
   document.getElementById('attempt-info').style.display = 'none';
   if (sendWA) sendResultWA(nr.id);else toast(teacherId?'تم تسجيل النتيجة في ملف '+tName(teacherId):'تم حفظ النتيجة دون مدرس');
+});
 }
 function delResult(id) {
+  if(r263Saving)return;r264Begin();
   var _rsResult=(data.results||[]).find(function(x){return Number(x.id)===Number(id);});if(_rsResult && !rsAllowStudent(_rsResult.studentId))return;
   if (typeof Perms !== 'undefined' && !Perms.require('results.manage')) return;
   var r = data.results.find(function (x) {return x.id === id;});
@@ -10981,7 +11136,7 @@ function delResult(id) {
   var lbl = (s ? s.fname + ' — ' : '') + (r ? r.subject : 'النتيجة');
   showConfirm({ title: 'حذف النتيجة', msg: 'سيتم حذف نتيجة ' + lbl + ' بشكل نهائي.', confirmText: 'احذف' }, function () {
     data.results = data.results.filter(function (x) {return x.id !== id;});
-    save();renderResults();toast('تم الحذف');
+    if(save()===false)return;renderResults();toast('تم الحذف');
   });
 }
 
@@ -11001,7 +11156,7 @@ function rsSubUnloggedAmount(student) {
   return Math.max(0,(Number(student.subPaid) || 0) - registered);
 }
 var rzCurrentPaymentReceipt = null;
-function rzPaymentReceiptOpen(kind, id) {
+function rzPaymentReceiptOpen(kind, id, verifyOnly) {
   if (!rsCan('fees.view') && !rsCan('payments.add')) {toast('لا توجد صلاحية لعرض الدفعات');return false;}
   var isUnlogged = kind === 'sub-unlogged';
   var isSub = kind === 'sub' || isUnlogged;
@@ -11051,7 +11206,7 @@ function rzPaymentReceiptOpen(kind, id) {
     'تأكيد استلام دفعة مالية من '+inst+'\n' +
     'البيان: '+desc+'\n' +
     'المبلغ المستلم: '+fmt(amount)+'\n' +
-    'تاريخ التسديد: '+(p.date||today())+'\n' +
+    'تاريخ التسديد: '+(rfDate(p.date)||'غير موثق')+'\n' +
     (isSub?'إجمالي الاشتراكات: ':'إجمالي الرسوم الأخرى: ')+fmt(total)+'\n' +
     'إجمالي المسدد: '+fmt(after)+'\n' +
     (historical?'المتبقي التقديري بعد الدفعة: ':isUnlogged||p.cxCut?'المتبقي حالياً: ':'المتبقي وقت الدفع: ')+fmt(remaining)+'\n' +
@@ -11063,10 +11218,12 @@ function rzPaymentReceiptOpen(kind, id) {
   var sameLink = document.getElementById('rz-pay-receipt-wa-same');
   var phone = waPhone(s.parentPhone || '');
   var phoneOk = /^9647\d{9}$/.test(phone);
-  rzCurrentPaymentReceipt = {kind:kind,id:p.id,studentId:s.id,phone:s.parentPhone||'',message:msg};
-  document.getElementById('rz-pay-receipt-info').textContent = name+'\n'+desc+' | '+fmt(amount)+'\n'+(isUnlogged ? 'تاريخ التسديد: غير موثق' : 'التاريخ: '+(p.date||today()))+(historical?' | المتبقي التقديري بعد الدفعة: ':isUnlogged||p.cxCut?' | المتبقي حالياً: ':' | المتبقي وقت الدفع: ')+fmt(remaining);
+  if(verifyOnly)return {message:msg,phone:s.parentPhone||'',amount:Number(p.amount),day:rfDate(p.date),studentId:s.id};
+  rzCurrentPaymentReceipt = {amount:Number(p.amount),paymentDay:rfDate(p.date),kind:kind,id:p.id,studentId:s.id,phone:s.parentPhone||'',message:msg};
+  document.getElementById('rz-pay-receipt-info').textContent = name+'\n'+desc+' | '+fmt(amount)+'\n'+(isUnlogged ? 'تاريخ التسديد: غير موثق' : 'التاريخ: '+(rfDate(p.date)||'غير موثق'))+(historical?' | المتبقي التقديري بعد الدفعة: ':isUnlogged||p.cxCut?' | المتبقي حالياً: ':' | المتبقي وقت الدفع: ')+fmt(remaining);
   document.getElementById('rz-pay-receipt-text').textContent = msg;
   var notices = [];
+  if(!isUnlogged&&window.r263ReceiptPending?.(kind,p.id))notices.push('دفعة محلية بانتظار اعتماد الخادم. تحقق من المزامنة قبل تسليم الوصل.');
   if (!phoneOk) notices.push('رقم ولي الأمر غير موجود أو غير صالح كرقم عراقي. يمكنك نسخ الوصل، ثم تصحيح الرقم في ملف الطالب لإرساله عبر واتساب.');
   if (isUnlogged) notices.push('هذا بيان رصيد قديم بلا تاريخ تسديد موثق، وليس إيصالاً بدفعة مالية جديدة. لا يُنشئ أي حركة دفع إضافية.');
   if (historical) notices.push('هذه دفعة قديمة: أرقام الرصيد مستنتجة من السجل الحالي وقد لا تعكس الرصيد وقت التسديد. راجعها قبل إرسال الوصل.');
@@ -11082,8 +11239,19 @@ function rzPaymentReceiptOpen(kind, id) {
   document.getElementById('modal-rz-payment-receipt').classList.add('open');
   return true;
 }
+function waPaymentDayValid(r,event){
+  if(!r)return false;
+  if(window.r263ReceiptPending?.(r.kind,r.id)){
+   if(event)event.preventDefault();toast('الدفعة تنتظر اعتماد الخادم. أكمل المزامنة وراجع التعارضات قبل إرسال الوصل');return false;
+  }
+  var live=rzPaymentReceiptOpen(r.kind,r.kind==='sub-unlogged'?r.studentId:r.id,true);
+  if(live&&String(live.studentId)===String(r.studentId)&&live.amount===r.amount&&live.day===r.paymentDay&&waPhone(live.phone)===waPhone(r.phone)&&live.message===r.message)return true;
+  if(event)event.preventDefault();
+  toast('تغيّر سجل الدفعة. افتح الوصل من جديد لمراجعته');return false;
+}
 function rzPaymentReceiptLogOpen(event) {
   var r = rzCurrentPaymentReceipt;
+  if(r&&!waPaymentDayValid(r,event))return false;
   if (!r || !/^9647\d{9}$/.test(waPhone(r.phone))) {
     if(event)event.preventDefault();
     toast('أضف رقم ولي أمر صالحاً قبل فتح واتساب');
@@ -11097,13 +11265,13 @@ function rzPaymentReceiptLogOpen(event) {
     var u = typeof Perms !== 'undefined' && Perms.activeUser ? Perms.activeUser() : null;
     data.waLog.push({id:data.nextId.waLog++,studentId:r.studentId,type:r.kind==='sub-unlogged'?'بيان مسدد':'وصل تسديد',source:'دفعات',relatedId:r.id,
       phone:r.phone,msg:r.message,date:today(),sentAt:new Date().toISOString(),sentBy:u && u.name || 'المالك'});
-    save();
+    if(save()===false)return;
   } catch(e) {console.warn('Payment receipt log:',e);}
   toast('تم فتح رابط واتساب؛ يرجى الضغط على إرسال داخل المحادثة');
   return true;
 }
 function rzPaymentReceiptCopy() {
-  if (!rzCurrentPaymentReceipt)return;
+  if (!waPaymentDayValid(rzCurrentPaymentReceipt))return;
   var msg = rzCurrentPaymentReceipt.message;
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(msg).then(function(){toast('تم نسخ رسالة الوصل');},function(){prompt('انسخ رسالة الوصل:',msg);});
@@ -11141,18 +11309,38 @@ function quickSubPayment(sid) {
   document.getElementById('modal-add-sub-payment').classList.add('open');
 }
 
-async function addSubPayment() {
+async function r263Pay(kind,work){
+ if(r263PaymentWrite||r263Saving||window.r263Blocked)return false;
+ r263PaymentWrite=true;
+ var btn=document.querySelector('#modal-'+kind+' [onclick*="Payment("]');
+ if(btn)btn.disabled=true;
+ try{return await work();}finally{r263PaymentWrite=false;if(btn)btn.disabled=false;}
+}
+async function r263Commit(before,audit){
+ var ok=false;
+ try{ok=save()!==false;if(ok&&r263Pending)ok=await r263Pending;}catch(e){r263Failure();}
+ if(!ok){
+  data=before;r264Snapshot();_invalidateCache();
+  if(typeof rsSecActive!=='undefined'&&rsSecActive)rsSecSnapshot=JSON.stringify(data);
+  toast('لم تُعتمد الدفعة. راجع التخزين قبل إعادة المحاولة');return false;
+ }
+ pfPublishAudit(audit);return true;
+}
+async function addSubPayment(){return r263Pay('add-sub-payment',r263Sub);}
+async function r263Sub() {
   if (!(rsAllow('payments.add'))) return;
   var sid = parseInt(gVal('sub-pay-student'));
   var amount = parseFloat(gVal('sub-pay-amount'));
-  var date = gVal('sub-pay-date') || today();
+  var date = rfDate(gVal('sub-pay-date'));if(!date){toast('اختر تاريخ التسديد');return;}
   var note = gVal('sub-pay-note');
-  if (!sid || !amount || amount <= 0) {toast('أدخل البيانات كاملة');return;}
+  if (!sid || !Number.isFinite(amount) || amount <= 0) {toast('أدخل البيانات كاملة');return;}
   var s = gS(sid);if (!s) return;
   var b=pfBalance(s),price=b.total,paid=b.paid,rem=b.left;
   if (price <= 0) {toast('يرجى تحديد سعر الاشتراك للطالب أولاً');return;}
   if (amount > rem) {toast('المبلغ أكبر من المتبقي!');return;}
   // اقتطاع من مبلغ الاشتراك
+  var reviewed=r264Similar(data.subPayments||[],sid,null,amount,date);if(!reviewed)return;
+  var snapshot263=cloneFinancialData(data);
   var beforeData = { student: cloneFinancialData(s), subPayments: cloneFinancialData((data.subPayments || []).filter(function (p) {return p.studentId === sid;})) };
   var idx = data.students.findIndex(function (x) {return String(x.id) === String(sid);});
   if(idx<0)return;
@@ -11161,10 +11349,11 @@ async function addSubPayment() {
   if (!data.subPayments) data.subPayments = [];
   if (!data.nextId.subPayment) data.nextId.subPayment = 1;
   var rzSubPayment = { id: data.nextId.subPayment++, studentId: sid, amount: amount, date: date, note: note, totalAtPayment: price, paidAfter: paid+amount, remainingAfter: Math.max(0,price-paid-amount) };
+  if(reviewed.length)rzSubPayment.reviewedReceiptIds=reviewed;
   data.subPayments.push(rzSubPayment);
-  await logFinancialAudit('subscription_payment_add', financialAuditActor(), beforeData, { student: cloneFinancialData(data.students[idx]), payment: cloneFinancialData(data.subPayments[data.subPayments.length - 1]) });
-  if (save() === false) return;
-  closeModal('add-sub-payment');
+  var audit263=pfAppendAudit('subscription_payment_add', financialAuditActor(), beforeData, { student: cloneFinancialData(data.students[idx]), payment: cloneFinancialData(data.subPayments[data.subPayments.length - 1]) });
+  if(!await r263Commit(snapshot263,audit263))return;
+  document.getElementById('sub-pay-amount').value='';closeModal('add-sub-payment');
   renderFees();
   renderStudents();pfRefreshProfile();
   toast('تم تسجيل الدفعة وتحديث اشتراك الطالب');
@@ -11298,7 +11487,7 @@ function pfDeleteAsk(kind,id,sid,detail){
    }
    _invalidateCache();toast('تعذّر حفظ الحذف. راجع الرصيد وحالة المزامنة.');return;
   }
-  pfPublishAudit(entry);
+  r264After(()=>pfPublishAudit(entry));
   if(typeof rzCurrentPaymentReceipt!=='undefined')rzCurrentPaymentReceipt=null;
   if(currentPage==='fees')renderFees();else if(currentPage==='student-profile')pfRefreshProfile();else renderCurrentPage();
   if(detail)openFeeDetail(v.s.id);
@@ -11417,7 +11606,15 @@ function openFeeDetail(sid) {
   document.getElementById('fee-detail-body').innerHTML = html;
   openModal('fee-detail');
 }
-async function addFee() {
+var r264FeeBusy=false;
+async function addFee(){
+ if(r264FeeBusy||r263Saving)return;
+ var button=document.querySelector('#modal-add-fee [onclick*="addFee("]');
+ r264FeeBusy=true;if(button)button.disabled=true;
+ try{return await r264AddFee();}finally{r264FeeBusy=false;if(button)button.disabled=false;}
+}
+async function r264AddFee() {
+  if(r263Saving)return;r264Begin();
   if (!(rsAllow('payments.add'))) return;
   var sid = parseInt(document.getElementById('fee-student').value);
   var desc = document.getElementById('fee-desc').value.trim();
@@ -11425,10 +11622,12 @@ async function addFee() {
   var inst = parseInt(document.getElementById('fee-inst').value) || 1;
   var due = document.getElementById('fee-due').value;
   if (!desc || !amount || amount <= 0) {toast('أدخل البيانات كاملة');return;}
+  if(!gS(sid)||!rsAllowStudent(sid)||!Number.isFinite(amount)||inst<1||due&&!rfDate(due)){toast('راجع الطالب والرسوم والتاريخ');return;}
+  if(data.fees.some(f=>String(f.studentId)===String(sid)&&f.desc===desc&&Number(f.amount)===amount&&(f.dueDate||'')===due)&&!confirm('يوجد رسم مطابق. هل تريد إضافة رسم مستقل؟'))return;
   var beforeData = { fees: cloneFinancialData(data.fees.filter(function (f) {return f.studentId === sid;})) };
   data.fees.push({ id: data.nextId.fee++, studentId: sid, desc: desc, amount: amount, inst: inst, dueDate: due });
-  await logFinancialAudit('fee_add', financialAuditActor(), beforeData, { fee: cloneFinancialData(data.fees[data.fees.length - 1]) });
-  save();closeModal('add-fee');renderFees();
+  r264Stage('fee_add', financialAuditActor(), beforeData, { fee: cloneFinancialData(data.fees[data.fees.length - 1]) });
+  if(save()===false)return;if(r263Pending&&!await r263Pending)return;closeModal('add-fee');renderFees();
   document.getElementById('fee-desc').value = '';document.getElementById('fee-amount').value = '';
   toast('تم تسجيل الرسوم');
 }
@@ -11437,23 +11636,27 @@ function loadPayFees() {
   var fees = data.fees.filter(function (f) {return f.studentId === sid;});
   document.getElementById('pay-fee').innerHTML = fees.length ? fees.map(function (f) {var p = data.payments.filter(function (x) {return x.feeId === f.id;}).reduce(function (a, x) {return a + x.amount;}, 0);return "<option value=\"" + f.id + "\">" + f.desc + " — متبقي: " + fmt(f.amount - p) + "</option>";}).join('') : "<option>لا توجد رسوم</option>";
 }
-async function addPayment() {
+async function addPayment(){return r263Pay('add-payment',r263Fee);}
+async function r263Fee() {
   if (!(rsAllow('payments.add'))) return;
   var feeId = parseInt(document.getElementById('pay-fee').value);
   var sid = parseInt(document.getElementById('pay-student').value);
   var amount = parseFloat(gVal('pay-amount'));
-  var date = document.getElementById('pay-date').value;
+  var date = rfDate(gVal('pay-date'));if(!date){toast('اختر تاريخ التسديد');return;}
   var note = document.getElementById('pay-note').value.trim();
-  if (!feeId || !amount || amount <= 0) {toast('أدخل البيانات كاملة');return;}
+  if (!feeId || !Number.isFinite(amount) || amount <= 0) {toast('أدخل البيانات كاملة');return;}
   var fee = data.fees.find(function (f) {return f.id === feeId;});
   if (!fee || Number(fee.studentId) !== sid) {toast('الرسوم المختارة لا تتبع هذا الطالب');return;}
-  var paid = data.payments.filter(function (p) {return p.feeId === feeId;}).reduce(function (a, p) {return a + p.amount;}, 0);
+  var paid = data.payments.filter(function (p) {return p.feeId === feeId;}).reduce(function (a, p) {return a + Number(p.amount);}, 0);
   if (paid + amount > fee.amount) {toast('المبلغ أكبر من المتبقي!');return;}
+  var reviewed=r264Similar(data.payments||[],sid,feeId,amount,date);if(!reviewed)return;
+  var snapshot263=cloneFinancialData(data);
   var beforeData = { fee: cloneFinancialData(fee), payments: cloneFinancialData(data.payments.filter(function (p) {return p.feeId === feeId;})) };
   var rzFeePayment = { id: data.nextId.payment++, feeId: feeId, studentId: sid, amount: amount, date: date, note: note, totalAtPayment: Number(fee.amount), paidAfter: paid+amount, remainingAfter: Math.max(0,Number(fee.amount)-paid-amount), feeDesc: fee.desc };
+  if(reviewed.length)rzFeePayment.reviewedReceiptIds=reviewed;
   data.payments.push(rzFeePayment);
-  await logFinancialAudit('payment_add', financialAuditActor(), beforeData, { fee: cloneFinancialData(fee), payment: cloneFinancialData(data.payments[data.payments.length - 1]) });
-  if (save() === false) return;
+  var audit263=pfAppendAudit('payment_add', financialAuditActor(), beforeData, { fee: cloneFinancialData(fee), payment: cloneFinancialData(data.payments[data.payments.length - 1]) });
+  if(!await r263Commit(snapshot263,audit263))return;
   closeModal('add-payment');renderFees();pfRefreshProfile();
   document.getElementById('pay-amount').value = '';document.getElementById('pay-note').value = '';
   toast('تم تسجيل الدفعة');
@@ -11812,7 +12015,7 @@ function saveCourseForm() {
     obj.id = data.nextId.course++;
     data.courses.push(obj);
   }
-  save();closeModal('course-form');
+  if(save()===false)return;closeModal('course-form');
   if (editId && currentPage === 'course-detail') renderCourseDetail();else
   renderCourses();
   toast(editId ? 'تم تحديث الدورة' : 'تمت إضافة الدورة');
@@ -11825,7 +12028,7 @@ function deleteCourse(id) {
     data.courses = (data.courses || []).filter(function (c) {return c.id !== id;});
     data.courseChapters = (data.courseChapters || []).filter(function (c) {return c.courseId !== id;});
     data.courseTopics = (data.courseTopics || []).filter(function (t) {return chapIds.indexOf(t.chapterId) === -1;});
-    save();renderCourses();toast('تم الحذف');
+    if(save()===false)return;renderCourses();toast('تم الحذف');
   });
 }
 
@@ -11862,7 +12065,7 @@ function saveChapterForm() {
     data.courseChapters.filter(function (c) {return c.courseId === courseId;}).forEach(function (c) {if ((c.order || 0) >= maxOrder) maxOrder = (c.order || 0) + 1;});
     data.courseChapters.push({ id: data.nextId.courseChapter++, courseId: courseId, title: title, order: maxOrder });
   }
-  save();closeModal('chapter-form');renderCourseDetail();
+  if(save()===false)return;closeModal('chapter-form');renderCourseDetail();
   toast(editId ? 'تم تحديث الفصل' : 'تمت إضافة الفصل');
 }
 function deleteChapter(id) {
@@ -11870,7 +12073,7 @@ function deleteChapter(id) {
   showConfirm({ title: 'حذف الفصل', msg: 'سيتم حذف الفصل وجميع مواضيعه.', confirmText: 'نعم، احذف' }, function () {
     data.courseChapters = (data.courseChapters || []).filter(function (c) {return c.id !== id;});
     data.courseTopics = (data.courseTopics || []).filter(function (t) {return t.chapterId !== id;});
-    save();renderCourseDetail();toast('تم حذف الفصل');
+    if(save()===false)return;renderCourseDetail();toast('تم حذف الفصل');
   });
 }
 function moveChapterUp(id) {
@@ -11879,7 +12082,7 @@ function moveChapterUp(id) {
   chapters.sort(function (a, b) {return (a.order || 0) - (b.order || 0);});
   var idx = chapters.findIndex(function (c) {return c.id === id;});
   if (idx > 0) {var tmp = chapters[idx].order;chapters[idx].order = chapters[idx - 1].order;chapters[idx - 1].order = tmp;}
-  save();renderCourseDetail();
+  if(save()===false)return;renderCourseDetail();
 }
 function moveChapterDown(id) {
   if (!(rsAllow('courses.manage'))) return;
@@ -11887,7 +12090,7 @@ function moveChapterDown(id) {
   chapters.sort(function (a, b) {return (a.order || 0) - (b.order || 0);});
   var idx = chapters.findIndex(function (c) {return c.id === id;});
   if (idx < chapters.length - 1) {var tmp = chapters[idx].order;chapters[idx].order = chapters[idx + 1].order;chapters[idx + 1].order = tmp;}
-  save();renderCourseDetail();
+  if(save()===false)return;renderCourseDetail();
 }
 
 // ── topic CRUD ──
@@ -11926,13 +12129,13 @@ function saveTopicForm() {
     data.courseTopics.filter(function (t) {return t.chapterId === chapterId;}).forEach(function (t) {if ((t.order || 0) >= maxO) maxO = (t.order || 0) + 1;});
     data.courseTopics.push({ id: data.nextId.courseTopic++, chapterId: chapterId, title: title, status: status, order: maxO });
   }
-  save();closeModal('topic-form');renderCourseDetail();
+  if(save()===false)return;closeModal('topic-form');renderCourseDetail();
   toast(editId ? 'تم تحديث الموضوع' : 'تمت إضافة الموضوع');
 }
 function deleteTopic(id) {
   if (!(rsAllow('courses.manage'))) return;
   data.courseTopics = (data.courseTopics || []).filter(function (t) {return t.id !== id;});
-  save();renderCourseDetail();toast('تم حذف الموضوع');
+  if(save()===false)return;renderCourseDetail();toast('تم حذف الموضوع');
 }
 function cycleTopicStatus(id) {
   if(!rsAllowTopic(id))return;
@@ -11941,7 +12144,7 @@ function cycleTopicStatus(id) {
   var cycle = ['لم يبدأ', 'قيد الشرح', 'مكتمل'];
   var idx = cycle.indexOf(tp.status || 'لم يبدأ');
   tp.status = cycle[(idx + 1) % cycle.length];
-  save();
+  if(save()===false)return;
   if (tp.status === 'مكتمل') checkChapterCompletion(tp.chapterId);
   renderCourseDetail();
 }
@@ -11951,7 +12154,7 @@ function moveTopicUp(id, chapterId) {
   topics.sort(function (a, b) {return (a.order || 0) - (b.order || 0);});
   var idx = topics.findIndex(function (t) {return t.id === id;});
   if (idx > 0) {var tmp = topics[idx].order;topics[idx].order = topics[idx - 1].order;topics[idx - 1].order = tmp;}
-  save();renderCourseDetail();
+  if(save()===false)return;renderCourseDetail();
 }
 function moveTopicDown(id, chapterId) {
   if (!(rsAllow('courses.manage'))) return;
@@ -11959,7 +12162,7 @@ function moveTopicDown(id, chapterId) {
   topics.sort(function (a, b) {return (a.order || 0) - (b.order || 0);});
   var idx = topics.findIndex(function (t) {return t.id === id;});
   if (idx < topics.length - 1) {var tmp = topics[idx].order;topics[idx].order = topics[idx + 1].order;topics[idx + 1].order = tmp;}
-  save();renderCourseDetail();
+  if(save()===false)return;renderCourseDetail();
 }
 
 // ── notify teacher ──
@@ -12165,7 +12368,7 @@ function saveCourseStudents() {
   var ids = [];
   for (var i = 0; i < checked.length; i++) ids.push(parseInt(checked[i].value));
   c.studentIds = ids;
-  save();closeModal('course-students');
+  if(save()===false)return;closeModal('course-students');
   renderCourseDetail();
   toast('تم حفظ قائمة الطلبة (' + ids.length + ' طالب)');
 }
@@ -12186,7 +12389,7 @@ function saveTopicDates() {
   var tp = gTopic(id);if (!tp) return;
   tp.startDate = document.getElementById('td-start').value;
   tp.endDate = document.getElementById('td-end').value;
-  save();closeModal('topic-dates');renderCourseDetail();
+  if(save()===false)return;closeModal('topic-dates');renderCourseDetail();
   toast('تم حفظ التواريخ');
 }
 
@@ -12335,7 +12538,7 @@ function openWhatsAppAndLog(opts) {
       sentBy: sentBy
     };
     data.waLog.push(entry);
-    save();
+    if(save()===false)return;
   } catch (e) {}
   // toast موحّد (صياغة دقيقة — لا ندّعي وصول الرسالة)
   if (opts.silent !== true) {
@@ -12350,16 +12553,18 @@ function logWA(sid, type, msg, phone) {
   var entry = { id: data.nextId.waLog++, studentId: sid, type: type, source: type, msg: msg, date: today(), sentAt: new Date().toISOString(), sentBy: sentBy };
   if (phone) entry.phone = phone;
   data.waLog.push(entry);
-  save();
+  if(save()===false)return;
 }
 
 function buildResultMsg(r) {
   var s = gS(r.studentId);var pct = Math.round(r.grade / r.max * 100);var lbl = gradeLabel(pct)[0];
-  var prev = data.results.filter(function (x) {return x.studentId === r.studentId && x.subject === r.subject && x.type === r.type && x.id <= r.id;}).length;
+  var prev = data.results.filter(function (x) {return x.studentId === r.studentId && x.subject === r.subject && x.type === r.type && r263Order(x,r)<=0;}).length;
+  var resultDay=rfDate(r.date)||'غير موثق';
   var tmpl = data.settings && data.settings.templates ? data.settings.templates.result : '';
+  if(tmpl)tmpl=tmpl.includes('{تاريخ}')?tmpl.replace(/\{تاريخ\}/g,resultDay):tmpl+'\nتاريخ الاختبار: '+resultDay;
   if (tmpl) {return tmpl.replace('{اسم}', s ? s.fname + " " + s.lname : '').replace('{مادة}', r.subject).replace('{درجة}', r.grade + "/" + r.max).replace('{نسبة}', pct + '%').replace('{تقدير}', lbl);}
   var msg = "السلام عليكم ولي أمر الطالب " + (s ? s.fname : undefined) + " " + (s ? s.lname : undefined) + " \n\n";
-  msg += " نتيجة " + r.type + ":\n المادة: " + r.subject + "\n";
+  msg += " نتيجة " + r.type + ":\n تاريخ الاختبار: " + resultDay + "\n المادة: " + r.subject + "\n";
   if (prev > 1) msg += " المحاولة: رقم " + prev + "\n";
   msg += " الدرجة: " + r.grade + "/" + r.max + " (" + pct + "%)\n التقدير: " + lbl + "\n";
   if (r.note) msg += " ملاحظة: " + r.note + "\n";
@@ -12372,13 +12577,22 @@ function sendResultWA(rid) {
   var msg = buildResultMsg(r);
   openWhatsAppAndLog({ studentId: r.studentId, phone: s.parentPhone, message: msg, type: 'نتيجة', source: 'نتائج', relatedId: rid });
 }
-function sendAbsentWA(sid) {
+function waAbsenceTemplate(tmpl,s,day){
+  var hasDate=tmpl.includes('{تاريخ}');
+  var text=tmpl.replace(/(^|[\s،؛:])اليوم(?=$|[\s،؛:.!?؟])/g,function(_,prefix){
+    return prefix+(hasDate?'بتاريخ':'بتاريخ '+day);
+  }).replace(/\{تاريخ\}/g,day);
+  if(!text.includes(day))text+='\nالتاريخ: '+day;
+  return text.replace(/\{اسم\}/g,()=>s.fname+' '+s.lname);
+}
+function sendAbsentWA(sid, day) {
+  day=day===undefined?today():day;
   var s = gS(sid);if (!s) {toast('طالب غير موجود');return;}
-  if(!rsSubAttendanceAllowed(s,today())){toast('اشتراك الطالب غير متاح للحضور اليوم');return;}
+  if(!rsSubAttendanceAllowed(s,day)){toast('الاشتراك غير متاح للحضور في هذا التاريخ');return;}
   var rate = attRate(sid);
   var tmpl = data.settings && data.settings.templates ? data.settings.templates.absent : '';
-  var msg = tmpl ? tmpl.replace('{اسم}', s.fname + ' ' + s.lname).replace('{تاريخ}', today()) : 'السلام عليكم ولي أمر الطالب ' + s.fname + ' ' + s.lname + '\n\nغائب اليوم ' + today() + '\n' + (rate !== null ? 'نسبة الحضور: ' + rate + '%\n' : '') + '\nنرجو التواصل معنا.\nمع تحيات ' + (data.settings.instName || 'راصد') + ' ';
-  openAttNotifyModal(sid, 'غياب', msg);
+  var msg = tmpl ? waAbsenceTemplate(tmpl,s,day) : 'السلام عليكم ولي أمر الطالب ' + s.fname + ' ' + s.lname + '\n\nغائب بتاريخ ' + day + '\n' + (rate !== null ? 'نسبة الحضور: ' + rate + '%\n' : '') + '\nنرجو التواصل معنا.\nمع تحيات ' + (data.settings.instName || 'راصد') + ' ';
+  openAttNotifyModal(sid, 'غياب', msg, day);
 }
 function sendFeeWA(sid) {
   if (typeof Perms !== 'undefined' && !Perms.canFinance()) {try {rbacToast('هذا الإجراء غير متاح لحسابك الحالي', 'err');} catch (e) {}return;}
@@ -12473,11 +12687,11 @@ function renderWaTab(tab) {
   if (tab === 'absent') {
     var el = document.getElementById('wa-tab-absent');
     var td = today();var abs = data.attendance.filter(function (a) {return a.date === td && a.status === 'absent' && rsSubAttendanceAllowed(gS(a.studentId),td);});
-    el.innerHTML = abs.length ? abs.map(function (a) {var s = gS(a.studentId);if (!s) return '';return "<div class=\"wa-card\"><div><div style=\"font-weight:700;font-size:12px\"> " + rzEscHTML(s.fname+" "+s.lname) + "</div><div style=\"font-size:10px;color:var(--muted)\">غائب اليوم | معدل الحضور: " + (attRate(s.id) !== null ? attRate(s.id) + '%' : '—') + "</div>" + (!s.parentPhone ? "<div style=\"font-size:9px;color:var(--danger)\">لا يوجد رقم ولي أمر</div>" : '') + "</div>" + (s.parentPhone ? "<button class=\"btn btn-wa btn-sm\" onclick=\"sendAbsentWA(" + s.id + ")\">إشعار</button>" : '—') + "</div>";}).join('') : "<div class=\"empty\"><div class=\"empty-icon\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"><polyline points=\"20 6 9 17 4 12\"/></svg></div><p>لا يوجد غياب اليوم</p></div>";
+    el.innerHTML = abs.length ? abs.map(function (a) {var s = gS(a.studentId);if (!s) return '';return "<div class=\"wa-card\"><div><div style=\"font-weight:700;font-size:12px\"> " + rzEscHTML(s.fname+" "+s.lname) + "</div><div style=\"font-size:10px;color:var(--muted)\">غائب اليوم | معدل الحضور: " + (attRate(s.id) !== null ? attRate(s.id) + '%' : '—') + "</div>" + (!s.parentPhone ? "<div style=\"font-size:9px;color:var(--danger)\">لا يوجد رقم ولي أمر</div>" : '') + "</div>" + (s.parentPhone ? "<button class=\"btn btn-wa btn-sm\" data-day=\"" + rfDate(a.date) + "\" onclick=\"sendAbsentWA(" + s.id + ",this.dataset.day)\">إشعار</button>" : '—') + "</div>";}).join('') : "<div class=\"empty\"><div class=\"empty-icon\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"><polyline points=\"20 6 9 17 4 12\"/></svg></div><p>لا يوجد غياب اليوم</p></div>";
   } else if (tab === 'excused') {
     var el2 = document.getElementById('wa-tab-excused');
     var td2 = today();var exc = data.attendance.filter(function (a) {return a.date === td2 && a.status === 'excused' && rsSubAttendanceAllowed(gS(a.studentId),td2);});
-    el2.innerHTML = exc.length ? exc.map(function (a) {var s = gS(a.studentId);if (!s) return '';return "<div class=\"wa-card\" style=\"border-color:rgba(212,160,23,0.3)\"><div><div style=\"font-weight:700;font-size:12px\">🟡 " + rzEscHTML(s.fname+" "+s.lname) + "</div><div style=\"font-size:10px;color:var(--muted)\">غياب بعلم ولي الأمر | معدل الحضور: " + (attRate(s.id) !== null ? attRate(s.id) + '%' : '—') + "</div>" + (!s.parentPhone ? "<div style=\"font-size:9px;color:var(--danger)\">لا يوجد رقم ولي أمر</div>" : '') + "</div>" + (s.parentPhone ? "<button class=\"btn btn-sm\" style=\"background:rgba(212,160,23,0.15);color:#d4a017;border:1px solid rgba(212,160,23,0.3)\" onclick=\"notifyExcused(" + s.id + ")\"> إشعار واتساب</button>" : '—') + "</div>";}).join('') : "<div class=\"empty\"><div class=\"empty-icon\">🟡</div><p>لا يوجد غياب بعلم ولي الأمر اليوم</p></div>";
+    el2.innerHTML = exc.length ? exc.map(function (a) {var s = gS(a.studentId);if (!s) return '';return "<div class=\"wa-card\" style=\"border-color:rgba(212,160,23,0.3)\"><div><div style=\"font-weight:700;font-size:12px\">🟡 " + rzEscHTML(s.fname+" "+s.lname) + "</div><div style=\"font-size:10px;color:var(--muted)\">غياب بعلم ولي الأمر | معدل الحضور: " + (attRate(s.id) !== null ? attRate(s.id) + '%' : '—') + "</div>" + (!s.parentPhone ? "<div style=\"font-size:9px;color:var(--danger)\">لا يوجد رقم ولي أمر</div>" : '') + "</div>" + (s.parentPhone ? "<button class=\"btn btn-sm\" style=\"background:rgba(212,160,23,0.15);color:#d4a017;border:1px solid rgba(212,160,23,0.3)\" data-day=\"" + rfDate(a.date) + "\" onclick=\"notifyExcused(" + s.id + ",this.dataset.day)\"> إشعار واتساب</button>" : '—') + "</div>";}).join('') : "<div class=\"empty\"><div class=\"empty-icon\">🟡</div><p>لا يوجد غياب بعلم ولي الأمر اليوم</p></div>";
   } else
   if (tab === 'fees') {
     var el = document.getElementById('wa-tab-fees');
@@ -12550,7 +12764,7 @@ function renderWaTab(tab) {
     var el = document.getElementById('wa-tab-log');
     var logs = data.waLog.slice().reverse();
     var td = today();
-    var todayLogs = logs.filter(function (l) {return l.date === td;});
+    var todayLogs = logs.filter(function (l) {return rsLogClock(l).date === td;});
     var html = '';
     // Today summary bar
     if (todayLogs.length) {
@@ -12580,7 +12794,7 @@ function renderWALogTable() {
   var filter = el.getAttribute('data-filter') || 'today';
   var td = today();
   var logs = data.waLog.slice().reverse();
-  if (filter === 'today') logs = logs.filter(function (l) {return l.date === td;});
+  if (filter === 'today') logs = logs.filter(function (l) {return rsLogClock(l).date === td;});
   logs = logs.slice(0, 60);
   _waLogCache = {};
   if (!logs.length) {
@@ -12593,12 +12807,12 @@ function renderWALogTable() {
     if (l.studentId) {return sName(l.studentId);}
     return '—';
   }
-  var html = '<div class="table-wrap"><table><thead><tr><th>المستلم</th><th>المصدر</th><th>الهاتف</th><th>الوقت</th><th>بواسطة</th><th>إجراء</th></tr></thead><tbody>';
+  var html = '<div class="table-wrap"><table><thead><tr><th>المستلم</th><th>المصدر</th><th>الهاتف</th><th>فتح واتساب · بغداد</th><th>بواسطة</th><th>إجراء</th></tr></thead><tbody>';
   logs.forEach(function (l) {
     _waLogCache[l.id] = l;
     var time = '';
-    if (l.sentAt) {try {var d = new Date(l.sentAt);time = l.date + ' ' + d.getHours() + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes();} catch (e) {time = l.date;}} else
-    time = l.date;
+    var when=rsLogClock(l);time=when.date+' '+when.time;
+
     html += '<tr>';
     html += '<td style="font-weight:600;font-size:11px">' + recipName(l) + '</td>';
     html += '<td><span style="background:rgba(37,211,102,0.12);color:var(--wa);font-size:9px;font-weight:700;padding:2px 7px;border-radius:6px">' + (l.source || l.type || 'مخصص') + '</span></td>';
@@ -12634,6 +12848,7 @@ function waLogResend(logId) {
     if (l.teacherId) {var t = gT(l.teacherId);phone = t ? t.phone : '';}
   }
   if (!phone) {toast('لا يوجد رقم هاتف محفوظ');return;}
+  if(rsLogClock(l).date!==today()&&!confirm('هذه نسخة من الرسالة الأصلية بتاريخ فتح واتساب '+rsLogClock(l).date+'، وقد تكون البيانات تغيّرت. هل تريد فتح النص القديم؟'))return;
   // Open without double-logging — reopen existing
   var url = 'https://wa.me/' + waPhone(phone) + '?text=' + encodeURIComponent(l.msg || '');
   window.open(url, '_blank');
@@ -12725,6 +12940,7 @@ function renderReports() {
 // SETTINGS
 // ══════════════════════════════════════════════
 function renderSettings() {
+  document.getElementById('health264').hidden=!Perms.isOwner()||_employeeEntryMode;
   var s = data.settings;
   document.getElementById('set-inst-name').value = s.instName || '';
   document.getElementById('set-inst-addr').value = s.instAddr || '';
@@ -12751,10 +12967,10 @@ function addTaskType() {
   if (!v) return;
   data.settings.taskTypes = data.settings.taskTypes || [];
   data.settings.taskTypes.push(v);
-  save();document.getElementById('new-task-type').value = '';renderTaskTypes();toast('تمت الإضافة');
+  if(save()===false)return;document.getElementById('new-task-type').value = '';renderTaskTypes();toast('تمت الإضافة');
 }
 function removeTaskType(i) {
-  if (!(rsAllow('settings.edit'))) return;data.settings.taskTypes.splice(i, 1);save();renderTaskTypes();}
+  if (!(rsAllow('settings.edit'))) return;data.settings.taskTypes.splice(i, 1);if(save()===false)return;renderTaskTypes();}
 
 function renderViolationTypes() {
   var types = data.settings && data.settings.violationTypes || [];
@@ -12770,12 +12986,12 @@ function addViolationType() {
   if (!v) return;
   if (!data.settings.violationTypes) data.settings.violationTypes = [];
   data.settings.violationTypes.push(v);
-  save();document.getElementById('new-violation-type').value = '';renderViolationTypes();toast('تمت إضافة نوع المخالفة');
+  if(save()===false)return;document.getElementById('new-violation-type').value = '';renderViolationTypes();toast('تمت إضافة نوع المخالفة');
 }
 function removeViolationType(i) {
   if (!(rsAllow('settings.edit'))) return;
   data.settings.violationTypes.splice(i, 1);
-  save();renderViolationTypes();
+  if(save()===false)return;renderViolationTypes();
 }
 var RS_INSTITUTE_PROFILE_FIELDS = ['instName', 'instAddr', 'instPhone'];
 function rsInstituteProfileIsSet(key, value) {
@@ -12856,7 +13072,7 @@ function saveSettings() {
 function saveTemplates() {
   if (!(rsAllow('settings.edit'))) return;
   data.settings.templates = { result: document.getElementById('tmpl-result').value, absent: document.getElementById('tmpl-absent').value, fees: document.getElementById('tmpl-fees').value };
-  save();toast('تم حفظ القوالب');
+  if(save()===false)return;toast('تم حفظ القوالب');
 }
 function updateInstName() {
   var n = data.settings.instName || 'راصد';
@@ -12886,7 +13102,7 @@ function showBackupText() {
   var body = document.getElementById('backup-text-body');
   var json = JSON.stringify(data);
   var size = (json.length / 1024).toFixed(1);
-  var date = new Date().toLocaleString('ar-IQ', { hour12: true });
+  var date = new Date().toLocaleString('ar-IQ', { hour12: true,timeZone:'Asia/Baghdad' });
 
   // حفظ تلقائي في localStorage
   localStorage.setItem(BACKUP_KEY, json);
@@ -12932,8 +13148,10 @@ function restoreInternalBackup() {
   try {
     var d = JSON.parse(saved);
     if (!d.students) {toast('النسخة المحفوظة تالفة');return;}
-    data = d;
-    save();
+    if(!rsCheckRosterImport(d))return;
+    var original264=data;data=d;
+    if(save()===false){data=original264;_invalidateCache();return;}
+    if(r263Saving)r263Pending.then(ok=>{if(!ok){data=original264;_invalidateCache();renderCurrentPage();}});
     closeModal('backup-text');
     closeModal('backup');
     renderDashboard();
@@ -12957,8 +13175,10 @@ function restoreFromText() {
     if (!d.students) {toast('نص غير صالح — تأكد من نسخه كاملاً');return;}
     if (!confirm('تحذير: سيتم استبدال جميع البيانات الحالية بشكل نهائي.\nهل أنت متأكد تماماً؟')) return;
     if (!confirm('تأكيد أخير: لا يمكن التراجع عن هذه العملية.\nاضغط موافق للمتابعة.')) return;
-    data = d;
-    save();
+    if(!rsCheckRosterImport(d))return;
+    var original264=data;data=d;
+    if(save()===false){data=original264;_invalidateCache();return;}
+    if(r263Saving)r263Pending.then(ok=>{if(!ok){data=original264;_invalidateCache();renderCurrentPage();}});
     closeModal('restore-text');
     closeModal('backup');
     renderDashboard();
@@ -12978,7 +13198,7 @@ var LAST_CLOUD_BACKUP_KEY = 'rasid_last_cloud_backup_at';
 function formatLastCloudBackupTime(value) {
   try {
     if (!value) return 'لا توجد';
-    return new Date(value).toLocaleString('ar-IQ', { hour12: true });
+    return new Date(value).toLocaleString('ar-IQ', { hour12: true,timeZone:'Asia/Baghdad' });
   } catch (e) {return value || 'لا توجد';}
 }
 function updateLastCloudBackupInfo() {
@@ -13090,7 +13310,7 @@ async function cloudBackupNow() {
         size: _bsize
       }).then(function () {}).catch(function () {});
     } catch (_e) {}
-    var when = new Date().toLocaleString('ar-IQ', { hour12: true });
+    var when = new Date().toLocaleString('ar-IQ', { hour12: true,timeZone:'Asia/Baghdad' });
     setCloudStatus('تم حفظ النسخة السحابية بنجاح — ' + when, 'success');
     toast('تم النسخ الاحتياطي سحابياً');
   } catch (e) {
@@ -13120,7 +13340,7 @@ async function restoreFromCloud() {
       toast('لا توجد نسخة سحابية');
       return;
     }
-    var updated = res.data.updated_at ? new Date(res.data.updated_at).toLocaleString('ar-IQ', { hour12: true }) : 'غير معروف';
+    var updated = res.data.updated_at ? new Date(res.data.updated_at).toLocaleString('ar-IQ', { hour12: true,timeZone:'Asia/Baghdad' }) : 'غير معروف';
     if (!confirm('سيتم استبدال بيانات هذا الجهاز بالنسخة السحابية.\nتاريخ النسخة: ' + updated + '\nهل أنت متأكد؟')) return;
     if (!confirm('تأكيد أخير: لا يمكن التراجع بعد الاستعادة.')) return;
     data = migrateData(res.data.data);
@@ -13263,7 +13483,7 @@ async function showBackupHistory() {
     '<th style="text-align:right;padding:6px 8px;color:var(--muted);font-size:10px;font-weight:700;border-bottom:1px solid var(--border2)">الحجم</th>' +
     '</tr></thead><tbody>';
     rows.forEach(function (row, i) {
-      var dt = row.created_at ? new Date(row.created_at).toLocaleString('ar-IQ', { hour12: true }) : '\u2014';
+      var dt = row.created_at ? new Date(row.created_at).toLocaleString('ar-IQ', { hour12: true,timeZone:'Asia/Baghdad' }) : '\u2014';
       var kb = row.size ? (row.size / 1024).toFixed(1) + ' KB' : '\u2014';
       var rowBg = i === 0 ? 'background:rgba(52,211,153,0.04)' : '';
       html += '<tr style="border-bottom:.5px solid var(--border2);' + rowBg + '">' +
@@ -13302,7 +13522,8 @@ function importJSON(e) {
       if (!d.students) {toast('ملف غير صالح');return;}
       if (!confirm('تحذير: سيتم استبدال جميع البيانات الحالية بشكل نهائي.\nهل أنت متأكد تماماً؟')) return;
       if (!confirm('تأكيد أخير: لا يمكن التراجع عن هذه العملية.\nاضغط موافق للمتابعة.')) return;
-      data = migrateData(d);
+      if(!rsCheckRosterImport(d))return;
+    data = migrateData(d);
       // تصحيح ملكية البيانات المستوردة — المالك الحالي يمتلكها الآن
       if (currentUser && currentUser.id && data.settings) {data.settings._ownerId = currentUser.id;}
       if (save() === false) return;
@@ -13360,16 +13581,17 @@ function renderAttendance() {
   var d = document.getElementById('att-date');
   if (!d.value) d.value = today();
   var badge = document.getElementById('att-date-badge');
-  if (badge) badge.textContent = d.value === today() ? 'اليوم' : 'يوم سابق';
+  if (badge) badge.textContent = d.value === today() ? 'اليوم' : d.value>today()?'يوم لاحق':'يوم سابق';
   renderAttGrid();
 }
-function attDateChanged() {attState = {};_rsStudentAttTimeState={};_rsStudentAttTimeDate="";renderAttGrid();var badge = document.getElementById('att-date-badge');if (badge) {var d = document.getElementById('att-date').value;badge.textContent = d === today() ? 'اليوم' : 'يوم سابق';}}
+function attDateChanged() {r263Touched.clear();rsAttendanceDraft=false;attState = {};_rsStudentAttTimeState={};_rsStudentAttTimeDate="";renderAttGrid();var badge = document.getElementById('att-date-badge');if (badge) {var d = document.getElementById('att-date').value;badge.textContent = d === today() ? 'اليوم' : d>today()?'يوم لاحق':'يوم سابق';}}
 function resetAttFilters() {
   var e1 = document.getElementById('att-student-search');if (e1) e1.value = '';
   var e2 = document.getElementById('att-filter-status');if (e2) e2.value = '';
   var e3 = document.getElementById('att-filter-stage');if (e3) e3.value = '';
   renderAttGrid();
 }
+var r263Touched=new Set(), r263Filter=null;
 var _attPageSize = 50;
 var _attShown = _attPageSize;
 function _attShowMore() {_attShown += _attPageSize;renderAttGrid();}
@@ -13377,6 +13599,8 @@ function renderAttGrid() {
   var dv = (document.getElementById('att-date') ? document.getElementById('att-date').value : '') || today();
   var dateEl = document.getElementById('att-date');if (dateEl && !dateEl.value) dateEl.value = dv;
   var g = document.getElementById('att-grid');if (!g) return;
+  if(rsRosterDate&&rsRosterDate!==dv){r263Touched.clear();attState={};rsAttendanceDraft=false;_rsStudentAttTimeState={};_rsStudentAttTimeDate='';}
+  rsRosterDate=dv;
   var attSearch = (document.getElementById('att-student-search') ? document.getElementById('att-student-search').value : '').toLowerCase().trim();
   var statusF = document.getElementById('att-filter-status') ? document.getElementById('att-filter-status').value : '';
   var stageF = document.getElementById('att-filter-stage') ? document.getElementById('att-filter-stage').value : '';
@@ -13396,8 +13620,9 @@ function renderAttGrid() {
     if (statusF && (attState[s.id] || 'absent') !== statusF) return false;
     return true;
   });
+  r263Filter=(attSearch||statusF||stageF)?new Set(filtered.map(s=>String(s.id))):null;
   var statsEl = document.getElementById('att-filter-stats');
-  if (statsEl) {var hasF = attSearch || statusF || stageF;statsEl.textContent = hasF ? 'يُعرض ' + filtered.length + ' من أصل ' + rsAttRoster.filter(function(s){return rsSubAttendanceAllowed(s,dv);}).length + ' طالب' : '';}
+  if (statsEl) {var hasF = attSearch || statusF || stageF;statsEl.textContent = hasF ? 'يُعرض ' + filtered.length + ' من أصل ' + rsAttRoster.filter(function(s){return rsSubAttendanceAllowed(s,dv);}).length + ' طالب · الحفظ للنتائج المطابقة والتعديلات اليدوية فقط' : '';}
   if (!filtered.length) {g.innerHTML = "<div class=\"empty\"><div class=\"empty-icon\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" y1=\"21\" x2=\"16.65\" y2=\"16.65\"/></svg></div><p>لا توجد نتائج مطابقة</p></div>";return;}
   /* PERF: paginate attendance grid */
   var attTotal = filtered.length;
@@ -13437,12 +13662,12 @@ function renderAttGrid() {
     '</div>' :
     isExcused ?
     '<div style="display:flex;gap:6px">' +
-    '<button onclick="notifyExcused(' + s.id + ')" style="flex:1;padding:7px;border-radius:8px;border:1px solid rgba(212,160,23,0.3);background:rgba(212,160,23,0.08);color:#d4a017;cursor:pointer;font-size:10px;font-weight:700;font-family:var(--font)">🟡 إشعار غياب بعلم ولي الأمر</button>' +
+    '<button data-day="' + rfDate(dv) + '" onclick="notifyExcused(' + s.id + ',this.dataset.day)" style="flex:1;padding:7px;border-radius:8px;border:1px solid rgba(212,160,23,0.3);background:rgba(212,160,23,0.08);color:#d4a017;cursor:pointer;font-size:10px;font-weight:700;font-family:var(--font)">🟡 إشعار غياب بعلم ولي الأمر</button>' +
     '</div>' :
     state === 'absent' ?
-    '<div style="display:flex;gap:6px">' + (s.parentPhone ? '<button onclick="sendAbsentWA(' + s.id + ')" style="flex:1;padding:7px;border-radius:8px;border:1px solid rgba(248,113,113,0.3);background:rgba(248,113,113,0.08);color:var(--danger);cursor:pointer;font-size:10px;font-weight:700;font-family:var(--font)">🔴 إشعار الغياب لولي الأمر</button>' : '<div style="flex:1;padding:7px;border-radius:8px;background:rgba(248,113,113,0.05);color:var(--text-3);font-size:10px;text-align:center">لا يوجد رقم ولي أمر</div>') + '</div>' :
+    '<div style="display:flex;gap:6px">' + (s.parentPhone ? '<button data-day="' + rfDate(dv) + '" onclick="sendAbsentWA(' + s.id + ',this.dataset.day)" style="flex:1;padding:7px;border-radius:8px;border:1px solid rgba(248,113,113,0.3);background:rgba(248,113,113,0.08);color:var(--danger);cursor:pointer;font-size:10px;font-weight:700;font-family:var(--font)">🔴 إشعار الغياب لولي الأمر</button>' : '<div style="flex:1;padding:7px;border-radius:8px;background:rgba(248,113,113,0.05);color:var(--text-3);font-size:10px;text-align:center">لا يوجد رقم ولي أمر</div>') + '</div>' :
     state === 'late' ?
-    '<div style="display:flex;gap:6px">' + (s.parentPhone ? '<button onclick="notifyLate(' + s.id + ')" style="flex:1;padding:7px;border-radius:8px;border:1px solid rgba(139,92,246,0.3);background:rgba(139,92,246,0.08);color:var(--purple);cursor:pointer;font-size:10px;font-weight:700;font-family:var(--font)">🟣 إشعار التأخر لولي الأمر</button>' : '<div style="flex:1;padding:7px;border-radius:8px;background:rgba(139,92,246,0.05);color:var(--text-3);font-size:10px;text-align:center">لا يوجد رقم ولي أمر</div>') + '</div>' : '') +
+    '<div style="display:flex;gap:6px">' + (s.parentPhone ? '<button data-day="' + rfDate(dv) + '" onclick="notifyLate(' + s.id + ',this.dataset.day)" style="flex:1;padding:7px;border-radius:8px;border:1px solid rgba(139,92,246,0.3);background:rgba(139,92,246,0.08);color:var(--purple);cursor:pointer;font-size:10px;font-weight:700;font-family:var(--font)">🟣 إشعار التأخر لولي الأمر</button>' : '<div style="flex:1;padding:7px;border-radius:8px;background:rgba(139,92,246,0.05);color:var(--text-3);font-size:10px;text-align:center">لا يوجد رقم ولي أمر</div>') + '</div>' : '') +
 
 
     '</div>';
@@ -13455,20 +13680,34 @@ function renderAttGrid() {
 
 // ══ إشعارات الحضور والانصراف ══
 // ══ مودال إبلاغ ولي الأمر (الحضور) ══
+var _attNotifStamp='';
+function rsAttMessageStamp(sid,day){
+ var rec=(data.attendance||[]).find(r=>String(r.studentId)===String(sid)&&r.date===day);
+ return JSON.stringify([String(gS(sid)?.parentPhone||''),rec?.status,rec?.arrivalTime,rec?.departTime]);
+}
+function rsAttMessageCurrent(){
+ if(data.attendance.filter(a=>String(a.studentId)===String(_attNotifSid)&&a.date===_attNotifDay).length>1){toast('راجع تكرار الحضور قبل الإرسال');return false;}
+ if(_attNotifStamp===rsAttMessageStamp(_attNotifSid,_attNotifDay))return true;
+ toast('تغيّرت بيانات الإشعار. افتح الرسالة من سجل الحضور مجدداً');return false;
+}
+var _attNotifDay = null;
 var _attNotifSid = null;
 var _attNotifType = null;
 
-function openAttNotifyModal(sid, type, msg) {
+function openAttNotifyModal(sid, type, msg, day) {
+  day=day===undefined?today():day;
   var s = gS(sid);
   if (!s) {toast('طالب غير موجود');return;}
-  if(!rsSubAttendanceAllowed(s,today())){toast('اشتراك الطالب غير متاح للحضور اليوم');return;}
+  if(!rsSubAttendanceAllowed(s,day)){toast('الاشتراك غير متاح للحضور في هذا التاريخ');return;}
+  if(day>today()){toast('لا يمكن إرسال إشعار حضور بتاريخ مستقبلي');return;}
+  _attNotifDay = day;_attNotifStamp=rsAttMessageStamp(sid,day);
   _attNotifSid = sid;
   _attNotifType = type;
   var nameEl = document.getElementById('att-notify-student');
   var phoneEl = document.getElementById('att-notify-phone');
   var msgEl = document.getElementById('att-notify-msg');
   var waBtn = document.getElementById('att-notify-wa-btn');
-  if (nameEl) nameEl.textContent = s.fname + ' ' + s.lname;
+  if (nameEl) nameEl.textContent = s.fname + ' ' + s.lname + ' · ' + day;
   if (phoneEl) phoneEl.textContent = s.parentPhone ? 'رقم ولي الأمر: ' + s.parentPhone : 'لا يوجد رقم مسجل';
   if (msgEl) msgEl.value = msg;
   if (waBtn) waBtn.disabled = !s.parentPhone;
@@ -13476,8 +13715,8 @@ function openAttNotifyModal(sid, type, msg) {
 }
 
 function sendAttNotifWA() {
-  if (!_attNotifSid) return;
-  if(!rsSubAttendanceAllowed(gS(_attNotifSid),today())){toast('اشتراك الطالب مجمد');return;}
+  if (!_attNotifSid||!rsAttMessageCurrent()) return;
+  if(!rsSubAttendanceAllowed(gS(_attNotifSid),_attNotifDay)){toast('اشتراك الطالب مجمد');return;}
   var s = gS(_attNotifSid);
   if (!s || !s.parentPhone) {toast('لا يوجد رقم ولي أمر');return;}
   var msg = document.getElementById('att-notify-msg').value;
@@ -13486,6 +13725,7 @@ function sendAttNotifWA() {
 }
 
 function copyAttNotifMsg() {
+  if(!rsAttMessageCurrent())return;
   var ta = document.getElementById('att-notify-msg');
   if (!ta) return;
   ta.select();ta.setSelectionRange(0, 99999);
@@ -13494,24 +13734,28 @@ function copyAttNotifMsg() {
 }
 
 function sendAttendanceWA(sid, type) {
+  if(r263Saving)return;r264Begin();
   if(!rsAllow('attendance.manage')||!rsAllowStudent(sid))return;
   var s=gS(sid);if(!s)return;
-  var date=today();
+  var clock=rsTeacherClock(),date=clock.date;
   if(!rsSubAttendanceAllowed(s,date)){toast('اشتراك الطالب غير متاح للحضور في هذا التاريخ');return;}
   var shown=document.getElementById('att-date');
   if(shown && shown.value && shown.value!==date){toast('إشعار الوصول والانصراف متاح لتاريخ اليوم فقط');return;}
+  if(data.attendance.filter(a=>String(a.studentId)===String(sid)&&a.date===date).length>1){toast('راجع تكرار الحضور لهذا اليوم قبل إرسال الإشعار');return;}
   var rec=data.attendance.find(function(a){return String(a.studentId)===String(sid)&&a.date===date;});
   var st=attState[sid]||(rec&&rec.status)||'absent';
   if(st!=='present'&&st!=='late'){toast('سجّل حضور الطالب أولاً');return;}
   var times=rsStudentTimes(sid,date);
-  if(!times.in)times.in=currentTime24();
-  if(type==='departure' && !times.out)times.out=currentTime24();
+  if(!rsAttendDayOK(date))return;
+  if(!times.in)times.in=clock.time;
+  if(type==='departure' && !times.out)times.out=clock.time;
+  if(times.out&&times.out<times.in){toast('وقت الانصراف يسبق الوصول. راجع وقت الحضور');return;}
   rsSetStudentTimes(sid,date,times.in,times.out);
   if(!rec){rec={id:data.nextId.attendance++,studentId:sid,date:date,status:st};data.attendance.push(rec);}
   rec.status=st;
   rec.arrivalTime=times.in;
   if(times.out)rec.departTime=times.out;
-  save();renderAttGrid();
+  if(save()===false)return;r264After(()=>{renderAttGrid();
   var nl='\n',msg='';
   if(type==='arrival'){
     msg='السلام عليكم ولي أمر الطالب '+s.fname+' '+s.lname+nl;
@@ -13527,7 +13771,8 @@ function sendAttendanceWA(sid, type) {
     msg+=nl+'نتمنى له يوماً موفقاً'+nl;
     msg+='مع تحيات '+(data.settings.instName||'راصد');
   }else return;
-  openAttNotifyModal(sid,type==='arrival'?'وصول':'انصراف',msg);
+  openAttNotifyModal(sid,type==='arrival'?'وصول':'انصراف',msg,date);
+});
 }
 
 function notifyArrival(sid) {
@@ -13538,51 +13783,55 @@ function notifyDeparture(sid) {
   sendAttendanceWA(sid, 'departure');
 }
 
-function notifyExcused(sid) {
+function notifyExcused(sid, day) {
+  day=day===undefined?today():day;
   var s = gS(sid);
   if (!s) {toast('طالب غير موجود');return;}
-  if(!rsSubAttendanceAllowed(s,today())){toast('اشتراك الطالب غير متاح للحضور اليوم');return;}
+  if(!rsSubAttendanceAllowed(s,day)){toast('الاشتراك غير متاح للحضور في هذا التاريخ');return;}
   var nl = '\n';
   var msg = 'السلام عليكم ولي أمر الطالب ' + s.fname + ' ' + s.lname + nl;
-  msg += nl + 'نُعلمكم بأن غياب ابنكم اليوم ' + today() + ' قد تم تسجيله بعلمكم.' + nl;
+  msg += nl + 'نُعلمكم بأن غياب ابنكم بتاريخ ' + day + ' قد تم تسجيله بعلمكم.' + nl;
   msg += 'نسبة الحضور الإجمالية: ' + (attRate(s.id) !== null ? attRate(s.id) + '%' : '—') + nl;
   msg += nl + 'مع تحيات ' + (data.settings.instName || 'راصد');
-  openAttNotifyModal(sid, 'غياب بعلم', msg);
+  openAttNotifyModal(sid, 'غياب بعلم', msg, day);
 }
 
-function notifyLate(sid) {
+function notifyLate(sid, day) {
+  day=day===undefined?today():day;
   var s = gS(sid);
   if (!s) {toast('طالب غير موجود');return;}
-  if(!rsSubAttendanceAllowed(s,today())){toast('اشتراك الطالب غير متاح للحضور اليوم');return;}
+  if(!rsSubAttendanceAllowed(s,day)){toast('الاشتراك غير متاح للحضور في هذا التاريخ');return;}
   var nl = '\n';
   var msg = 'السلام عليكم ولي أمر الطالب ' + s.fname + ' ' + s.lname + nl;
-  msg += nl + 'نُعلمكم بأن ابنكم حضر متأخراً اليوم ' + today() + '.' + nl;
+  msg += nl + 'نُعلمكم بأن ابنكم حضر متأخراً بتاريخ ' + day + '.' + nl;
   msg += 'نسبة الحضور الإجمالية: ' + (attRate(s.id) !== null ? attRate(s.id) + '%' : '—') + nl;
   msg += nl + 'نرجو الحرص على الحضور في الوقت المحدد.' + nl;
   msg += 'مع تحيات ' + (data.settings.instName || 'راصد');
-  openAttNotifyModal(sid, 'تأخر', msg);
+  openAttNotifyModal(sid, 'تأخر', msg, day);
 }
 
 // زر إرسال إشعار وصول/انصراف للكل دفعة واحدة
 function notifyAllArrival() {
+  var day=today();
   var presentStudents = data.students.filter(function (s) {
     return (attState[s.id] === 'present' || attState[s.id] === 'late') && s.parentPhone;
   });
   if (!presentStudents.length) {toast('لا يوجد طلبة حاضرون بأرقام هاتف');return;}
   presentStudents.forEach(function (s, i) {
-    setTimeout(function () {sendAttendanceWA(s.id, 'arrival');}, i * 1200);
+    setTimeout(function () {if(day===today())sendAttendanceWA(s.id, 'arrival');}, i * 1200);
   });
   toast('جاري إرسال ' + presentStudents.length + ' إشعار وصول...');
 }
 
 function notifyAllDeparture() {
+  var day=today();
   var presentStudents = data.students.filter(function (s) {
     var rec = data.attendance.find(function (a) {return a.studentId === s.id && a.date === today();});
     return rec && rec.status === 'present' && s.parentPhone;
   });
   if (!presentStudents.length) {toast('لا يوجد طلبة حاضرون بأرقام هاتف');return;}
   presentStudents.forEach(function (s, i) {
-    setTimeout(function () {sendAttendanceWA(s.id, 'departure');}, i * 1200);
+    setTimeout(function () {if(day===today())sendAttendanceWA(s.id, 'departure');}, i * 1200);
   });
   toast('جاري إرسال ' + presentStudents.length + ' إشعار انصراف...');
 }
@@ -13592,10 +13841,11 @@ function cycleAtt(id) {
   var dateEl=document.getElementById('att-date'), date=dateEl&&dateEl.value||today();
   if(!rsSubAttendanceAllowed(gS(id),date)){toast('الاشتراك غير متاح للحضور في هذا التاريخ');return;}
   var order = ['absent', 'present', 'excused', 'late'];
+  if(!rsAttendDayOK(date))return;
   var cur = attState[id] || 'absent';
   var idx = order.indexOf(cur);
   var next=cur==='unmarked'?'present':order[(idx + 1) % order.length];
-  attState[id] = next;
+  r263Touched.add(String(id));rsAttendanceDraft=true;attState[id] = next;
   if((next==='present'||next==='late') && date===today()){
     var times=rsStudentTimes(id,date);
     if(!times.in)rsSetStudentTimes(id,date,currentTime24(),times.out);
@@ -13604,28 +13854,55 @@ function cycleAtt(id) {
   // إشعار وصول فوري عند تسجيل "حاضر"
   if (attState[id] === 'present' && date===today()) {
     var s = gS(id);
-    if (s && s.parentPhone) {setTimeout(function () {sendAttendanceWA(id, 'arrival');}, 300);}
+    if (s && s.parentPhone) {setTimeout(function () {if(date===today())sendAttendanceWA(id, 'arrival');}, 300);}
   }
 }
 // دالة قديمة للتوافق مع أي كود يستدعيها
 function toggleAtt(id) {
   if (!rsAllow('attendance.manage') || !rsAllowStudent(id))return;cycleAtt(id);}
 function saveAttendance() {
+  if(r263Saving)return;r264Begin();
   if(Perms.isScoped() && !Perms.scopeStudents(data.students || []).length){rbacToast('لا يوجد طلبة مخصصون لحسابك','err');return;}
   if (!(rsAllow('attendance.manage'))) return;
   var dv = document.getElementById('att-date').value;if (!dv) {toast('اختر التاريخ');return;}
+  if(!rsAttendDayOK(dv))return;
   var isToday = dv === today();
+  if(rsRosterDate&&rsRosterDate!==dv){attDateChanged();toast('تغيّر التاريخ. راجع الحضور أولاً');return;}
+  if(r263Filter)renderAttGrid();
+  var roster=(Perms.isScoped()?Perms.scopeStudents(data.students):data.students).filter(s=>{
+    if(!rsSubAttendanceAllowed(s,dv))return false;
+    var id=String(s.id);
+    return !r263Filter||r263Filter.has(id)||r263Touched.has(id);
+  });
+  if(!roster.length){toast('لا توجد حالات مطابقة للحفظ');return;}
+  var rows=new Map(),skip=new Set(),merged=new Set(),prior=data.attendance;
+  for(var row of prior)if(row.date===dv){
+    var k=String(row.studentId);if(!rows.has(k))rows.set(k,[]);rows.get(k).push(row);
+  }
+  for(var student of roster){
+   var key=String(student.id),copies=rows.get(key)||[];
+   if(copies.length<2)continue;
+   var chosen=attState[key],same=copies.every(x=>JSON.stringify({...x,id:null})===JSON.stringify({...copies[0],id:null}));
+   if(!chosen||chosen==='unmarked'||(!r263Touched.has(key)&&chosen===copies[copies.length-1].status)){
+    skip.add(key);continue;
+   }
+   if(!same||!Perms.isOwner()||!confirm('لدى '+student.fname+' '+student.lname+' سجلات حضور متطابقة في '+dv+'. هل تعتمد التعديل وتزيل النسخ المكررة لهذا اليوم فقط؟')){
+    skip.add(key);continue;
+   }
+   copies.slice(1).forEach(x=>merged.add(x));
+  }
+  if(skip.size===roster.length){toast('توجد سجلات مكررة. راجع سجل اليوم قبل اعتماد التعديل');return;}
+  data.attendance=prior.filter(x=>!merged.has(x)).map(x=>x.date===dv?Object.assign({},x):x);
+  var dayMap=new Map(data.attendance.filter(x=>x.date===dv).map(x=>[String(x.studentId),x]));
   // find first present time to check 12h auto-notify
   var hadPresentBefore = data.attendance.some(function (a) {return a.studentId && a.date === dv && a.status === 'present';});
-  (Perms.isScoped() ? Perms.scopeStudents(data.students) : data.students).forEach(function (s) {
-    if(!rsSubAttendanceAllowed(s,dv))return;
-    if(!attState[s.id]&&data.attendance.some(a=>String(a.studentId)===String(s.id)&&a.date===dv))return;
+  roster.forEach(function(s){
+    if(skip.has(String(s.id)))return;
+    if(!attState[s.id]&&dayMap.has(String(s.id)))return;
     if(attState[s.id]==='unmarked'||(!attState[s.id]&&rsAttExpired(s,dv)))return;
     var st = attState[s.id] || 'absent';
-    var idx = data.attendance.findIndex(function (a) {return a.studentId === s.id && a.date === dv;});
-    var time=rsStudentTimes(s.id,dv), rec;
-    if (idx !== -1)rec=data.attendance[idx];
-    else{rec={id:data.nextId.attendance++,studentId:s.id,date:dv};data.attendance.push(rec);}
+    var rec=dayMap.get(String(s.id)),time=_rsStudentAttTimeState[String(s.id)]||{in:rec&&rec.arrivalTime,out:rec&&rec.departTime};
+    if(!rec){rec={id:data.nextId.attendance++,studentId:s.id,date:dv};data.attendance.push(rec);}
     rec.status=st;
     if(st==='present'||st==='late'){
       if(time.in)rec.arrivalTime=time.in;
@@ -13633,59 +13910,92 @@ function saveAttendance() {
       else delete rec.departTime;
     }else{delete rec.arrivalTime;delete rec.departTime;}
   });
-  if(save()===false)return;
-  attState = {};_rsStudentAttTimeState={};_rsStudentAttTimeDate='';renderAttGrid();
+  if(save()===false){data.attendance=prior;_invalidateCache();return;}
+r264After(()=>{  r263Touched.clear();
+  rsAttendanceDraft=false;attState = {};_rsStudentAttTimeState={};_rsStudentAttTimeDate='';renderAttGrid();
   // Schedule absent notifications if today and first save
-  if (isToday && !hadPresentBefore) {scheduleAbsentNotifications();}
-  toast('تم حفظ الحضور');
+  if(isToday){
+    var freshAbsent=roster.filter(s=>!skip.has(String(s.id))&&dayMap.get(String(s.id))?.status==='absent'&&!(rows.get(String(s.id))||[]).some(r=>r.status==='absent')).map(s=>s.id);
+    scheduleAbsentNotifications(freshAbsent);
+  }
+  toast(skip.size?'حُفظت بقية الحالات. راجع سجلات الحضور المكررة وعددها '+skip.size:'تم حفظ الحضور');
+});
 }
 
 // ══════════════════════════════════════════════
 // 12-HOUR AUTO ABSENT NOTIFICATION
 // ══════════════════════════════════════════════
-function scheduleAbsentNotifications() {
+function scheduleAbsentNotifications(newAbsent) {
+  var records=new Map(),day=today();
+  for(let a of data.attendance)if(a.date===day)records.set(String(a.studentId),records.has(String(a.studentId))?null:a);
   var absentStudents = (Perms.isScoped() ? Perms.scopeStudents(data.students) : data.students).filter(function (s) {
-    if(!rsSubAttendanceAllowed(s,today()))return false;
-    var rec = data.attendance.find(function (a) {return a.studentId === s.id && a.date === today();});
+    if(!rsSubAttendanceAllowed(s,day))return false;
+    var rec=records.get(String(s.id));
     return rec && rec.status === 'absent' && s.parentPhone; // 'excused' لا تُجدول تلقائياً
   });
-  if (!absentStudents.length) return;
+  if(!absentStudents.length){try{let z=JSON.parse(localStorage.getItem('pending_absent_notif'));if(z?.date===today()&&z.owner===String(data.settings?._ownerId||currentUser?.id||''))localStorage.removeItem('pending_absent_notif');}catch(_){}return;}
   var delay = 12 * 60 * 60 * 1000; // 12 hours
   // Store pending notifications
   var pending = { date: today(), studentIds: absentStudents.map(function (s) {return s.id;}), scheduledAt: Date.now(), fireAt: Date.now() + delay };
-  localStorage.setItem('pending_absent_notif', JSON.stringify(pending));
-  toast("تم جدولة " + absentStudents.length + " إشعار غياب بعد 12 ساعة");
+  pending.owner=String(data.settings?._ownerId||currentUser?.id||'');
+  try{
+    var prev=JSON.parse(localStorage.getItem('pending_absent_notif')||'null');
+    if(Array.isArray(newAbsent)){
+     let keep=new Set(newAbsent.map(String));
+     if(prev&&prev.date===pending.date&&prev.owner===pending.owner)prev.studentIds.forEach(id=>keep.add(String(id)));
+     pending.studentIds=pending.studentIds.filter(id=>keep.has(String(id)));
+     if(!pending.studentIds.length)return;
+   }
+   pending.due={};
+   for(var id of pending.studentIds)pending.due[id]=pending.fireAt;
+   if(prev&&prev.owner===pending.owner){
+     if(prev.date===pending.date){
+      for(var id of pending.studentIds)if(prev.studentIds.includes(id))pending.due[id]=prev.due?.[id]||prev.fireAt;
+      pending.fireAt=Math.min(...Object.values(pending.due));
+     }
+     else localStorage.setItem('r263_notice_'+prev.owner+'_'+prev.date,JSON.stringify(prev));
+    }
+    localStorage.setItem('pending_absent_notif',JSON.stringify(pending));
+  }catch(e){toast('تعذر جدولة التذكير');return;}
+  if(!newAbsent||newAbsent.length)toast("تم جدولة " + (newAbsent?newAbsent.length:pending.studentIds.length) + " إشعار غياب بعد 12 ساعة");
 }
 function checkPendingNotifications() {
-  var pending = JSON.parse(localStorage.getItem('pending_absent_notif') || 'null');
-  if (!pending) return;
-  if (Date.now() < pending.fireAt) return;
-  if (pending.date !== today()) {localStorage.removeItem('pending_absent_notif');return;}
-  // Fire notifications
-  var students = pending.studentIds.map(function (id) {return gS(id);}).filter(Boolean).filter(function (s) {return s.parentPhone && rsSubAttendanceAllowed(s,pending.date);});
-  if (students.length) {
-    showAbsentNotifBanner(students);
+ try{
+  var owner=String(data.settings?._ownerId||currentUser?.id||''),prefix='r263_notice_'+owner+'_';
+  for(var key of Object.keys(localStorage).filter(k=>k.startsWith(prefix)).sort().concat('pending_absent_notif')){
+   var pending=JSON.parse(localStorage.getItem(key)||'null');
+   if(!pending||Date.now()<pending.fireAt||!rfDate(pending.date)||pending.owner&&pending.owner!==owner)continue;
+   if(document.getElementById('absent-banner'))return;
+   var later=pending.studentIds.filter(id=>(pending.due?.[id]||pending.fireAt)>Date.now());
+   var byId=new Map(),laterSet=new Set(later);
+   for(var a of data.attendance)if(a.date===pending.date){var id=String(a.studentId);byId.set(id,byId.has(id)?null:a.status)}
+   var students=pending.studentIds.filter(id=>!laterSet.has(id)&&byId.get(String(id))==='absent').map(id=>gS(id)).filter(s=>s&&s.parentPhone&&rsSubAttendanceAllowed(s,pending.date)&&rsAllowStudent(s.id));
+   if(students.length)showAbsentNotifBanner(students,pending.date);
+   if(later.length){pending.studentIds=later;pending.fireAt=Math.min(...later.map(id=>pending.due[id]));localStorage.setItem(key,JSON.stringify(pending));}
+   else localStorage.removeItem(key);
   }
-  localStorage.removeItem('pending_absent_notif');
+ }catch(e){console.warn('تعذر فحص التذكير',e);}
 }
-function showAbsentNotifBanner(students) {
+function showAbsentNotifBanner(students,day) {
+  if(!rfDate(day))return;
   var existing = document.getElementById('absent-banner');
   if (existing) existing.remove();
   var banner = document.createElement('div');
   banner.id = 'absent-banner';
   banner.style.cssText = 'position:fixed;top:70px;left:50%;transform:translateX(-50%);background:var(--secondary);border:2px solid var(--warning);border-radius:14px;padding:16px 20px;z-index:500;max-width:380px;width:90%;box-shadow:0 8px 32px rgba(0,0,0,0.4);animation:fadeIn 0.3s ease';
-  banner.innerHTML = "\n <div style=\"font-size:13px;font-weight:700;color:var(--warning);margin-bottom:8px\">⏰ تذكير: إشعار الغياب</div>\n <div style=\"font-size:11px;color:var(--muted);margin-bottom:12px\">مضت 12 ساعة على تسجيل الحضور — هل تريد إرسال إشعار لأولياء أمور الغائبين؟</div>\n <div style=\"font-size:11px;margin-bottom:12px\">" +
+  banner.innerHTML = "\n <div style=\"font-size:13px;font-weight:700;color:var(--warning);margin-bottom:8px\">⏰ تذكير بغياب يوم <bdi>"+day+"</bdi></div>\n <div style=\"font-size:11px;color:var(--muted);margin-bottom:12px\">مضت 12 ساعة على تسجيل الحضور — هل تريد إرسال إشعار لأولياء أمور الغائبين؟</div>\n <div style=\"font-size:11px;margin-bottom:12px\">" +
 
 
-  students.map(function (s) {return "<span style=\"background:rgba(248,113,113,0.12);color:var(--danger);padding:2px 8px;border-radius:10px;margin:2px;display:inline-block\">" + s.fname + " " + s.lname + "</span>";}).join('') + "</div>\n <div style=\"display:flex;gap:8px\">\n <button class=\"btn btn-wa\" style=\"flex:1;justify-content:center\" onclick=\"sendBulkAbsent([" +
+  students.map(function (s) {return "<span style=\"background:rgba(248,113,113,0.12);color:var(--danger);padding:2px 8px;border-radius:10px;margin:2px;display:inline-block\">" + rzEscHTML(s.fname + ' ' + s.lname) + "</span>";}).join('') + "</div>\n <div style=\"display:flex;gap:8px\">\n <button class=\"btn btn-wa\" style=\"flex:1;justify-content:center\" data-day=\"" + day + "\" onclick=\"sendBulkAbsent([" +
 
-  students.map(function (s) {return s.id;}).join(',') + "])\"> إرسال للكل</button>\n <button class=\"btn btn-outline btn-sm\" onclick=\"document.getElementById('absent-banner').remove()\">تجاهل</button>\n </div>";
+  students.map(function (s) {return s.id;}).join(',') + "],this.dataset.day)\"> إرسال للكل</button>\n <button class=\"btn btn-outline btn-sm\" onclick=\"document.getElementById('absent-banner').remove()\">تجاهل</button>\n </div>";
 
 
   document.body.appendChild(banner);
 }
-function sendBulkAbsent(ids) {
-  ids.forEach(function (id, i) {setTimeout(function () {sendAbsentWA(id);}, i * 1200);});
+function sendBulkAbsent(ids,day) {
+  day=day||today();
+  ids.forEach(function (id, i) {setTimeout(function () {if(data.attendance.some(a=>String(a.studentId)===String(id)&&a.date===day&&a.status==='absent'))sendAbsentWA(id,day);}, i * 1200);});
   var _ab2 = gEl('absent-banner');if (_ab2 && _ab2.parentNode) _ab2.parentNode.removeChild(_ab2);
 }
 
@@ -13694,7 +14004,7 @@ function sendBulkAbsent(ids) {
 // ══════════════════════════════════════════════
 function showAttHistory() {
   var d = document.getElementById('hist-month');
-  if (!d.value) {var now = new Date();d.value = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, '0');}
+  if (!d.value) {var now = rsCalendarToday();d.value = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, '0');}
   renderAttHistory();
   document.getElementById('modal-att-history').classList.add('open');
 }
@@ -13731,7 +14041,7 @@ function renderAttHistory() {
   }).join('');
 }
 function loadHistDate(date) {
-  document.getElementById('att-date').value = date;
+  rsAttendanceDraft=false;document.getElementById('att-date').value = date;
   attState = {};_rsStudentAttTimeState={};_rsStudentAttTimeDate="";
   closeModal('att-history');
   showPage('attendance');
@@ -13766,11 +14076,12 @@ function renderExpTable() {
   ).join('');
 }
 function addExpense() {
+  if(r263Saving)return;r264Begin();
   if (!(rsAllow('finance.manage'))) return;
   if (typeof Perms !== 'undefined' && !Perms.require('fees.view')) {return;}
   var cat = document.getElementById('exp-cat').value;
   var amount = parseFloat(gVal('exp-amount'));
-  var date = document.getElementById('exp-date').value || today();
+  var date = rfDate(gVal('exp-date'));if(!date){toast('اختر تاريخ المصروف');return;}
   var note = document.getElementById('exp-note').value.trim();
   if (!amount || amount <= 0) {toast('أدخل المبلغ');return;}
   var desc = '';
@@ -13780,7 +14091,7 @@ function addExpense() {
     var t = gT(tid);
     desc = "راتب " + t.fname + " " + t.lname;
     // also record in salaryPayments
-    var now = new Date();
+    var now = rsCalendarToday();
     var month = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, '0');
     data.salaryPayments.push({ id: data.nextId.salaryPayment++, teacherId: tid, amount: amount, month: month, note: note, date: date });
   } else {
@@ -13788,14 +14099,15 @@ function addExpense() {
     if (!desc) {toast('أدخل الوصف');return;}
   }
   data.expenses.push({ id: data.nextId.expense++, desc: desc, amount: amount, cat: cat, date: date, note: note });
-  try {logActivity('إضافة مصروف: ' + desc + ' (' + fmt(amount) + ')', 'المصروفات');} catch (e) {}
-  save();closeModal('add-expense');renderExpenses();
+  try {logActivity('إضافة مصروف: ' + desc + ' (' + fmt(amount) + ')', 'المصروفات',true);} catch (e) {}
+  if(save()===false)return;r264After(()=>{closeModal('add-expense');renderExpenses();
   ['exp-desc', 'exp-amount', 'exp-note'].forEach(function (id) {return document.getElementById(id).value = '';});
   document.getElementById('exp-teacher-row').style.display = 'none';
   document.getElementById('exp-desc-row').style.display = 'block';
-  toast('تم إضافة المصروف');
+  toast('تم إضافة المصروف');});
 }
 function delExpense(id) {
+  if(r263Saving)return;r264Begin();
   if (!rsAllow('finance.manage')) return;
   var ex = data.expenses.find(function (e) {return e.id === id;});
   if (!ex) {toast('المصروف غير موجود');return;}
@@ -13805,9 +14117,9 @@ function delExpense(id) {
     if (!rsAllow('finance.manage')) return;
     var beforeData = { expense: cloneFinancialData(ex) };
     data.expenses = data.expenses.filter(function (e) {return e.id !== id;});
-    if (typeof logFinancialAudit === 'function') {await logFinancialAudit('expense_delete', financialAuditActor(), beforeData, { deleted: true });}
-    try {logActivity('حذف مصروف: ' + exName, 'المصروفات');} catch (e) {}
-    save();renderExpenses();toast('تم الحذف');
+    if (typeof logFinancialAudit === 'function') {r264Stage('expense_delete', financialAuditActor(), beforeData, { deleted: true });}
+    try {logActivity('حذف مصروف: ' + exName, 'المصروفات',true);} catch (e) {}
+    if(save()===false)return;renderExpenses();toast('تم الحذف');
   });
 }
 
@@ -13869,7 +14181,7 @@ function getPaidForMonth(tid, month) {
 function renderSalariesCards() {
   var el = document.getElementById('salaries-cards');
   if (!data.teachers.length) {el.innerHTML = "<div class=\"empty\"><div class=\"empty-icon\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"><path d=\"M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2\"/><circle cx=\"12\" cy=\"7\" r=\"4\"/><polyline points=\"16 11 18 13 22 9\"/></svg></div><p>لا يوجد مدرسون</p></div>";return;}
-  var now = new Date();
+  var now = rsCalendarToday();
   var currentMonth = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, '0');
 
   el.innerHTML = data.teachers.map(function (t) {
@@ -13976,7 +14288,7 @@ function updateSalPreview() {
   var prev = document.getElementById('sal-preview');
   if (!amount || !tid) {prev.style.display = 'none';return;}
   var dailyRate = amount / workDays;
-  var now = new Date();
+  var now = rsCalendarToday();
   var currentMonth = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
   // احسب أيام الحضور مع مراعاة الجمعة مؤقتاً
   var allPresent = data.teacherAttendance.filter(function (a) {
@@ -14020,7 +14332,7 @@ function saveSalary() {
   var salObj = { teacherId: tid, amount: amount, workDays: workDays, type: 'fixed', fridayPaid: fridayPaid };
   if (idx !== -1) data.salaries[idx] = Object.assign({}, data.salaries[idx], salObj);else
   data.salaries.push({ id: data.nextId.salary++, teacherId: tid, amount: amount, workDays: workDays, type: 'fixed', fridayPaid: fridayPaid });
-  save();closeModal('set-salary');renderSalariesCards();
+  if(save()===false)return;closeModal('set-salary');renderSalariesCards();
   toast('تم حفظ الراتب');
 }
 
@@ -14034,7 +14346,7 @@ function openPaySalary(tid) {
   if (!sal) {toast('يجب تحديد الراتب أولاً');return;}
   document.getElementById('psal-teacher-id').value = tid;
   document.getElementById('psal-teacher-name').textContent = t.fname + " " + t.lname;
-  var now = new Date();
+  var now = rsCalendarToday();
   document.getElementById('psal-month').value = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, '0');
   calcSalaryForMonth();
   document.getElementById('modal-pay-salary').classList.add('open');
@@ -14089,7 +14401,7 @@ function paySalary() {
   var t = gT(tid);
   data.expenses.push({ id: data.nextId.expense++, desc: "راتب " + t.fname + " " + t.lname, amount: amount, cat: 'رواتب', date: today(), note: month + " " + (note ? '— ' + note : '') });
   try {logActivity('دفع راتب: ' + (t ? t.fname + ' ' + t.lname : '') + ' (' + fmt(amount) + ')', 'الرواتب');} catch (e) {}
-  save();closeModal('pay-salary');renderSalariesCards();
+  if(save()===false)return;closeModal('pay-salary');renderSalariesCards();
   if (typeof renderExpenses === 'function') renderExpenses();
   toast('تم تسجيل دفع الراتب');
 }
@@ -14155,7 +14467,7 @@ function onExpTeacherChange() {
 // ══════════════════════════════════════════════
 // TOAST & INIT
 // ══════════════════════════════════════════════
-function toast(msg) {var el = document.getElementById('toast');el.textContent = msg;el.classList.add('show');setTimeout(function () {return el.classList.remove('show');}, 2800);}
+function toast(msg) {if(r263Saving&&r263Pending){r264After(()=>toast(msg));return;}var el = document.getElementById('toast');el.textContent = msg;el.classList.add('show');setTimeout(function () {return el.classList.remove('show');}, 2800);}
 
 // INIT
 initTheme();
@@ -14185,6 +14497,7 @@ function financialAuditActor() {
   }
 }
 
+function r264Stage(...args){var entry=pfAppendAudit(...args);r264Effects.push(()=>pfPublishAudit(entry));}
 async function logFinancialAudit(operationType, codeUsed, beforeData, afterData) {
   pfPublishAudit(pfAppendAudit(operationType,codeUsed,beforeData,afterData));
 }
@@ -14459,8 +14772,8 @@ function evalSubscription(sub) {
 // تنسيق التاريخ للعرض
 function fmtDate(d) {
   if (!d) return '';
-  var dt = d instanceof Date ? d : new Date(d);
-  return ('0' + dt.getDate()).slice(-2) + '/' + ('0' + (dt.getMonth() + 1)).slice(-2) + '/' + dt.getFullYear();
+  var iso=rfDate(d);if(!iso){var t=new Date(d).getTime();if(!Number.isFinite(t))return '';iso=rsTeacherClock(t).date;}
+  return iso.split('-').reverse().join('/');
 }
 
 // تفعيل كود الاشتراك — يحفظ في Supabase مرتبطاً بالـ user
@@ -15000,6 +15313,9 @@ var _cloudSyncLock = false;
 var _cloudPullTimer = null;
 
 var _renderMap = {
+  courses:function(){renderCourses();},
+  schedules:function(){renderSchedules();},
+  'course-detail':function(){renderCourseDetail();},
   'student-profile':pfRefreshProfile,
   dashboard: function () {renderDashboard();},
   'subscriptions-monitor':function(){rsRenderSubscriptionMonitor();},
@@ -15044,10 +15360,10 @@ function saveWithIndicator(_snapshot) {
     // Timestamp and owner are already stamped in save().
     // PERF: reuse snapshot if already serialized
     var json = _snapshot || JSON.stringify(data);
-    localStorage.setItem('institute_v4', json);
+    // Storage has already committed.
     if (ind) {
       ind.className = 'save-indicator saved';
-      ind.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> تم الحفظ';
+      ind.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> حُفظ على الجهاز';
       clearTimeout(_saveTimer);
       _saveTimer = setTimeout(function () {ind.className = 'save-indicator';ind.innerHTML = '';}, 2500);
     }
@@ -15056,7 +15372,7 @@ function saveWithIndicator(_snapshot) {
     // مزامنة السحابة بعد 5 ثوانٍ من آخر تغيير
     if (_appReady) _scheduledCloudSync();
   } catch (e) {
-    if (ind) {ind.className = 'save-indicator error';ind.innerHTML = 'فشل الحفظ';}
+    if(ind){ind.textContent='حُفظ محلياً وتعذّر تحديث العرض';}
     console.warn('save error', e);
   }
 }
@@ -15347,7 +15663,7 @@ function saveSchedule() {
     obj.id = data.nextId.schedule++;
     data.schedules.push(obj);
   }
-  save();
+  if(save()===false)return;
   closeModal('add-schedule');
   renderSchedules();
   toast(editId ? 'تم تحديث الجدول' : 'تم إضافة الجدول');
@@ -15379,7 +15695,7 @@ function deleteSchedule(id) {
   if (!(rsAllow('courses.manage'))) return;
   if (!confirm('هل تريد حذف هذا الجدول؟')) return;
   data.schedules = (data.schedules || []).filter(function (s) {return s.id !== id;});
-  save();
+  if(save()===false)return;
   renderSchedules();
   toast('تم حذف الجدول');
 }
@@ -15489,7 +15805,7 @@ function renderSchedulesWeekView(el, list) {
 
   // ── Active day (today) ──
   var daysAr = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
-  var todayDay = daysAr[new Date().getDay()];
+  var todayDay = daysAr[rsCalendarToday().getDay()];
 
   var html = '<div style="overflow-x:auto;-webkit-overflow-scrolling:touch">';
   html += '<table style="width:100%;border-collapse:separate;border-spacing:0;min-width:640px">';
@@ -15854,7 +16170,7 @@ function renderKPIDashboard() {
 
   var courses = data.courses || [];
   var students = data.students || [];
-  var now = new Date();
+  var now = rsCalendarToday();
   var td = today();
 
   // مؤشرات الطلاب
@@ -15907,9 +16223,9 @@ function renderKPIDashboard() {
   });
 
   // الحضور
-  var weekStart = new Date(now);weekStart.setDate(now.getDate() - now.getDay());
+  var weekStart=new Date(td+'T00:00:00Z');weekStart.setUTCDate(weekStart.getUTCDate()-weekStart.getUTCDay());var weekKey=weekStart.toISOString().slice(0,10);
   var weekRecords = data.attendance.filter(function (a) {
-    return new Date(a.date) >= weekStart && rsSubAttendanceRecordActive(a);
+    return rfDate(a.date)>=weekKey&&a.date<=td&&rsSubAttendanceRecordActive(a);
   });
   var overallAttRate = 0;
   var allAtt = data.attendance.filter(rsSubAttendanceRecordActive);
@@ -20550,7 +20866,7 @@ function rasidSeedDemo(){
         teacherId:rDefs[r][4],date:rasidDateShift(-1)});
     }
 
-    save();
+    if(save()===false)return;
     try{renderCurrentPage();}catch(e1){}
     rasidDemoSyncBtn();
     toast('تم تحميل البيانات التجريبية — تجوّل في التطبيق الآن');
@@ -20569,7 +20885,7 @@ function rasidClearDemo(){
         data[k]=data[k].filter(function(x){return !(x&&x._demo);});
       }
     }
-    save();
+    if(save()===false)return;
     try{renderCurrentPage();}catch(e1){}
     rasidDemoSyncBtn();
     toast('تم مسح البيانات التجريبية');
@@ -21472,9 +21788,9 @@ window.getTeacherPresentDays=function(tid,month){return calc(tid,month).presentD
 function amountPaid(tid,month){return (data.salaryPayments||[]).filter(function(x){return Number(x.teacherId)===Number(tid)&&x.month===month;}).reduce(function(sum,x){return sum+Number(x.amount||0);},0);}
 window.getPaidForMonth=amountPaid;
 function blocked(tid,month){return !!getStmt(tid,month);}
-function saveOrRollback(prev){var ok=save();if(ok===false){data=prev;return false;}return true;}
+function saveOrRollback(prev){if(data!==r264Doc){r264Doc=data;r264Last=JSON.stringify(prev);}var ok=save();if(ok===false){data=prev;r264Snapshot();_invalidateCache();return false;}return true;}
 function payrollActor(){try{var u=(data.appUsers||[]).find(function(x){return Number(x.id)===Number(data.activeProfileId);});return u?u.name:'مالك المعهد';}catch(ex){return 'الإدارة';}}
-function activity(detail){try{logActivity(detail,'الرواتب والإجازات');}catch(e){}}
+function activity(detail){r264After(()=>{try{logActivity(detail,'الرواتب والإجازات');}catch(e){}})}
 function previewCard(tid,month){var c=calc(tid,month), paid=amountPaid(tid,month), remain=Math.max(0,c.due-paid);return {c:c,paid:paid,remain:remain,locked:blocked(tid,month)};}
 window.rsPayrollMonth = function () {return teacherAttendanceMonth('rs-pay-period');};
 function payStatus(c){if(c.hasPendingLeaves)return 'توجد إجازات بانتظار الموافقة';if(c.unrecorded.length)return 'أيام عمل غير مسجلة: '+c.unrecorded.length;if(c.upcoming.length)return 'أيام العمل القادمة: '+c.upcoming.length;return '';}
@@ -21850,11 +22166,18 @@ function rsUuid(){
 }
 if(!rsV2ClientId){rsV2ClientId=rsUuid();try{localStorage.setItem('rasid_sync_device_id',rsV2ClientId);}catch(e){}}
 function rsClone(o){return o===undefined?undefined:JSON.parse(JSON.stringify(o));}
-function rsSame(a,b){return JSON.stringify(a)===JSON.stringify(b);}
+function rsSame(a,b){
+ if(a===b)return true;
+ var x=JSON.stringify(a),y=JSON.stringify(b);
+ if(x===y)return true;
+ if(!x||!y||!a||!b||typeof a!=='object'||typeof b!=='object')return false;
+ // JSONB can reorder object fields. Preserve list order and differences in values.
+ return rsEquivalent(JSON.parse(x),JSON.parse(y));
+}
 function rsOwnerId(){try{return String((data.settings&&(data.settings._ownerId||data.settings._ownerUserId))||(currentUser&&currentUser.id)||'');}catch(e){return '';}}
 function rsToken(){try{return sessionStorage.getItem('rasid_sync_staff_token')||'';}catch(e){return '';}}
 function rsArgs(){return (_entryMode==='employee'||_employeeEntryMode)?{p_staff_token:rsToken()}:{p_staff_token:null};}
-function rsCanCloud(){return !!(_supabase && navigator.onLine && rsOwnerId() && (_entryMode!=='employee'||!!rsToken()));}
+function rsCanCloud(){return !window.r263Blocked&&!!(_supabase && navigator.onLine && rsOwnerId() && (_entryMode!=='employee'||!!rsToken()));}
 function rsClean(snapshot){
  var s=rsClone(snapshot||{});delete s.activeProfileId;delete s.nextId;
  if(s.settings)RS_LOCAL_SETTINGS.forEach(function(k){delete s.settings[k];});
@@ -21901,6 +22224,19 @@ function rsCheckAttendancePending(remote){
 function rsFinancialLinks(o,base){
  var coll=o.collection, row=o.value||o.prior||rsCollectionMap((base||{})[coll])[o.id]||{}, out=[];
  var add=function(c,id){if(id!=null&&String(id)!=='')out.push(c+':'+String(id));};
+ if(coll==='financialAuditLog'&&row.afterData&&row.afterData.payment){
+  var p=row.afterData.payment;
+  if(['subscription_payment_add','subscription_payment_at_registration'].includes(row.operationType))add('subscription',p.studentId);
+  if(row.operationType==='payment_add')add('fee',p.feeId);
+ }
+ if(coll==='financialAuditLog'&&row.operationType==='fee_add')add('fee',row.afterData?.fee?.id);
+ if(coll==='financialAuditLog'&&row.operationType==='expense_delete')add('expense',row.beforeData?.expense?.id);
+ if(coll==='financialAuditLog'){
+  var op=row.operationType||'',a=row.afterData||{},b=row.beforeData||{};
+  if(op==='subscription_payment_delete')add('subscription',b.studentId);
+  else if(op==='payment_delete')add('fee',b.payment?.feeId);
+  else if(/subscription|renewal/.test(op))add('subscription',a.student?.id??a.studentId??a.id);
+ }
  if(coll==='students')add('subscription',o.id);
  if(coll==='subPayments')add('subscription',row.studentId);
  if(coll==='fees')add('fee',o.id);
@@ -21936,6 +22272,7 @@ function rsReconcileDevices(remote,versions,previous){
   if(g.some(o=>o.inFlight||(o.dispatched&&!o.conflict)||counts.get(rsOperationKey(o))!==1))return;
   if(g.length===1){
    var o=g[0],k=o.collection,key=rsOperationKey(o),server=k==='settings'?(remote.settings||{})[o.id]:rows(k)[o.id];
+   if(k==='settings'&&o.action!=='delete'&&server!==undefined&&rsSame(o.value,server)&&!o.dispatched){drop.add(o);return;}
    var date=rsAttendanceKey(k,o.value),match=date&&dates.get(date);
    if(match&&(!server||server===match)&&rsEquivalent(mark(match,k),mark(o.value,k))){drop.add(o);return;}
    if(['students','teachers','results','courses','courseChapters','courseTopics','behaviors','schedules','slips','waLog','activityLog'].includes(k)&&server&&o.value&&rsEquivalent(o.value,server)){drop.add(o);return;}
@@ -21972,7 +22309,7 @@ function rsReconcileDevices(remote,versions,previous){
    if(!sub&&!rsEquivalent(rsCollectionMap(previous.fees)[v.feeId],rows('fees')[v.feeId]))stale=true;
   }
   if(!stale)return;
-  var simple=receipts.length===1&&g.every(o=>o===receipt||o.collection==='students'&&o.action==='update'&&o.prior&&o.value&&
+  var simple=receipts.length===1&&g.every(o=>o.collection==='financialAuditLog'||o===receipt||o.collection==='students'&&o.action==='update'&&o.prior&&o.value&&
     rsEquivalent({...o.prior,subPaid:0},{...o.value,subPaid:0})&&Number(o.value.subPaid)-Number(o.prior.subPaid)===Number(v.amount));
   var token=simple?rsUuid():null;
   g.forEach(o=>{o.conflict={reason:simple?'DEVICE_RECEIPT':'LINKED_REVIEW',reviewToken:token,message:simple?'تغيّر الحساب من جهاز آخر. الدفعة المحلية معلّقة ولا تدخل في الرصيد.':'تغيّر الحساب من جهاز آخر. راجع المبلغ والإيصال قبل الاعتماد.',serverRevision:Number(versions[rsOperationKey(o)]||0),serverValue:rsClone(rows(o.collection)[o.id]||null)};});
@@ -21988,10 +22325,36 @@ function rsLinkedGroups(queue,base){
  var groups=new Map();queue.forEach(function(o,i){var r=root(i);if(!groups.has(r))groups.set(r,[]);groups.get(r).push(o);});return Array.from(groups.values());
 }
 
+function rsHoldDuplicateNames(remote){
+ var q=rsV2.queue||[],names=new Map(),byId=new Map();
+ for(var s of remote.students||[]){
+  if(!s)continue;
+  let key=rsStudentNameKey(s);
+  names.set(key,String(s.id));byId.set(String(s.id),key);
+ }
+ var held=new Set();
+ for(var o of q){
+  if(o.collection!=='students'||o.action==='delete'||!o.value||o.conflict||o.dispatched||o.inFlight)continue;
+  let key=rsStudentNameKey(o.value),id=String(o.id);
+  if(!key||key===byId.get(id))continue;
+  if(names.has(key)&&names.get(key)!==id)held.add(id);else names.set(key,id);
+ }
+ if(!held.size)return;
+ var fees=new Set(q.filter(o=>o.collection==='fees'&&held.has(String(o.value?.studentId))).map(o=>String(o.id)));
+ for(var x of q){
+  if(x.conflict||x.dispatched||x.inFlight||x.action==='delete')continue;
+  var v=x.value||{};
+  if(x.collection==='students'?held.has(String(x.id)):held.has(String(v.studentId))||
+    (x.collection==='payments'&&fees.has(String(v.feeId)))||
+    (x.collection==='financialAuditLog'&&[...held].some(id=>sdAuditFor(v,id)))){
+   x.conflict={reason:'STUDENT_DUPLICATE',message:'يوجد طالب بنفس الاسم الكامل. حُفظ الطلب محلياً للمراجعة دون دمج السجل أو احتساب دفعة إضافية.'};
+  }
+ }
+}
 function rsLocalOverlay(snapshot,queue){
  var result=rsClone(snapshot||{});if(!result.settings)result.settings={};
  (queue||[]).forEach(function(op){
-  if(op.conflict&&['ATTENDANCE_DUPLICATE','DEVICE_RECEIPT'].includes(op.conflict.reason))return;
+  if(op.conflict&&['ATTENDANCE_DUPLICATE','DEVICE_RECEIPT','STUDENT_DUPLICATE','FEE_LIMIT','SUB_BALANCE','SIMILAR_RECEIPT','PAYROLL_LIMIT','R263_ATOMIC'].includes(op.conflict.reason))return;
   if(op.collection==='settings'){
    if(op.action==='delete')delete result.settings[op.id];else result.settings[op.id]=rsClone(op.value);return;
   }
@@ -22027,7 +22390,8 @@ function rsIdRange(){
  Object.keys(data.nextId).forEach(k=>{data.nextId[k]=floor;});
 }
 function rsLocalPersist(){
- try{_stampOwner();localStorage.setItem('institute_v4',JSON.stringify(data));}catch(e){rsV2Err='تعذّر الحفظ المحلي: '+e.message;}
+ if(window.r263Blocked)return false;
+ try{_stampOwner();r264Snapshot();localStorage.setItem('institute_v4',r264Last);}catch(e){rsV2Err='تعذّر الحفظ المحلي: '+e.message;}
  try{if(_idb)_idbSet(JSON.stringify(data),null);}catch(e){}
 }
 function rsStateKey(){return RS_SYNC_KEY+rsOwnerId();}
@@ -22058,6 +22422,7 @@ function rsReadState(){return new Promise(function(resolve){
  }catch(e){fallback();}
 });}
 function rsStoreState(){
+ if(window.r263Blocked)return false;
  if(!rsV2)return;
  rsV2.savedAt=Math.max(Date.now(),Number(rsV2.savedAt||0)+1);
  var body;try{body=JSON.stringify(rsV2);}catch(e){rsV2Err='فشل تجهيز قائمة المزامنة';return;}
@@ -22123,7 +22488,7 @@ function rsShowPanel(){
   modal.onclick=function(e){if(e.target===modal)modal.remove();};document.body.appendChild(modal);
  }
  var queue=rsV2&&rsV2.queue||[],h='<div style="background:var(--surface,#1b1e24);color:var(--text,#eee);border:1px solid var(--border,#333);border-radius:16px;padding:20px;max-width:520px;width:100%;max-height:82vh;overflow:auto;direction:rtl;box-shadow:0 14px 60px #0009">';
- h+='<div style="display:flex;justify-content:space-between;align-items:center"><b>حالة مزامنة راصد · R26</b><button type="button" onclick="document.getElementById(\'rs-sync-v2-modal\').remove()">✕</button></div>';
+ h+='<div style="display:flex;justify-content:space-between;align-items:center"><b>حالة مزامنة راصد · R26.4</b><button type="button" onclick="document.getElementById(\'rs-sync-v2-modal\').remove()">✕</button></div>';
  h+='<p style="font-size:12px">'+rsEsc(rsV2Err||(rsPendingCounts().conflicts?'توجد تغييرات تحتاج مراجعتك. بقية السجلات تتزامن بشكل مستقل.':rsV2Notice)||'تُحفظ العمليات محلياً ثم تُعتمد على الخادم حسب إصدار كل سجل.')+'</p>';
  var last='';try{if(rsV2)last=localStorage.getItem('rasid_backup_v3_sync_'+rsV2.ownerId);}catch(e){}
  h+='<div style="font-size:12px">استقبال التحديثات · '+(!navigator.onLine?'غير متصل':rsLive?'مباشر':'فحص دوري')+'<br>آخر مزامنة مكتملة على الجهاز · '+rsEsc(last?rb3Date(last):'بانتظار التأكيد')+'</div>';
@@ -22138,13 +22503,21 @@ function rsShowPanel(){
  if(stats.ready){h+='<div style="font-size:11px;color:var(--muted);margin-bottom:8px">يرسل راصد العمليات تباعاً، ولا يحذف أي عملية دون تأكيد الخادم.</div>';}
  if(stats.conflicts){
   var cats={};queue.filter(function(o){return !!o.conflict;}).forEach(function(o){cats[o.collection]=(cats[o.collection]||0)+1;});
-  var labels=Object.keys(cats).sort(function(a,b){return cats[b]-cats[a];}).slice(0,7).map(function(k){return rsEsc(k)+': '+cats[k];});
+  var labels=Object.keys(cats).sort(function(a,b){return cats[b]-cats[a];}).map(function(k){return rsEsc(k)+': '+cats[k];});
   h+='<div style="font-size:11px;color:#efb84d;line-height:1.8;margin-bottom:10px">عمليات تحتاج مراجعة (لا يمكن إرسالها تلقائياً): '+labels.join('، ')+'</div>';
  }
 
  queue.filter(function(o){return o.conflict;}).slice(0,50).forEach(function(o){
   var k=rsEsc(o.collection+' / '+o.id),record=o.value||o.prior||{};
-  if(o.conflict.reason==='DEVICE_RECEIPT'&&o.collection==='students')return;
+  if(o.conflict.reason==='STUDENT_DUPLICATE'){
+   var extra='';
+   if(Perms.isOwner()&&!_employeeEntryMode){
+    if(o.collection==='students')extra=' · '+rsEsc((record.fname||'')+' '+(record.lname||''));
+    if(o.collection==='subPayments')extra=' · '+rsEsc(fmt(record.amount))+' · '+(rfDate(record.date)||'بلا تاريخ');
+   }
+   h+='<div style="padding:12px;border:1px solid #d8a3446b;border-radius:12px;margin-top:8px"><b>تسجيل مكرر للمراجعة</b><br>'+k+extra+'<br>محفوظ على الجهاز فقط. راجع ملف الطالب الأصلي والإيصال قبل تسجيل أي دفعة أخرى. يمكنك تصدير نسخة الجهاز للاحتفاظ بالتفاصيل.</div>';return;
+  }
+  if(o.conflict.reason==='DEVICE_RECEIPT'&&['students','financialAuditLog'].includes(o.collection))return;
   var sid=o.collection==='students'?o.id:record.studentId;
   if(sid&&rsCan('students.view')&&(!Perms.isScoped()||Perms.canSeeStudent(Number(sid)))&&gS(Number(sid)))k=rsEsc(sName(Number(sid)))+' · '+k;
   if(record.date)k+=' · '+rsEsc(record.date);
@@ -22178,7 +22551,7 @@ function rsQueueChanges(oldState,newState,skipProfile){
    old.value=rsClone(op.value);old.action=old.action==='add'?'add':op.action;
   }else rsV2.queue.push(op);
  });
- rsV2.shadow=rsClone(newState);rsStoreState();rsPaint();rsSchedule();
+ rsV2.shadow=rsClone(newState);rsStoreState();rsPaint();rsSchedule(0);
 }
 /* SAFE SYNC RECOVERY • 2026-12-06
  * The former "server has fewer records" tripwire blocked both pull AND push,
@@ -22394,7 +22767,7 @@ function rsAdoptRemote(raw, skipProfileKey){
  if(raw.updated_at)rsV2.updatedAt=String(raw.updated_at);
  // The overlay retains *all* pending writes and quarantined local rows, while
  // remote-only records are kept. A cloud pull is never treated as a deletion.
- rsReconcileDevices(remote,raw.versions||{},previousCloud);rsCheckAttendancePending(remote);
+ rsReconcileDevices(remote,raw.versions||{},previousCloud);rsCheckAttendancePending(remote);rsHoldDuplicateNames(remote);
  var combined=rsLocalOverlay(remote,rsV2.queue);
  var pendingProfile=rsReadInstituteProfilePending(data.settings||{});
  RS_INSTITUTE_PROFILE_FIELDS.forEach(function(key){
@@ -22463,6 +22836,8 @@ function rsBuildBatch(){
   eligible=eligible.filter(function(o){return q.find(function(x){return rsOperationKey(x)===rsOperationKey(o);})===o;});
   if(eligible.length!==group.length)return;
   if(group.length>100){group.forEach(function(o){o.conflict={reason:'LINKED_REVIEW',message:'مجموعة مالية كبيرة تتطلب مراجعة؛ لم تُقسّم تلقائياً'};});return;}
+  function isolated(o){return ['students','fees','payments','subPayments','financialAuditLog','salaryPayments','expenses','payrollStatements','payrollAdjustments'].includes(o.collection);}
+  if(batch.length&&[...batch,...group].some(isolated))return;
   if(batch.length&&batch.length+group.length>limit)return;
   if(batch.length+group.length>100)return;
   batch=batch.concat(group);
@@ -22481,12 +22856,13 @@ async function rsRpc(method,args){
  return res.data;
 }
 async function rsSyncPull(){
- if(!rsV2||rsV2Busy||rsV2.bootstrapPending||!rsCanCloud())return false;
+ if(r263Saving||!rsV2||rsV2Busy||rsV2.bootstrapPending||!rsCanCloud())return false;
  rsV2Busy=true;var rb3PullConfirmed=false,pullState=rsV2,pullOwner=rsOwnerId();
  try{
   rsV2LastPull=Date.now();
   var rb3PullOwner=rb3Owner();
   var r=await rsRpc('rasid_sync_pull',rsArgs());
+  if(r263Saving)await r263Pending;
   if(rsV2!==pullState||rsOwnerId()!==pullOwner){rsV2Busy=false;return false;}
   // The RPC returns the whole institute document. If the server revision did
   // not advance, avoid expensive cloning, migration, localStorage/IndexedDB
@@ -22508,11 +22884,11 @@ async function rsSyncPull(){
 }
 async function rsSyncFlush(){
  if(!rsV2||rsV2.bootstrapPending||!rsCanCloud()||document.visibilityState==='hidden')return;
- if(rsV2Busy){rsSchedule(180);return;}
+ if(r263Saving||rsV2Busy){rsSchedule(180);return;}
  var preflight=(rsV2.queue||[]).some(o=>!o.conflict&&!o.dispatched&&['attendance','teacherAttendance','subPayments','payments','salaryPayments','payrollAdjustments','students','teachers','results'].includes(o.collection));
  if(preflight&&!rsV2.queue.some(o=>o.dispatched&&!o.conflict)){
   var state=rsV2, owner=rsOwnerId();rsV2Busy=true;
-  try{var latest=await rsRpc('rasid_sync_pull',rsArgs());if(rsV2!==state||rsOwnerId()!==owner)return;if(!rsAdoptRemote(latest))throw new Error('تعذّر التحقق من آخر تغييرات الأجهزة');}
+  try{var latest=await rsRpc('rasid_sync_pull',rsArgs());if(r263Saving)await r263Pending;if(rsV2!==state||rsOwnerId()!==owner)return;if(!rsAdoptRemote(latest))throw new Error('تعذّر التحقق من آخر تغييرات الأجهزة');}
   catch(e){if(state!==rsV2||owner!==rsOwnerId())return;rsV2Err=String(e.message||e);rsBackoff();rsSchedule(0);rsPaint();return;}
   finally{rsV2Busy=false;}
  }
@@ -22536,6 +22912,7 @@ async function rsSyncFlush(){
  var start=Date.now(),acceptedCount=0,hadValidResponse=false,rb3PushOwner=rb3Owner(),requestState=rsV2,requestOwner=rsOwnerId();
  try{
   var response=await rsRpc('rasid_sync_push',Object.assign({p_client_id:rsV2ClientId,p_ops:batch.map(function(x){var y=rsClone(x);delete y.inFlight;delete y.conflict;delete y.dispatched;delete y.requestId;delete y.prior;return y;})},rsArgs()));
+  if(r263Saving)await r263Pending;
   if(rsV2!==requestState||rsOwnerId()!==requestOwner){rsV2Busy=false;return;}
   if(!response||!Array.isArray(response.accepted)||!Array.isArray(response.conflicts)||!response.data)throw new Error('استجابة مزامنة غير مكتملة؛ العمليات محفوظة محلياً');
   hadValidResponse=true;
@@ -22543,6 +22920,11 @@ async function rsSyncFlush(){
   acceptedCount=batch.filter(function(x){return !!accepted[x.opId];}).length;
   rsV2.queue=rsV2.queue.filter(function(x){return !accepted[x.opId];});
   var conflictMap={};response.conflicts.forEach(function(c){conflictMap[c.opId]=c;});
+  var rejected=group=>group.every(o=>['SIMILAR_RECEIPT','FEE_LIMIT','SUB_BALANCE','LINKED_REVIEW'].includes(conflictMap[o.opId]?.reason));
+  if(!acceptedCount&&rejected(batch)&&batch.filter(o=>['payments','subPayments'].includes(o.collection)&&o.action==='add').length===1&&batch.every(o=>o.collection==='financialAuditLog'||['payments','subPayments'].includes(o.collection)&&o.action==='add'||o.collection==='students'&&o.action==='update'&&o.prior&&rsEquivalent({...o.prior,subPaid:0},{...o.value,subPaid:0}))){
+   var token=rsUuid();
+   for(var o of batch){delete o.dispatched;delete o.requestId;Object.assign(conflictMap[o.opId],{reason:'DEVICE_RECEIPT',reviewToken:token});}
+  }
   var batchIds={};batch.forEach(function(x){batchIds[x.opId]=true;});
   rsLinkedGroups(batch,rsV2.base).forEach(function(group){
    if(group.length>1&&group.some(function(o){return accepted[o.opId];})&&group.some(function(o){return !accepted[o.opId];})){
@@ -22571,7 +22953,11 @@ async function rsSyncFlush(){
   if(rsV2!==requestState||rsOwnerId()!==requestOwner){rsV2Busy=false;return;}
   batch.forEach(function(x){x.inFlight=false;});
   rsV2Err=String(e&&e.message||e);
-  if(rsPermanentBatchError(rsV2Err)){
+  if(rsV2Err.includes('RASID_DUPLICATE_STUDENT_262')){
+   // Server trigger rolled the transaction back. Reconcile from a fresh snapshot before retry.
+   batch.forEach(o=>{delete o.requestId;delete o.dispatched;});
+   rsV2Err='تم تسجيل طالب بنفس الاسم على جهاز آخر. جارٍ التحقق من السجلات.';rsV2RetryDelay=400;
+  }else if(rsPermanentBatchError(rsV2Err)){
    batch.forEach(function(o){var bad=rsV2.queue.find(function(x){return x.opId===o.opId;});if(bad)bad.conflict={message:'رفض الخادم الطلب: '+rsV2Err,reason:'SERVER_REJECTED'};});
    rsV2Notice='تم حفظ الطلب المرفوض للمراجعة دون تقسيم العمليات المترابطة';rsV2RetryDelay=350;
   }else{
@@ -22634,6 +23020,7 @@ function rsStartWatch(){
  }catch(e){status('CHANNEL_ERROR');}
 }
 async function rsSyncBoot(){
+ if(window.r263Blocked)return false;
  if(rsV2Booting||rsV2)return;
  rsV2Booting=true;rsPaint();
  try{
@@ -22774,7 +23161,7 @@ function rsReviewReceipt(token){
  });
 }
 window.rsReviewReceipt=rsReviewReceipt;
-function rsSensitiveConflict(o){return !!(o&&o.conflict&&(['ATTENDANCE_DUPLICATE','LINKED_REVIEW','PARTIAL_FINANCIAL'].includes(o.conflict.reason)||['attendance','teacherAttendance','students','subPayments','fees','payments','salaryPayments','expenses','salaries','payrollStatements','payrollAdjustments'].includes(o.collection)));}
+function rsSensitiveConflict(o){return !!(o&&o.conflict&&(['STUDENT_DUPLICATE','ATTENDANCE_DUPLICATE','LINKED_REVIEW','PARTIAL_FINANCIAL'].includes(o.conflict.reason)||['attendance','teacherAttendance','students','subPayments','fees','payments','salaryPayments','expenses','salaries','payrollStatements','payrollAdjustments'].includes(o.collection)));}
 function rsCanUseServerConflict(o){return !rsSensitiveConflict(o)||['attendance','teacherAttendance'].includes(o.collection);}
 function rsResolve(opId,choice){
  if(!rsV2)return;
@@ -22805,12 +23192,31 @@ function rsResolve(opId,choice){
 }
 window.rsSyncResolve=rsResolve;
 window.rsSyncChooseBootstrap=rsChooseBootstrap;
-window.rsSyncNow=async function(){
- if(!rsV2){await rsSyncBoot();return;}
- if(rsV2.bootstrapPending){rsShowPanel();return;}
- rsV2RetryDelay=0;rsRetryUntil=0;
- if(!rsPendingCounts().ready)await rsSyncPull();else await rsSyncFlush();
- if(document.getElementById('rs-sync-v2-modal'))rsShowPanel();
+var r263Manual=null;
+window.rsSyncNow=function(){
+ if(r263Manual)return r263Manual;
+ r263Manual=(async function(){
+  var owner=rsOwnerId(),start=performance.now();
+  async function idle(){
+   while(rsV2Busy||rsV2Booting||r263Saving){
+    if(performance.now()-start>35000)return false;
+    await new Promise(r=>setTimeout(r,50));
+   }
+   return owner===rsOwnerId()&&rsCanCloud();
+  }
+  if(!rsV2&&!rsV2Booting)await rsSyncBoot();
+  if(!await idle()||!rsV2){toast('تعذّر إكمال المزامنة الآن. تحقق من الاتصال وحالة المزامنة');return false;}
+  if(rsV2.bootstrapPending){rsShowPanel();return false;}
+  rsV2RetryDelay=0;rsRetryUntil=0;
+  if(!rsPendingCounts().ready&&!(await rsSyncPull()))return false;
+  while(rsPendingCounts().ready){
+   if(document.visibilityState==='hidden'||performance.now()-start>35000||!await idle())return false;
+   await rsSyncFlush();
+   if(!await idle()||rsV2Err)return false;
+  }
+  return !rsPendingCounts().total;
+ })().finally(()=>{r263Manual=null;if(rsV2&&document.getElementById('rs-sync-v2-modal'))rsShowPanel();});
+ return r263Manual;
 };
 window.sdRefreshSync=async function(){
  if(!rsV2&&!rsV2Booting)await rsSyncBoot();
@@ -22879,11 +23285,17 @@ window.rsSyncDetails=rsShowPanel;
 window.rsSyncDownloadLocal=function(){
  try{var payload={exportedAt:new Date().toISOString(),ownerId:rsOwnerId(),local:rsClone(data),pending:rsV2?rsClone(rsV2.queue):[],serverBaseline:rsV2?rsClone(rsV2.base):null};
   var blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
-  a.href=url;a.download='rasid-sync-local-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(function(){URL.revokeObjectURL(url);},5000);
+  a.href=url;a.download='rasid-sync-local-backup-'+today()+'.json';a.click();setTimeout(function(){URL.revokeObjectURL(url);},5000);
  }catch(e){try{toast('تعذّر تصدير النسخة: '+e.message);}catch(ex){}}
 };
+window.r263ReceiptPending=function(kind,id){
+ if(kind==='sub-unlogged'||!_supabase)return false;
+ var col=kind==='sub'?'subPayments':'payments';
+ return !rsV2||rsV2.bootstrapPending||rsV2.queue.some(o=>o.collection===col&&String(o.id)===String(id))||
+  !(rsV2.base?.[col]||[]).some(p=>String(p.id)===String(id));
+};
 window.rsSyncV2Debug=function(){if(!rsV2)return null;var c=rsPendingCounts();return {pending:c.total,ready:c.ready,conflicts:c.conflicts,active:c.active,revision:rsV2.revision,initialized:!rsV2.bootstrapPending,batchSize:rsV2BatchSize,realtime:rsLive,retryDelay:rsV2RetryDelay};};
-window.rsSyncProtectLogout=function(){
+window.rsSyncProtectLogout=function(){if(r263Saving){toast('انتظر اكتمال الحفظ');return false;}
  return new Promise(function(resolve){
   var snap;
   try{snap=JSON.stringify(data);localStorage.setItem('institute_v4',snap);
@@ -22909,7 +23321,7 @@ window.rsSyncDownloadRecovery=function(){
   try{
    var blob=new Blob([JSON.stringify({exportedAt:new Date().toISOString(),warning:'PRIVATE: contains institute records',records:all},null,2)],{type:'application/json'});
    var url=URL.createObjectURL(blob),link=document.createElement('a');
-   link.href=url;link.download='rasid-local-recovery-'+new Date().toISOString().slice(0,10)+'.json';link.click();
+   link.href=url;link.download='rasid-local-recovery-'+today()+'.json';link.click();
    setTimeout(function(){URL.revokeObjectURL(url);},5000);
   }catch(e){alert('تعذر تصدير النسخ: '+e.message);}
  }
@@ -23050,6 +23462,14 @@ window.addEventListener('offline',function(){var m=document.getElementById('moda
 var rsOldSave=window.save;
 window.save=function(){
  var result=rsOldSave.apply(this,arguments);
+ if(result!==false&&r263Pending){
+   var pending=r263Pending;
+   pending.then(ok=>{if(ok)r263Journal();});
+   return result;
+ }
+ return r263Journal(result);
+};
+function r263Journal(result){
  if(result===false)return result;
  if(rsDeviceRange&&data.nextId){
   var high=rsDeviceRange;
@@ -23068,6 +23488,7 @@ var rsV2StaffTicketTask=null,rsV2DeferredBootTimer=null;
 var rsLoginSnapshot=null;
 var rsOldStart=window.startApp;
 window.startApp=async function(){
+ if(window.r263Blocked)return false;
  if(_staffLoadedFromRpc)rsIdRange();
  rsLoginSnapshot=_staffLoadedFromRpc?rsClone(data):null;
  var r=await rsOldStart.apply(this,arguments);
@@ -23145,7 +23566,10 @@ setTimeout(rsPaint,0);
 })();
 
 </script>
-<script id="rs-sub-monitor-rollover">(function(){var day=rsSubDay();function check(){if(typeof _appReady==='undefined'||!_appReady)return;var next=rsSubDay();if(next===day)return;var old=day;day=next;if(currentPage==='dashboard'||currentPage==='students'||currentPage==='subscriptions-monitor')renderCurrentPage();else if(currentPage==='attendance'){var el=document.getElementById('att-date');if(el&&el.value===old&&!Object.keys(attState||{}).length){el.value=next;attDateChanged();}else renderAttendance();}}window.addEventListener('focus',check);document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')check();});setInterval(check,60000);})();</script>
+<script id="rs-sub-monitor-rollover">(function(){var day=rsSubDay();function check(){if(typeof _appReady==='undefined'||!_appReady)return;var next=rsSubDay();if(next===day)return;var old=day;day=next;var roster=document.getElementById('att-date');
+if(currentPage!=='attendance'&&roster&&roster.value===old&&!rsAttendanceDraft){roster.value=next;attState={};rsRosterDate='';_rsStudentAttTimeState={};_rsStudentAttTimeDate='';}
+var teachers=document.getElementById('tatt-date');if(teachers&&teachers.value===old&&!document.querySelector('.modal-overlay.open')){teachers.value=next;tAttDateChanged();}
+if(currentPage==='dashboard'||currentPage==='students'||currentPage==='subscriptions-monitor')renderCurrentPage();else if(currentPage==='attendance'){var el=document.getElementById('att-date');if(el&&el.value===old&&!rsAttendanceDraft){el.value=next;attDateChanged();}else {renderAttendance();if(rsAttendanceDraft)toast('بدأ يوم جديد. بقي تاريخ الحضور السابق لحفظ تعديلاتك.');}}}window.addEventListener('focus',check);document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')check();});setInterval(check,60000);})();</script>
 <style id="rs-mobile-dashboard-style">
 #rs-md-home,#rs-md-details-toggle{display:none}
 #rs-md-legacy{display:contents}
@@ -23290,5 +23714,78 @@ function rsUnWaFilter(){var tab=rsUnWaActive(),panel=document.getElementById('wa
 function rsUnWaCards(tab){var p=document.getElementById('wa-tab-'+tab);if(!p)return;p.querySelectorAll('.wa-card').forEach(function(c){if(c.querySelector(':scope > .rs-un-wa-actions'))return;var first=c.firstElementChild;if(!first)return;first.classList.add('rs-un-wa-info');var actions=document.createElement('div');actions.className='rs-un-wa-actions';Array.from(c.childNodes).slice(Array.from(c.childNodes).indexOf(first)+1).forEach(function(n){actions.appendChild(n);});if(actions.textContent.trim()||actions.children.length)c.appendChild(actions);});if(rsUnWaActive()===tab)rsUnWaFilter();}
 (function(){var old=renderWaTab,subs=renderSubsTab;renderWaTab=function(tab){var r=old.apply(this,arguments);rsUnWaCards(tab);return r;};renderSubsTab=function(){var r=subs.apply(this,arguments);rsUnWaCards('subs');return r;};})();
 
+</script>
+<script>
+function r264Scan(d,sync){
+ const groups=new Map(),people=new Map(),teachers=new Map(),fees=new Map(),totals=new Map(),names=new Map(),seen=new Set(),paid=new Map(),possible=new Set();
+ function issue(group,msg){if(!groups.has(group))groups.set(group,[]);groups.get(group).push(msg)}
+ function date(v,label,optional=false){if((!optional||v)&&!rfDate(v))issue('تواريخ تحتاج مراجعة',label+' · '+(v||'بلا تاريخ'))}
+ const person=id=>people.get(String(id))||'طالب رقم '+id;
+ for(let s of d.students||[]){
+  const k=rsStudentNameKey(s),id=String(s.id),label=[s.fname,s.lname].join(' ')+'  (#'+id+')';
+  if(!k||names.has(k)||people.has(id))issue('أسماء أو أرقام متكررة',label+' · '+(names.get(k)||'تحقق من الهوية'));
+  names.set(k,label);people.set(id,label);
+  date(s.subStart,label,true);date(s.subEnd,label,true);
+  if(s.subStart&&s.subEnd&&s.subStart>s.subEnd)issue('تواريخ تحتاج مراجعة',label+' · نهاية الاشتراك قبل بدايته');
+ }
+ for(let t of d.teachers||[])teachers.set(String(t.id),[t.fname,t.lname].join(' '));
+ for(let f of d.fees||[]){
+  fees.set(String(f.id),f);date(f.dueDate,'استحقاق الرسم '+f.id,true);
+  if(!people.has(String(f.studentId)))issue('رسوم غير مرتبطة','رسم رقم '+f.id);
+ }
+ for(let [bucket,list] of [['اشتراك',cxPayments(d)],['رسم',d.payments||[]]])for(let p of list){
+  let sid=String(p.studentId),fid=String(p.feeId),title=person(sid)+' · '+bucket+' #'+p.id,fee=fees.get(fid);
+  if(!people.has(sid)||bucket==='رسم'&&(!fee||String(fee.studentId)!==sid))issue('دفعات غير مرتبطة',title);
+  date(p.date,title);
+  let amount=rfAmount(p.amount);
+  if(amount===null||!amount){issue('مبالغ غير صالحة',title);continue}
+  let a=bucket==='رسم'?paid:totals,id=bucket==='رسم'?fid:sid;
+  a.set(id,(a.get(id)||0)+amount);
+  let sig=[bucket,id,p.date,amount].join('|');
+  if(possible.has(sig))issue('دفعات متشابهة قد تكون مستقلة',title+' · '+p.date+' · '+fmt(amount));
+  possible.add(sig);
+ }
+ for(let [id,f] of fees)if((paid.get(id)||0)>Number(f.amount))issue('رسوم تتجاوز قيمتها',person(f.studentId)+' · رسم #'+id);
+ for(let s of d.students||[]){
+  let n=Number(s.subPaid||0),t=totals.get(String(s.id))||0;
+  if(n!==t||n<0||n>Number(s.subPrice||0))issue('فروقات الرصيد والإيصالات',person(s.id)+' · المسدّد '+fmt(n)+' · صافي الإيصالات '+fmt(t));
+ }
+ for(let k of ['attendance','teacherAttendance','results']){
+  let isTeacher=k==='teacherAttendance',dict=isTeacher?teachers:people;
+  for(let r of d[k]||[]){
+   let id=String(isTeacher?r.teacherId:r.studentId),name=(dict.get(id)||'#'+id)+' · '+(isTeacher?'دوام مدرس':k==='results'?'نتيجة':'حضور طالب');
+   if(!dict.has(id))issue('سجلات دون ملف مرتبط',name+' · '+r.date);
+   date(r.date,name);
+   if(k==='results')continue;
+   let z=k+'|'+id+'|'+r.date;
+   if(seen.has(z))issue('حضور مكرر',name+' · '+r.date);
+   seen.add(z);
+  }
+ }
+ for(let x of d.expenses||[])date(x.date,'مصروف #'+x.id);
+ if(sync&&sync.pending)issue('المزامنة','قيد الانتظار أو المراجعة '+sync.pending+' · منها تعارضات '+sync.conflicts);
+ return groups;
+}
+function r264Inspect(){
+ if(!Perms.isOwner()||_employeeEntryMode)return;
+ document.getElementById('inspect264')?.remove();
+ let modal=document.createElement('dialog');modal.id='inspect264';modal.dir='rtl';
+ modal.style.cssText='margin:auto;width:min(94vw,570px);max-height:85dvh;overflow:auto;background:var(--secondary,#171c22);color:var(--text,#eee);border:1px solid #cba05477;border-radius:21px;padding:18px;line-height:1.8';
+ modal.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px;color:var(--gold)">سلامة البيانات</b><button class="btn btn-outline btn-sm" onclick="this.closest(\'dialog\').close()">إغلاق</button></div><p style="margin:10px 0;font-size:13px">فحص نسخة هذا الجهاز فقط. قد تعكس الفروقات أرصدة قديمة أو دفعات مستقلة. راجع الإيصالات قبل إجراء أي تصحيح.</p>';
+ const sync=window.rsSyncV2Debug?.(),results=r264Scan(data,sync);
+ const line=(p,t)=>{let row=document.createElement('p');row.style.cssText='overflow-wrap:anywhere;font-size:13px;margin:8px 0';row.textContent=t;p.append(row)};
+ line(modal,'عدد الطلبة '+data.students.length+' · سجلات الحضور '+(data.attendance.length+data.teacherAttendance.length));
+ if(!results.size)line(modal,'لم تظهر ملاحظات ضمن الفحوص المحلية.');
+ if(!sync?.initialized)line(modal,'حالة المزامنة غير متاحة حالياً.');
+ for(let [label,list] of results){
+  let d=document.createElement('details'),sum=document.createElement('summary'),more=document.createElement('button'),offset=0;
+  d.style.cssText='padding:12px 4px;border-top:1px solid #8994a433';sum.style.cssText='cursor:pointer;font-weight:700';sum.textContent=label+' ('+list.length+')';d.append(sum);
+  function page(){more.remove();for(let x of list.slice(offset,offset+20))line(d,x);offset+=20;if(offset<list.length)d.append(more)}
+  more.className='btn btn-outline btn-sm';more.textContent='عرض المزيد';more.onclick=page;d.ontoggle=()=>{if(d.open&&!offset)page()};modal.append(d);
+ }
+ let btn=document.createElement('button');btn.className='btn btn-gold';btn.style.cssText='margin-top:14px;width:100%';btn.textContent='إعادة الفحص';btn.onclick=r264Inspect;modal.append(btn);
+ if(sync?.pending){let q=document.createElement('button');q.className='btn btn-outline';q.style.cssText=btn.style.cssText;q.textContent='مراجعة المزامنة';q.onclick=()=>{modal.close();rsSyncDetails()};modal.append(q)}
+ document.body.append(modal);modal.onclose=()=>modal.remove();modal.showModal();
+}
 </script>
 </body></html>
