@@ -9521,7 +9521,7 @@ function openStudentProfile(id,refreshOnly) {
   profileHtml += '<button class="btn btn-info btn-sm" onclick="openEditStudent(' + id + ')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> تعديل</button>';
   profileHtml += rsStudentSubRenewButton(s)+ruButton(s);
   if(!s.subCancelled&&cxAllowed()&&(s.subPrice||s.subStart||s.subEnd))profileHtml+='<button type="button" class="btn btn-danger btn-sm" onclick="cxDialog('+Number(s.id)+')">إلغاء الاشتراك</button>';
-  profileHtml += rsSubFreezeHistoryHTML(s)+sdButton(s.id)+(sdAllowed()?'<small style="width:100%;text-align:center;color:var(--muted)">راصد · إصدار <bdi>R25</bdi></small>':'');
+  profileHtml += rsSubFreezeHistoryHTML(s)+sdButton(s.id)+(sdAllowed()?'<small style="width:100%;text-align:center;color:var(--muted)">راصد · إصدار <bdi>R26</bdi></small>':'');
   profileHtml += '<button class="btn btn-gold btn-sm" onclick="openAddViolationModal(' + id + ')" style="display:inline-flex;align-items:center;gap:5px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/></svg> مخالفة</button>';
   profileHtml += '<button class="btn btn-purple btn-sm" onclick="openBehModal(' + id + ')" style="display:inline-flex;align-items:center;gap:5px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> تقييم</button>';
   if (s.parentPhone) profileHtml += '<button class="btn btn-wa btn-sm" onclick="sendCustomWAStudent(' + id + ')"> واتساب</button>';
@@ -21835,9 +21835,9 @@ function rsV2PullSoon(delay){
  rsV2PullTimer=setTimeout(function(){
   rsV2PullTimer=null;
   // Multiple focus/visibility/realtime events often arrive together.
-  if(rsV2Busy){rsV2PullSoon(800);return;}
-  var wait=2000-(Date.now()-rsV2LastPull);if(wait>0){rsV2PullSoon(wait+20);return;}
-  if(rsPendingCounts().ready){rsSchedule(350);return;}
+  if(rsV2Busy){rsV2PullSoon(180);return;}
+  var wait=450-(Date.now()-rsV2LastPull);if(wait>0){rsV2PullSoon(wait+20);return;}
+  if(rsPendingCounts().ready){rsSchedule(80);return;}
   rsSyncPull();
  },delay===undefined?750:delay);
 }
@@ -22106,7 +22106,7 @@ function rsPaint(){
  if(!navigator.onLine)b.textContent='غير متصل · محفوظ على الجهاز';
  else if(rsV2Err)b.textContent='⚠ المزامنة متوقفة — راجع التفاصيل';
  else if(rsV2&&rsV2.bootstrapPending)b.textContent='⚠ اختلاف نسخ — مراجعة مطلوبة';
- else if(counts.ready)b.textContent='☁ البيانات جاهزة • مزامنة بالخلفية'+(counts.conflicts?' ⚠ مراجعة':'');
+ else if(counts.ready)b.textContent='☁ قيد الإرسال · '+counts.ready+(counts.conflicts?' ⚠ '+counts.conflicts:'');
  else if(counts.conflicts)b.textContent='⚠ '+counts.conflicts+' تعارض يحتاج مراجعة';
  else if(profilePending)b.textContent='☁ معلومات المعهد محفوظة محلياً — بانتظار تأكيد الخادم';
  else if(rsV2Busy)b.textContent='☁ التحقق من السحابة';
@@ -22123,8 +22123,10 @@ function rsShowPanel(){
   modal.onclick=function(e){if(e.target===modal)modal.remove();};document.body.appendChild(modal);
  }
  var queue=rsV2&&rsV2.queue||[],h='<div style="background:var(--surface,#1b1e24);color:var(--text,#eee);border:1px solid var(--border,#333);border-radius:16px;padding:20px;max-width:520px;width:100%;max-height:82vh;overflow:auto;direction:rtl;box-shadow:0 14px 60px #0009">';
- h+='<div style="display:flex;justify-content:space-between;align-items:center"><b>حالة مزامنة راصد · R25</b><button type="button" onclick="document.getElementById(\'rs-sync-v2-modal\').remove()">✕</button></div>';
+ h+='<div style="display:flex;justify-content:space-between;align-items:center"><b>حالة مزامنة راصد · R26</b><button type="button" onclick="document.getElementById(\'rs-sync-v2-modal\').remove()">✕</button></div>';
  h+='<p style="font-size:12px">'+rsEsc(rsV2Err||(rsPendingCounts().conflicts?'توجد تغييرات تحتاج مراجعتك. بقية السجلات تتزامن بشكل مستقل.':rsV2Notice)||'تُحفظ العمليات محلياً ثم تُعتمد على الخادم حسب إصدار كل سجل.')+'</p>';
+ var last='';try{if(rsV2)last=localStorage.getItem('rasid_backup_v3_sync_'+rsV2.ownerId);}catch(e){}
+ h+='<div style="font-size:12px">استقبال التحديثات · '+(!navigator.onLine?'غير متصل':rsLive?'مباشر':'فحص دوري')+'<br>آخر مزامنة مكتملة على الجهاز · '+rsEsc(last?rb3Date(last):'بانتظار التأكيد')+'</div>';
  if(rsV2&&rsV2.updatedAt&&Number.isFinite(Date.parse(rsV2.updatedAt)))h+='<div style="font-size:12px">آخر تعديل سحابي معروف · '+rsEsc(new Date(rsV2.updatedAt).toLocaleString('ar-IQ',{timeZone:'Asia/Baghdad'}))+'</div>';
  if(rsV2&&rsV2.bootstrapPending){h+='<p style="color:#efb84d;font-size:12px">اختلفت البيانات المحلية عن نسخة السحابة عند تشغيل نظام المزامنة للمرة الأولى. احتفظنا بنسخة استرداد ولم نفرض اختياراً صامتاً.</p>';
   h+='<button type="button" onclick="rsSyncChooseBootstrap(\'safe\')" style="padding:8px">دمج آمن دون حذف سجلات</button>';
@@ -22416,11 +22418,24 @@ function rsAdoptRemote(raw, skipProfileKey){
  return true;
 }
 // Backlog-safe sequential writer: never run concurrent snapshot writers.
-var rsV2BatchSize=25,rsV2RetryDelay=0;
+var rsV2BatchSize=40,rsV2RetryDelay=0,rsNextWrite=0,rsRetryUntil=0,rsFastRuns=0;
+function rsBackoff(){
+ var limited=/429|rate.limit|too many requests/i.test(rsV2Err);
+ rsV2RetryDelay=Math.min(limited?60000:15000,Math.max(limited?10000:1000,rsV2RetryDelay*2));
+ rsRetryUntil=Date.now()+rsV2RetryDelay+Math.floor(Math.random()*200);
+}
 function rsSchedule(delay){
- if(!rsV2||rsV2.bootstrapPending||document.visibilityState==='hidden')return;
- if(!rsPendingCounts().ready)return; // Conflicts require a person; no endless retry loop.
- clearTimeout(rsV2Timer);rsV2Timer=setTimeout(function(){rsV2Timer=null;rsSyncFlush();},delay===undefined?900:delay);
+ if(!rsV2||rsV2.bootstrapPending||document.visibilityState==='hidden'||!rsCanCloud()||!rsPendingCounts().ready)return;
+ var due=Math.max(rsRetryUntil,Date.now()+(delay===undefined?150:delay));
+ if(rsV2Timer&&rsNextWrite<=due&&rsNextWrite>=rsRetryUntil)return;
+ clearTimeout(rsV2Timer);rsNextWrite=due;
+ var state=rsV2;
+ rsV2Timer=setTimeout(function(){
+  rsV2Timer=null;
+  if(state!==rsV2||!rsPendingCounts().ready)return;
+  if(Date.now()<rsRetryUntil){rsSchedule(0);return;}
+  rsSyncFlush();
+ },Math.max(0,due-Date.now()));
 }
 function rsBuildBatch(){
  var q=rsV2.queue||[], batch=[], limit=Math.max(1,rsV2BatchSize);
@@ -22428,6 +22443,12 @@ function rsBuildBatch(){
  var uncertain=q.find(function(o){return o.dispatched&&o.requestId&&!o.conflict&&!o.inFlight;});
  if(uncertain)return q.filter(function(o){return o.requestId===uncertain.requestId&&!o.conflict&&!o.inFlight;});
  var groups=rsLinkedGroups(q,rsV2.base);
+ // Keep dependency-sensitive creates/deletes in original order. Reserve every fourth batch for FIFO.
+ if(q.length>limit && rsFastRuns<3 && !q.some(o=>o.action==='delete'||(o.action==='add'&&!['attendance','teacherAttendance','subPayments','payments'].includes(o.collection)))){
+  function urgent(g){return g.some(o=>['attendance','teacherAttendance','subPayments','payments','salaryPayments'].includes(o.collection));}
+  groups.sort((a,b)=>Number(urgent(b))-Number(urgent(a)));
+  rsFastRuns++;
+ }else rsFastRuns=0;
  groups.forEach(function(group){
   if(group.some(function(o){return o.conflict||o.inFlight;})){
    group.forEach(function(o){if(!o.conflict&&!o.inFlight)o.conflict={reason:'LINKED_REVIEW',message:'عملية مالية مرتبطة بسجل يحتاج مراجعة؛ لم تُرسل منفردة'};});return;
@@ -22482,17 +22503,17 @@ async function rsSyncPull(){
  rsV2Busy=false;rsPaint();rb3PaintSync();
  // A save made during an awaited pull may have lost its timer to rsV2Busy.
  // Always re-arm ready writes once the pull releases the synchronization lock.
- if(rsPendingCounts().ready)rsSchedule(rsV2Err?3000:200);
+ if(rsPendingCounts().ready)rsSchedule(rsV2Err?1000:60);
  return rb3PullConfirmed;
 }
 async function rsSyncFlush(){
  if(!rsV2||rsV2.bootstrapPending||!rsCanCloud()||document.visibilityState==='hidden')return;
- if(rsV2Busy){rsSchedule(700);return;}
+ if(rsV2Busy){rsSchedule(180);return;}
  var preflight=(rsV2.queue||[]).some(o=>!o.conflict&&!o.dispatched&&['attendance','teacherAttendance','subPayments','payments','salaryPayments','payrollAdjustments','students','teachers','results'].includes(o.collection));
  if(preflight&&!rsV2.queue.some(o=>o.dispatched&&!o.conflict)){
   var state=rsV2, owner=rsOwnerId();rsV2Busy=true;
   try{var latest=await rsRpc('rasid_sync_pull',rsArgs());if(rsV2!==state||rsOwnerId()!==owner)return;if(!rsAdoptRemote(latest))throw new Error('تعذّر التحقق من آخر تغييرات الأجهزة');}
-  catch(e){rsV2Err=String(e.message||e);rsSchedule(3000);rsPaint();return;}
+  catch(e){if(state!==rsV2||owner!==rsOwnerId())return;rsV2Err=String(e.message||e);rsBackoff();rsSchedule(0);rsPaint();return;}
   finally{rsV2Busy=false;}
  }
  var batch=rsBuildBatch();
@@ -22541,7 +22562,7 @@ async function rsSyncFlush(){
    // in persistent storage even if a malformed snapshot cannot be adopted.
    rsStoreState();rsV2Err='تعذّر تحديث نسخة الجهاز من الرد؛ البيانات المحلية محفوظة';
   }
-  rsV2RetryDelay=0;
+  rsV2RetryDelay=0;rsRetryUntil=0;
   var elapsed=Date.now()-start;
   // Adaptive batch size: never exceed 40 operations against the JSONB server.
   if(acceptedCount && elapsed<2000)rsV2BatchSize=Math.min(40,rsV2BatchSize+5);
@@ -22556,7 +22577,7 @@ async function rsSyncFlush(){
   }else{
    // Timeout/offline is not rejection. Re-send exact same UUID later;
    // the server idempotency ledger prevents double payment operations.
-   rsV2RetryDelay=rsV2RetryDelay?Math.min(60000,Math.round(rsV2RetryDelay*1.8)):3000;
+   rsBackoff();
   }
   rsStoreState();
  }
@@ -22565,23 +22586,52 @@ async function rsSyncFlush(){
  if(ready){
   // If a batch succeeded, do not impose the old 5-second wait per batch.
   // On a real error, back off to avoid overloading a slow Supabase project.
-  rsSchedule(rsV2RetryDelay||((acceptedCount||hadValidResponse)?200:1200));
+  rsSchedule(rsV2RetryDelay||((acceptedCount||hadValidResponse)?60:1200));
  }
 }
 
+var rsLive=false,rsWatchGen=0,rsReconnect=null,rsWatchDelay=5000;
+function rsStopWatch(){
+ rsWatchGen++;rsLive=false;
+ clearInterval(rsV2Interval);rsV2Interval=null;
+ clearTimeout(rsReconnect);rsReconnect=null;
+ var old=rsV2Realtime;rsV2Realtime=null;
+ if(old)try{Promise.resolve(_supabase.removeChannel(old)).catch(function(){});}catch(e){}
+}
 function rsStartWatch(){
-  // Poll on old clients if Realtime is unavailable; one source of truth remains the RPC.
-  if(rsV2Interval)clearInterval(rsV2Interval);
-  rsV2Interval=setInterval(function(){if(document.visibilityState==='visible')rsV2PullSoon(600);},20000);
-  // Realtime provides fast refresh, not required for correctness.
-  try{
-   if(_supabase && _supabase.channel){
-    if(rsV2Realtime)try{_supabase.removeChannel(rsV2Realtime);}catch(e){}
-    rsV2Realtime=_supabase.channel('rasid-v2-'+rsOwnerId().slice(0,28))
-      .on('postgres_changes',{event:'UPDATE',schema:'public',table:'app_backups',filter:'user_id=eq.'+rsOwnerId()},function(){rsV2PullSoon(1100);})
-      .subscribe();
-   }
-  }catch(e){}
+ rsStopWatch();
+ var gen=rsWatchGen,owner=rsOwnerId(),state=rsV2;
+ function current(){return gen===rsWatchGen&&state===rsV2&&owner===rsOwnerId();}
+ function poll(){
+  clearInterval(rsV2Interval);
+  rsV2Interval=setInterval(function(){
+   if(current()&&document.visibilityState==='visible'&&rsCanCloud()&&!rsV2Busy)rsV2PullSoon(40);
+  },rsLive?20000:5000);
+ }
+ function reconnect(){
+  if(!current()||rsReconnect)return;
+  rsReconnect=setTimeout(function(){
+   rsReconnect=null;if(!current()||rsLive)return;
+   if(!rsCanCloud()||document.visibilityState==='hidden'){reconnect();return;}
+   rsWatchDelay=Math.min(60000,rsWatchDelay*2);rsStartWatch();
+  },rsWatchDelay);
+ }
+ function status(v){
+  if(!current())return;
+  if(v==='SUBSCRIBED'){
+   clearTimeout(rsReconnect);rsReconnect=null;rsWatchDelay=5000;
+   if(!rsLive){rsLive=true;poll();rsV2PullSoon(120);}
+  }else if(['CLOSED','CHANNEL_ERROR','TIMED_OUT'].includes(v)){
+   if(rsLive){rsLive=false;poll();}reconnect();
+  }
+ }
+ poll();
+ try{
+  if(!_supabase||!_supabase.channel)return;
+  rsV2Realtime=_supabase.channel('rasid-v2-'+owner.slice(0,28)+'-'+gen);
+  rsV2Realtime.on('postgres_changes',{event:'UPDATE',schema:'public',table:'app_backups',filter:'user_id=eq.'+owner},function(){if(current())rsV2PullSoon(100);}).subscribe(status);
+  if(!rsLive)reconnect();
+ }catch(e){status('CHANNEL_ERROR');}
 }
 async function rsSyncBoot(){
  if(rsV2Booting||rsV2)return;
@@ -22758,7 +22808,7 @@ window.rsSyncChooseBootstrap=rsChooseBootstrap;
 window.rsSyncNow=async function(){
  if(!rsV2){await rsSyncBoot();return;}
  if(rsV2.bootstrapPending){rsShowPanel();return;}
- rsV2RetryDelay=0;
+ rsV2RetryDelay=0;rsRetryUntil=0;
  if(!rsPendingCounts().ready)await rsSyncPull();else await rsSyncFlush();
  if(document.getElementById('rs-sync-v2-modal'))rsShowPanel();
 };
@@ -22832,7 +22882,7 @@ window.rsSyncDownloadLocal=function(){
   a.href=url;a.download='rasid-sync-local-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(function(){URL.revokeObjectURL(url);},5000);
  }catch(e){try{toast('تعذّر تصدير النسخة: '+e.message);}catch(ex){}}
 };
-window.rsSyncV2Debug=function(){if(!rsV2)return null;var c=rsPendingCounts();return {pending:c.total,ready:c.ready,conflicts:c.conflicts,active:c.active,revision:rsV2.revision,initialized:!rsV2.bootstrapPending,batchSize:rsV2BatchSize,retryDelay:rsV2RetryDelay};};
+window.rsSyncV2Debug=function(){if(!rsV2)return null;var c=rsPendingCounts();return {pending:c.total,ready:c.ready,conflicts:c.conflicts,active:c.active,revision:rsV2.revision,initialized:!rsV2.bootstrapPending,batchSize:rsV2BatchSize,realtime:rsLive,retryDelay:rsV2RetryDelay};};
 window.rsSyncProtectLogout=function(){
  return new Promise(function(resolve){
   var snap;
@@ -23055,9 +23105,9 @@ window.doEmployeeLogin=async function(){
 var rsOldEmployeeExit=window.employeeExitToLogin;
 window.employeeExitToLogin=function(){
  try{sessionStorage.removeItem('rasid_sync_staff_token');}catch(e){}
- if(rsV2Interval){clearInterval(rsV2Interval);rsV2Interval=null;}
- if(rsV2PullTimer){clearTimeout(rsV2PullTimer);rsV2PullTimer=null;}
- if(rsV2Realtime){try{_supabase.removeChannel(rsV2Realtime);}catch(e){}rsV2Realtime=null;}
+ rsStopWatch();rsWatchDelay=5000;rsRetryUntil=rsV2RetryDelay=rsFastRuns=0;
+ clearTimeout(rsV2Timer);rsV2Timer=null;
+ clearTimeout(rsV2PullTimer);rsV2PullTimer=null;
  rsV2=null;return rsOldEmployeeExit.apply(this,arguments);
 };
 function rsV2Resume(){
@@ -23067,11 +23117,11 @@ function rsV2Resume(){
  if(rsV2.bootstrapPending)return;
  // Only push on resume if there are pending operations. Otherwise request a
  // debounced pull. Never start two large RPCs on focus+visibilitychange.
- if(rsV2.queue && rsV2.queue.some(function(o){return !o.conflict;}))rsSchedule(250);
- else rsV2PullSoon(650);
+ if(rsV2.queue && rsV2.queue.some(function(o){return !o.conflict;}))rsSchedule(80);
+ else rsV2PullSoon(120);
 }
 window.addEventListener('offline',rsPaint);
-window.addEventListener('online',rsV2Resume);
+window.addEventListener('online',function(){if(rsV2&&rsV2Interval&&!rsLive&&rsCanCloud())rsStartWatch();rsV2Resume();});
 window.addEventListener('focus',rsV2Resume);
 document.addEventListener('visibilitychange',function(){
  // The pending queue was persisted at mutation time. Starting RPCs while a
