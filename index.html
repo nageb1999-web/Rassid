@@ -2924,7 +2924,18 @@ window.r263Blocked=false;
  }).catch(fallback);else fallback();
  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 })();
-</script></head>
+</script><style>
+.ac-card{box-sizing:border-box;min-width:0;width:100%;margin:14px 0;padding:12px;border:1px solid var(--border);border-radius:16px;text-align:right;font-size:13px;line-height:1.8;background:var(--card2);overflow-wrap:anywhere}
+.ac-card summary{cursor:pointer;padding:7px 0;color:var(--gold);font-weight:700}
+.ac-line{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;column-gap:8px;margin:5px 0}
+.ac-line>bdi{font-size:14px;font-weight:800}
+.ac-line:first-of-type>bdi{color:var(--gold);font-size:17px}
+.ac-grid{display:grid;grid-template-columns:1fr .65fr 1.25fr 1.25fr;font-size:12px;max-height:310px;overflow:auto;align-items:stretch;text-align:center;font-variant-numeric:tabular-nums}
+.ac-grid>*{padding:6px 1px;border-bottom:1px solid var(--border);min-width:0}
+.ac-grid>:nth-child(-n+4),.ac-help{font-size:11px;color:var(--muted)}
+.ac-help{margin-top:8px}
+.ac-note,.ac-note summary{color:var(--warning);font-size:12px}
+</style></head>
 <body>
 
 <!-- ══ شاشة التحميل عند فحص الجلسة ══ -->
@@ -4438,7 +4449,7 @@ window.r263Blocked=false;
  <div class="modal">
  <h3><span style="display:inline-flex;align-items:center;gap:6px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg> إضافة نتيجة</span></h3>
  <div class="form-group"><label>الطالب</label><select id="r-student" onchange="onResultStudentChange()"></select></div>
- <div class="form-group"><label for="r-exam-day">تاريخ الاختبار</label><input type="date" id="r-exam-day" onchange="updateAttempt()" required></div>
+ <div class="form-group"><label for="r-exam-day">تاريخ الاختبار</label><input type="date" id="r-exam-day" oninput="updateAttempt()" onchange="updateAttempt()" required></div>
  <div class="form-group"><label>نوع المهمة</label><select id="r-type" onchange="updateAttempt()"></select></div>
  <div class="form-group"><label>المادة</label><select id="r-subject" onchange="updateAttempt();raAssign()"><option value="">-- اختر الطالب أولاً --</option></select></div>
  <div class="form-row">
@@ -5732,7 +5743,21 @@ function waPhone(phone) {
 }
 function starsHtml(n) {return (n ? ''.repeat(n) : '') + ''.repeat(5 - (n || 0));}
 function getBeh(sid) {_ensureIdx();var arr = _dataIdx.beh[sid];if (!arr || !arr.length) return null;var best = arr[0];for (var i = 1; i < arr.length; i++) {if (arr[i].id > best.id) best = arr[i];}return best;}
-function getAttemptNum(sid, subject, type) {return data.results.filter(function (r) {return r.studentId === sid && r.subject === subject && r.type === type;}).length + 1;}
+// Daily sequence derived from exam dates, including historical entries.
+function dailyAttemptKey(r){
+ const day=rfDate(r.date),subject=String(cleanSubjectName(r.subject)||'').trim(),type=String(r.type||'').trim();
+ if(!day||!subject||!type||!Number(r.studentId))return null;
+ return JSON.stringify([Number(r.studentId),subject,type==='إعادة'?'امتحان':type,day]);
+}
+function dailyAttemptRows(sid,subject,type,day){
+ const key=dailyAttemptKey({studentId:sid,subject,type,date:day});
+ if(!key)return [];
+ const rows=Perms.isScoped()?Perms.scopeResults(data.results):data.results;
+ return rows.filter(x=>dailyAttemptKey(x)===key).sort(r263Order);
+}
+function getAttemptNum(sid,subject,type,day){
+ return dailyAttemptRows(sid,subject,type,day===undefined?today():day).length+1;
+}
 
 // ══════════════════════════════════════════════
 // NAVIGATION
@@ -8688,6 +8713,184 @@ function rfPayrollPanel(el,node,r,s,p){
  if(p.overpaid)node('div','سلف أو دفعات تتجاوز المكتسب حاليًا: '+fmt(p.overpaid)+' — تُسوّى لكل مدرس وشهر على حدة.',section,'rf-warning');rfPayrollNotes(p).forEach(function(w){node('div',w,section,'rf-warning');});
 }
 
+// Read-only allocation, inclusive civil dates. Never write derived figures to the sync queue.
+function acDay(v){
+ if(!rfDate(v))throw Error('تاريخ ناقص أو غير صالح');
+ return Date.parse(v+'T00:00:00Z')/86400000;
+}
+function acAmount(v){
+ const n=rfAmount(v);
+ if(!Number.isSafeInteger(n))throw Error('راجع مبلغ القسط بالدينار');
+ return n;
+}
+function acEmpty(){return {days:0,total:0,earned:0,adjust:0};}
+function acCalc(s,lo,hi,now){
+ const months=new Map(),used=new Set(),ice=rsSubFreezeHistory(s),logs=cxLog(s);
+ let held=0,prior=-Infinity,ci=0;
+ function row(day){
+  const key=new Date(day*86400000).toISOString().slice(0,7);
+  if(!months.has(key))months.set(key,acEmpty());
+  return months.get(key);
+ }
+ function adjust(day,n){
+  if(!n||day<lo||day>hi)return;
+  const x=row(day);x.total+=n;x.adjust+=n;if(day<=now)x.earned+=n;
+ }
+ const cycles=rsSubPast(s).slice();
+ if(s.subCancelled){
+  if(rsCyclePrice(s)!==0)throw Error('رصيد الإلغاء غير مطابق');
+ }else cycles.push(rsCycleRecord(s));
+ for(const [index,c] of cycles.entries()){
+  const price=acAmount(c.price);
+  let stop=Infinity,cancelDay=Infinity;
+  if(c.cancelled){
+   const log=logs[ci++];
+   if(!log||!log.cycle||log.cycle.start!==c.start||log.cycle.end!==c.end||acAmount(log.retained)!==price)throw Error('راجع سجل الإلغاء');
+   cancelDay=stop=acDay(log.date);
+   adjust(stop,-acAmount(log.waived||0));
+   // On a same-day restart, assign that service day to the new cycle.
+   const nextCycle=cycles[index+1];
+   if(nextCycle){
+    let start=nextCycle.start,end=nextCycle.end;
+    for(let j=ice.length-1;j>=0;j--){
+     const f=ice[j];
+     if(f.resumedOn===start&&f.resumedEnd===end&&f.frozenOn>=log.date){start=f.previousStart;end=f.previousEnd;}
+    }
+    if(start===log.date)stop--;
+   }
+  }
+  if(!price&&(!ice.length||!c.start||!c.end))continue;
+  let a=acDay(c.start),b=acDay(c.end),pending=0;
+  if(a>b)throw Error('النهاية قبل البداية');
+  const spans=[];
+  for(let j=ice.length-1;j>=0;j--){
+   const f=ice[j];if(used.has(j))continue;
+   const closed=f.resumedOn&&f.resumedEnd;
+   if(c.cancelled&&acDay(f.frozenOn)>cancelDay)continue;
+   if(closed?f.resumedOn!==new Date(a*86400000).toISOString().slice(0,10):(c.cancelled?!f.resumedOn:!!f.resumedOn)||f.previousStart!==c.start||f.previousEnd!==c.end)continue;
+   const first=acDay(f.previousStart),last=acDay(f.previousEnd),freeze=acDay(f.frozenOn);
+   const rem=last-freeze+1;
+   if(first>freeze||rem<=0||rem!==Number(f.remainingDays))throw Error('راجع أيام التجميد');
+   if(closed){
+    if(freeze>a||acDay(f.resumedEnd)-a+1!==rem||b>acDay(f.resumedEnd))throw Error('راجع تاريخ الاستئناف');
+    spans.unshift([a,Math.min(stop,b)]);
+   }else{
+    if(f.resumedOn&&acDay(f.resumedOn)!==cancelDay)throw Error('راجع إغلاق التجميد');
+    if(!c.cancelled)pending=rem;
+   }
+   used.add(j);a=first;b=freeze-1;
+  }
+  spans.unshift([a,Math.min(stop,b)]);
+  const length=pending+spans.reduce((n,[u,v])=>n+Math.max(0,v-u+1),0);
+  if(!length){adjust(cancelDay,price);continue;}
+  if(!price)continue;
+  // Round cumulative boundaries so arbitrary adjacent slices always reconcile.
+  function value(n){
+   if(n<=0)return 0;
+   if(n>=length)return price;
+   if(price*length<4503599627370496)return Math.floor((price*n+Math.floor(length/2))/length);
+   return Number((BigInt(price)*BigInt(n)+BigInt(Math.floor(length/2)))/BigInt(length));
+  }
+  let offset=0;
+  for(const [u,v] of spans){
+   if(v<u)continue;
+   if(u<=prior)throw Error('تداخل في فترات الاشتراك');
+   prior=v;
+   if(v-u>36600)throw Error('راجع مدة الاشتراك');
+   const end=Math.min(hi,v);
+   for(let d=Math.max(lo,u);d<=end;){
+    const date=new Date(d*86400000);
+    date.setUTCMonth(date.getUTCMonth()+1,1);
+    const next=Math.min(end+1,date.getTime()/86400000);
+    const x=row(d),before=value(offset+d-u);
+    x.days+=next-d;x.total+=value(offset+next-u)-before;
+    if(d<=now)x.earned+=value(offset+Math.min(next,now+1)-u)-before;
+    d=next;
+   }
+   offset+=v-u+1;
+  }
+  held+=price-value(offset);
+ }
+ if(ci!==logs.length)throw Error('سجل إلغاء غير مكتمل');
+ if(ice.some((f,i)=>!used.has(i)&&!cycles.some(c=>!Number(c.price)&&(c.start===f.previousStart||c.start===f.resumedOn))))throw Error('تجميد غير مرتبط بفترة');
+ return {months,held};
+}
+function acBuild(students,r,withCash){
+ const today=rfBaghdadDay(),now=acDay(today),lo=r.from?acDay(r.from):-Infinity,hi=r.to?acDay(r.to):Infinity;
+ const months=new Map(),issues=[],cash=new Map(),seen=new Set(),counts=new Map();
+ const out={months,issues,today,held:0,total:0,earned:0,advance:0,unknown:0,adjust:0};
+ const estimate=withCash&&r.from===today.slice(0,7)+'-01'&&r.to===rfMonthRange(today.slice(0,7)).to;
+ out.estimate=estimate;
+ if(estimate){
+  const ids=new Map();
+  for(const p of cxPayments(data)){
+   if(!p)continue;
+   const id=String(p.studentId),key=String(p.id);
+   if(!cash.has(id))cash.set(id,{all:0,paid:0});
+   const v=cash.get(id);
+   if(p.id==null||ids.has(key)||!rfDate(p.date)||rfAmount(p.amount)===null){v.bad=true;if(ids.has(key))ids.get(key).bad=true;continue;}
+   ids.set(key,v);v.all+=Number(p.amount);if(p.date<=today)v.paid+=Number(p.amount);
+  }
+ }
+ for(const st of students)if(st)counts.set(String(st.id),(counts.get(String(st.id))||0)+1);
+ for(const s of students){
+  if(!s)continue;
+  const id=String(s.id);
+  if(seen.has(id))continue;seen.add(id);
+  try{
+   if(counts.get(id)>1)throw Error('رقم طالب مكرر');
+   const total=acAmount(s.subPrice||0);
+   const a=acCalc(s,estimate?-Infinity:lo,hi,now);
+   out.held+=a.held;
+   let through=0;
+   for(const [m,v] of a.months){
+    through+=v.total;
+    if(estimate&&m<today.slice(0,7))continue;
+    if(!months.has(m))months.set(m,acEmpty());
+    const x=months.get(m);
+    for(const k of Object.keys(x))x[k]+=v[k];
+    out.earned+=v.earned;out.total+=v.total;out.adjust+=v.adjust;
+   }
+   if(estimate){
+    const paid=cash.get(id)||{all:0,paid:0};
+    if(paid.bad||paid.all!==Number(s.subPaid||0)||paid.all>total||a.held)out.unknown++;
+    else out.advance+=Math.max(0,paid.paid-Math.max(0,through));
+   }
+  }catch(e){
+   issues.push((s.fname||'')+' '+(s.lname||'')+' (#'+id+') · '+(e instanceof TypeError?'سجل ناقص':e.message));
+  }
+ }
+ out.keys=Array.from(months.keys()).sort();
+ return out;
+}
+function acTable(o){
+ return '<div class="ac-grid"><span>الشهر</span><span>الأيام</span><span>الحصة</span><span>المكتسب</span>'+
+ o.keys.map(k=>{const x=o.months.get(k);return '<bdi>'+k+'</bdi><span>'+x.days+'</span><bdi>'+pfMoney(x.total)+'</bdi><bdi>'+pfMoney(x.earned)+'</bdi>';}).join('')+'</div>';
+}
+function acLine(label,n){return '<div class="ac-line"><span>'+label+'</span><bdi>'+fmt(n)+'</bdi></div>';}
+function acView(o,profile){
+ if(!o.keys.length&&!o.issues.length&&!o.held&&profile)return '';
+ const title=profile?'توزيع القسط حسب الشهر':'حصة الفترة من الاشتراكات';
+ const warnings=o.issues.length?'<details class="ac-note"><summary>استُبعدت حسابات تحتاج مراجعة ('+o.issues.length+')</summary>'+o.issues.map(i=>'<div>'+rzEscHTML(i)+'</div>').join('')+'</details>':'';
+ const info='<div class="ac-help">بحسب أيام الاشتراك من البداية حتى النهاية، سواء سُدّد القسط أم لا. '+(profile?'':'الأيام مجموع أيام الطلبة. ')+' المكتسب يشمل اليوم بتوقيت بغداد. لا يُضاف إلى التحصيل النقدي.</div>';
+ const table=o.keys.length?acTable(o):'';
+ const body=acLine(profile?'مجموع الحصص الموزّعة':title,o.total)+acLine('المكتسب حتى <bdi>'+o.today+'</bdi>',o.earned)+
+ (o.adjust?acLine('تسويات الإلغاء ضمن الحصة',o.adjust):'')+
+ (o.held?acLine('معلّق بالتجميد · كل الفترات',o.held):'')+
+ (o.estimate?acLine('مقبوض لأشهر لاحقة (تقديري)',o.advance):'');
+ return '<section class="ac-card">'+(profile?'<details><summary>'+title+'</summary>':'')+body+warnings+
+ (profile?table+info+'</details>':'<details><summary>التوزيع الشهري وطريقة الحساب</summary>'+table+info+
+ (o.estimate?'<div class="ac-help">يُخصّص المقبوض حتى اليوم للأقساط الأقدم أولًا. نستبعد من التقدير الحسابات المعلّقة بالتجميد أو ذات الإيصالات غير المطابقة أو الناقصة ('+o.unknown+').</div>':'')+'</details>')+'</section>';
+}
+function acStudent(s){return rfAccess()?acView(acBuild([s],{},false),true):'';}
+function acReport(r){return rfAccess()?acView(acBuild(data.students||[],r,true),false):'';}
+function acCsv(out,r){
+ const o=acBuild(data.students||[],r,true);
+ out.push([],['توزيع الاشتراكات حسب أيام الخدمة بالدينار',r.label],['تاريخ الحساب',o.today],['عدد الحسابات المستبعدة',o.issues.length],['معلق بالتجميد لكل الفترات',o.held],['الشهر','أيام الاشتراك','حصة الفترة','المكتسب حتى اليوم','تسويات ضمن الحصة']);
+ for(const m of o.keys){const x=o.months.get(m);out.push([m,x.days,x.total,x.earned,x.adjust]);}
+ out.push(['المجموع','',o.total,o.earned,o.adjust]);
+}
+
 function rfPanel(id,full){var el=document.getElementById(id);if(!el)return;if(!rfAccess()){el.hidden=true;el.replaceChildren();return;}el.hidden=false;var r=rfPeriod(),l=rfLedger(data),s=rfSum(l,r),td=rfBaghdadDay(),month=rfState.month||td.slice(0,7),year=rfState.year||td.slice(0,4),from=rfState.from||td.slice(0,7)+'-01',to=rfState.to||td;
  el.replaceChildren();function node(tag,txt,parent,cls){var n=document.createElement(tag);if(txt!==null)n.textContent=txt;if(cls)n.className=cls;(parent||el).appendChild(n);return n;}
  var controls=node('div',null,el,'rf-controls');controls.onclick=function(e){e.stopPropagation();};var mode=node('select',null,controls);mode.setAttribute('aria-label','الفترة المالية');[['current','الشهر الحالي'],['month','شهر محدد'],['year','سنة محددة'],['all','كل الفترات'],['custom','فترة مخصصة']].forEach(function(o){var n=node('option',o[1],mode);n.value=o[0];});mode.value=rfState.mode;
@@ -8698,9 +8901,10 @@ function rfPanel(id,full){var el=document.getElementById(id);if(!el)return;if(!r
  var payroll=full?rfPayrollCurrent(r):null;
  if(full)rfPayrollPanel(el,node,r,s,payroll);
  rfWarn(l).forEach(function(w){node('div',w,el,'rf-warning');});
+ if(full)el.insertAdjacentHTML('beforeend',acReport(r));
  if(full){var btn=node('button','تصدير التقرير CSV',el,'btn btn-outline btn-sm');btn.type='button';btn.onclick=function(e){e.stopPropagation();rfExport();};var monthMap=new Map();l.rows.forEach(function(x){if(x.date&&(!r.from||x.date>=r.from)&&(!r.to||x.date<=r.to)){var k=x.date.slice(0,7),v=monthMap.get(k)||{sub:0,fee:0,expense:0,salary:0};v[x.kind]+=x.amount;monthMap.set(k,v);}});if(payroll.available)Object.keys(payroll.months).forEach(function(k){if(!monthMap.has(k))monthMap.set(k,{sub:0,fee:0,expense:0,salary:0});});var keys=Array.from(monthMap.keys()).sort().reverse();if(keys.length){var det=node('details',null,el,'rf-detail');node('summary','المقارنة الشهرية ضمن الفترة ('+keys.length+' شهر)',det);var wrap=node('div',null,det,'table-wrap'),table=node('table',null,wrap),head=node('thead',null,table),tr=node('tr',null,head);['الشهر','الإيرادات','الصادر','الصافي النقدي'].concat(payroll.available?['الرواتب المكتسبة','التزامات متبقية','الصافي بعد الحجز']:[]).forEach(function(x){node('th',x,tr);});var body=node('tbody',null,table);keys.forEach(function(k){var v=monthMap.get(k),tr=node('tr',null,body);var m=payroll.available?(payroll.months[k]||{earned:0,remaining:0}):null;[k,fmt(v.sub+v.fee),fmt(v.expense+v.salary),fmt(v.sub+v.fee-v.expense-v.salary)].concat(m?[fmt(m.earned),fmt(m.remaining),fmt(v.sub+v.fee-v.expense-v.salary-m.remaining)]:[]).forEach(function(x){node('td',x,tr);});});}}
 }
-function rfExport(){if(!rfAccess())return;var r=rfPeriod(),l=rfLedger(data),s=rfSum(l,r),out=[['التقرير المالي النقدي',r.label],['من',r.from||'كل الفترات المؤرخة'],['إلى',r.to||'كل الفترات المؤرخة'],['إيرادات الاشتراكات',s.sub],['دفعات الرسوم الأخرى',s.fee],['إجمالي الإيرادات',s.income],['مصروفات غير الرواتب',s.expense],['الرواتب المدفوعة',s.salary],['إجمالي الصادر',s.outgoing],['صافي التدفق النقدي',s.net],['ملاحظات','الأرقام من السجلات المؤرخة المتاحة؛ لا تمثل ربح الاستحقاق المحاسبي']];rfWarn(l).forEach(function(w){out.push(['تنبيه',w]);});var p=rfPayrollCurrent(r);if(p.available){out.push([],['التزامات الرواتب','حسب شهر الراتب وحتى اليوم'],['الرواتب المكتسبة بعد الاستقطاعات وقبل السلف',p.earned],['السلف المرتبطة بالفترة',p.advances],['دفعات الرواتب المرتبطة بالفترة',p.paid],['الالتزامات المتبقية',p.remaining],['صافي التدفق بعد حجز الالتزامات',s.net-p.remaining],['دفعات تتجاوز المكتسب',p.overpaid],['ملاحظة','مؤشر سيولة بعد حجز الالتزامات وليس ربحًا محاسبيًا نهائيًا']);rfPayrollNotes(p).forEach(function(w){out.push(['تنبيه',w]);});}else out.push(['التزامات الرواتب','متاحة فقط لفترات بأشهر كاملة']);out.push([],['الشهر','الاشتراكات','الرسوم الأخرى','المصروفات','الرواتب المدفوعة','الصافي النقدي'].concat(p.available?['الرواتب المكتسبة','الالتزامات المتبقية','الصافي بعد الحجز']:[]));var map=new Map();l.rows.forEach(function(x){if(!x.date||r.from&&x.date<r.from||r.to&&x.date>r.to)return;var m=x.date.slice(0,7),v=map.get(m)||{sub:0,fee:0,expense:0,salary:0};v[x.kind]+=x.amount;map.set(m,v);});if(p.available)Object.keys(p.months).forEach(function(k){if(!map.has(k))map.set(k,{sub:0,fee:0,expense:0,salary:0});});Array.from(map.keys()).sort().forEach(function(k){var v=map.get(k),m=p.available?(p.months[k]||{earned:0,remaining:0}):null;out.push([k,v.sub,v.fee,v.expense,v.salary,v.sub+v.fee-v.expense-v.salary].concat(m?[m.earned,m.remaining,v.sub+v.fee-v.expense-v.salary-m.remaining]:[]));});var csv='\uFEFF'+out.map(function(row){return row.map(function(x){return '"'+String(x).replace(/"/g,'""')+'"';}).join(',');}).join('\r\n');var url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='rasid-finance-'+(r.from||'all')+'-'+(r.to||'all')+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},10000);}
+function rfExport(){if(!rfAccess())return;var r=rfPeriod(),l=rfLedger(data),s=rfSum(l,r),out=[['التقرير المالي النقدي',r.label],['من',r.from||'كل الفترات المؤرخة'],['إلى',r.to||'كل الفترات المؤرخة'],['إيرادات الاشتراكات',s.sub],['دفعات الرسوم الأخرى',s.fee],['إجمالي الإيرادات',s.income],['مصروفات غير الرواتب',s.expense],['الرواتب المدفوعة',s.salary],['إجمالي الصادر',s.outgoing],['صافي التدفق النقدي',s.net],['ملاحظات','الأرقام من السجلات المؤرخة المتاحة؛ لا تمثل ربح الاستحقاق المحاسبي']];rfWarn(l).forEach(function(w){out.push(['تنبيه',w]);});var p=rfPayrollCurrent(r);if(p.available){out.push([],['التزامات الرواتب','حسب شهر الراتب وحتى اليوم'],['الرواتب المكتسبة بعد الاستقطاعات وقبل السلف',p.earned],['السلف المرتبطة بالفترة',p.advances],['دفعات الرواتب المرتبطة بالفترة',p.paid],['الالتزامات المتبقية',p.remaining],['صافي التدفق بعد حجز الالتزامات',s.net-p.remaining],['دفعات تتجاوز المكتسب',p.overpaid],['ملاحظة','مؤشر سيولة بعد حجز الالتزامات وليس ربحًا محاسبيًا نهائيًا']);rfPayrollNotes(p).forEach(function(w){out.push(['تنبيه',w]);});}else out.push(['التزامات الرواتب','متاحة فقط لفترات بأشهر كاملة']);out.push([],['الشهر','الاشتراكات','الرسوم الأخرى','المصروفات','الرواتب المدفوعة','الصافي النقدي'].concat(p.available?['الرواتب المكتسبة','الالتزامات المتبقية','الصافي بعد الحجز']:[]));var map=new Map();l.rows.forEach(function(x){if(!x.date||r.from&&x.date<r.from||r.to&&x.date>r.to)return;var m=x.date.slice(0,7),v=map.get(m)||{sub:0,fee:0,expense:0,salary:0};v[x.kind]+=x.amount;map.set(m,v);});if(p.available)Object.keys(p.months).forEach(function(k){if(!map.has(k))map.set(k,{sub:0,fee:0,expense:0,salary:0});});Array.from(map.keys()).sort().forEach(function(k){var v=map.get(k),m=p.available?(p.months[k]||{earned:0,remaining:0}):null;out.push([k,v.sub,v.fee,v.expense,v.salary,v.sub+v.fee-v.expense-v.salary].concat(m?[m.earned,m.remaining,v.sub+v.fee-v.expense-v.salary-m.remaining]:[]));});acCsv(out,r);var csv='\uFEFF'+out.map(function(row){return row.map(function(x){return '"'+String(x).replace(/"/g,'""')+'"';}).join(',');}).join('\r\n');var url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='rasid-finance-'+(r.from||'all')+'-'+(r.to||'all')+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},10000);}
 
 function rsUnmatchedSalaryTotal(){
   var expenses=data.expenses||[],used={};
@@ -9643,7 +9847,7 @@ function openStudentProfile(id,refreshOnly) {
   profileHtml += '<button class="btn btn-info btn-sm" onclick="openEditStudent(' + id + ')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> تعديل</button>';
   profileHtml += rsStudentSubRenewButton(s)+ruButton(s);
   if(!s.subCancelled&&cxAllowed()&&(s.subPrice||s.subStart||s.subEnd))profileHtml+='<button type="button" class="btn btn-danger btn-sm" onclick="cxDialog('+Number(s.id)+')">إلغاء الاشتراك</button>';
-  profileHtml += rsSubFreezeHistoryHTML(s)+sdButton(s.id)+(sdAllowed()?'<small style="width:100%;text-align:center;color:var(--muted)">راصد · إصدار <bdi>R26.4</bdi></small>':'');
+  profileHtml += rsSubFreezeHistoryHTML(s)+sdButton(s.id)+(sdAllowed()?'<small style="width:100%;text-align:center;color:var(--muted)">راصد · إصدار <bdi>R26.6</bdi></small>':'');
   profileHtml += '<button class="btn btn-gold btn-sm" onclick="openAddViolationModal(' + id + ')" style="display:inline-flex;align-items:center;gap:5px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/></svg> مخالفة</button>';
   profileHtml += '<button class="btn btn-purple btn-sm" onclick="openBehModal(' + id + ')" style="display:inline-flex;align-items:center;gap:5px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> تقييم</button>';
   if (s.parentPhone) profileHtml += '<button class="btn btn-wa btn-sm" onclick="sendCustomWAStudent(' + id + ')"> واتساب</button>';
@@ -9699,7 +9903,7 @@ function openStudentProfile(id,refreshOnly) {
   profileHtml += '<div class="item-stat"><div class="item-stat-val" style="color:' + (attempts > 0 ? 'var(--warning)' : 'var(--muted)') + '">' + attempts + '</div><div class="item-stat-lbl">إعادة اختبار</div></div>';
   profileHtml += '</div></div>';
   if(_finView){
-   profileHtml+='<div class="profile-section" id="profile-fees-section">'+pfSummary(s,payRows)+ruHistory(s)+rsCyclePanel(s)+
+   profileHtml+='<div class="profile-section" id="profile-fees-section">'+pfSummary(s,payRows)+ruHistory(s)+rsCyclePanel(s)+acStudent(s)+
    '<div style="display:flex;gap:6px;flex-wrap:wrap">'+rsSubReminderButtons(s)+
    (s.parentPhone&&_fs.remaining>0?'<button class="btn btn-wa btn-sm" onclick="sendFeeWA('+Number(id)+')">تذكير بالرسوم الأخرى</button>':'')+'</div></div>';
   }
@@ -11022,15 +11226,17 @@ function r263Order(a,b){
  return x<y?-1:x>y?1:Number(a.id)-Number(b.id);
 }
 function updateAttempt() {
-  var sid = parseInt(gVal('r-student') || '0');
-  var type = gVal('r-type');
-  var subject = gVal('r-subject');
-  if (!sid || !subject || !type) return;
-  var prev = data.results.filter(function (r) {return r.studentId === sid && r.subject === subject && r.type === type && r.date<=(gVal("r-exam-day")||today());}).sort(r263Order);
-  var n = prev.length + 1;
-  var el = document.getElementById('attempt-info');
-  if (n > 1) {var last = prev[prev.length - 1];var lp = Math.round(last.grade / last.max * 100);el.style.display = 'block';el.textContent = " محاولة رقم " + n + " | آخر درجة: " + lp + "% (" + gradeLabel(lp)[0] + ")";} else
-  el.style.display = 'none';
+ const el=document.getElementById('attempt-info');
+ el.style.display='none';el.textContent='';
+ const sid=Number(gVal('r-student')),type=gVal('r-type'),subject=gVal('r-subject'),day=rfDate(gVal('r-exam-day'));
+ if(!sid||!subject||!type||!day||day>today())return;
+ const prev=dailyAttemptRows(sid,subject,type,day),last=prev[prev.length-1];
+ el.textContent='المحاولة رقم '+(prev.length+1)+' في تاريخ '+day;
+ if(last&&Number(last.max)>0&&Number.isFinite(Number(last.grade))){
+   const pct=Math.round(last.grade/last.max*100);
+   el.textContent+=' | آخر درجة في نفس اليوم: '+pct+'% ('+gradeLabel(pct)[0]+')';
+ }
+ el.style.display='block';
 }
 function renderResults() {
   var tbody0 = document.getElementById('results-table');if (tbody0 && !tbody0.dataset.loaded) {showTableLoading('results-table', 4, 3);}
@@ -11049,11 +11255,16 @@ function renderResults() {
     tbody.closest('table').after(pager);
   }
   if (!list.length) {tbody.innerHTML = "<tr><td colspan=\"4\">" + emptyState({ emoji: '📝', title: 'لا توجد نتائج مسجلة بعد', desc: 'أضف نتيجة للطالب من زر إضافة نتيجة', btnLabel: 'إضافة نتيجة', btnAction: "openModal('add-result')" }) + "</td></tr>";return;}
-  var attemptMap = {};
-  data.results.slice().sort(r263Order).forEach(function (r) {var k = r.studentId + "_" + r.subject + "_" + r.type;attemptMap[r.id] = attemptMap[k] = (attemptMap[k] || 0) + 1;});
+  const counts=new Map(),attemptMap=new Map();
+  _baseResults.slice().sort(r263Order).forEach(r=>{
+    const key=dailyAttemptKey(r);
+    if(!key)return;
+    const n=(counts.get(key)||0)+1;
+    counts.set(key,n);attemptMap.set(r,n);
+  });
   tbody.innerHTML = list.sort(r263Order).reverse().slice(size*r263ResultsPage,size*(r263ResultsPage+1)).map(function (r) {
     var pct = Math.round(r.grade / r.max * 100),[lbl, cls] = gradeLabel(pct),s = gS(r.studentId);
-    var attempt = attemptMap[r.id] || 1;
+    var attempt = attemptMap.has(r)?'م'+attemptMap.get(r):'—';
     var passed = pct >= 75;
     var detailId = "detail-" + r.id;
     return "<tr style=\"cursor:default\">\n <td>\n <div style=\"display:flex;align-items:center;gap:8px\">\n <div class=\"avatar avatar-gold\" style=\"width:30px;height:30px;font-size:11px;cursor:pointer;flex-shrink:0\" onclick=\"toggleResultDetail(" +
@@ -11079,7 +11290,7 @@ function renderResults() {
     detailId + "\" style=\"display:none;background:rgba(240,192,96,0.04)\">\n <td colspan=\"4\" style=\"padding:10px 16px\">\n <div style=\"display:flex;gap:10px;flex-wrap:wrap;align-items:center\">\n <span><span style=\"color:var(--muted);font-size:10px\">النوع: </span><span class=\"badge badge-info\">" + (
 
 
-    r.type || '—') + "</span></span>\n <span><span style=\"color:var(--muted);font-size:10px\">المحاولة: </span><span class=\"badge badge-purple\">م" +
+    r.type || '—') + "</span></span>\n <span><span style=\"color:var(--muted);font-size:10px\">محاولة اليوم المحدد: </span><span class=\"badge badge-purple\">" +
     attempt + "</span></span>\n <span><span style=\"color:var(--muted);font-size:10px\">الدرجة: </span><b style=\"font-size:12px\">" +
     r.grade + "/" + r.max + "</b></span>\n <span class=\"badge badge-" +
     cls + "\">" + lbl + "</span>\n " + (
@@ -11386,6 +11597,7 @@ function pfReport(ledger){
  '<strong>'+fmt(sum.income)+'</strong><div class="pf-split"><div><small>دفعات الاشتراكات</small><b>'+fmt(sum.sub)+'</b></div><div><small>رسوم أخرى</small><b>'+fmt(sum.fee)+'</b></div></div>'+
  '<p>يشمل التحصيل الدفعات المؤرّخة فقط. يعرض تبويب الحسابات أرصدة الطلبة لكل الفترات.</p>'+
  (warnings.length?'<details class="pf-alert"><summary>تنبيهات مالية ('+warnings.length+')</summary>'+warnings.map(w=>'<p>'+rzEscHTML(w)+'</p>').join('')+'</details>':'');
+ pfEl('pf-report').insertAdjacentHTML('beforeend',acReport(r));
 }
 function pfMoney(n){return Number(n).toLocaleString('ar-IQ');}
 // One chronological list for the payments screen, student profile and timeline.
@@ -11510,7 +11722,7 @@ function pfDetail(node,id){
  node.querySelector('.pf-body').innerHTML=(s.subCancelled?'':'<div class="pf-row"><span>سعر الفترة الحالية</span><b>'+fmt(rsCyclePrice(s))+'</b></div>'+
  '<small>من <bdi>'+rzEscHTML(s.subStart||'—')+'</bdi> إلى <bdi>'+rzEscHTML(s.subEnd||'—')+'</bdi></small>')+
  '<div class="pf-actions">'+rsStudentSubRenewButton(s)+ruButton(s)+(!s.subCancelled&&cxAllowed()&&(s.subPrice||s.subStart||s.subEnd)?'<button type="button" class="btn btn-danger btn-sm" onclick="cxDialog('+id+')">إلغاء الاشتراك</button>':'')+(rsSubCanRenew(s)?'<button class="btn btn-wa btn-sm" onclick="sendSubExpiryWA('+id+')">تذكير بالتجديد</button>':'')+'</div>'+
- ruHistory(s)+rsCyclePanel(s)+pfCheck(s,rows)+
+ ruHistory(s)+rsCyclePanel(s)+acStudent(s)+pfCheck(s,rows)+
  '<b>دفعات الاشتراك ('+rows.length+')</b><div class="pf-scroll">'+rows.map(p=>pfReceipt(p,'sub',false)).join('')+'</div><div style="margin-top:16px;border-top:1px solid var(--border);padding-top:12px">'+sdButton(id)+'</div>';
  rsUiQueue();
 }
@@ -12558,11 +12770,11 @@ function logWA(sid, type, msg, phone) {
 
 function buildResultMsg(r) {
   var s = gS(r.studentId);var pct = Math.round(r.grade / r.max * 100);var lbl = gradeLabel(pct)[0];
-  var prev = data.results.filter(function (x) {return x.studentId === r.studentId && x.subject === r.subject && x.type === r.type && r263Order(x,r)<=0;}).length;
+  var prev=dailyAttemptRows(r.studentId,r.subject,r.type,r.date).filter(x=>r263Order(x,r)<=0).length;
   var resultDay=rfDate(r.date)||'غير موثق';
   var tmpl = data.settings && data.settings.templates ? data.settings.templates.result : '';
   if(tmpl)tmpl=tmpl.includes('{تاريخ}')?tmpl.replace(/\{تاريخ\}/g,resultDay):tmpl+'\nتاريخ الاختبار: '+resultDay;
-  if (tmpl) {return tmpl.replace('{اسم}', s ? s.fname + " " + s.lname : '').replace('{مادة}', r.subject).replace('{درجة}', r.grade + "/" + r.max).replace('{نسبة}', pct + '%').replace('{تقدير}', lbl);}
+  if (tmpl) {return tmpl.replace(/\{محاولة\}/g,prev||'—').replace('{اسم}', s ? s.fname + " " + s.lname : '').replace('{مادة}', r.subject).replace('{درجة}', r.grade + "/" + r.max).replace('{نسبة}', pct + '%').replace('{تقدير}', lbl);}
   var msg = "السلام عليكم ولي أمر الطالب " + (s ? s.fname : undefined) + " " + (s ? s.lname : undefined) + " \n\n";
   msg += " نتيجة " + r.type + ":\n تاريخ الاختبار: " + resultDay + "\n المادة: " + r.subject + "\n";
   if (prev > 1) msg += " المحاولة: رقم " + prev + "\n";
@@ -22488,7 +22700,7 @@ function rsShowPanel(){
   modal.onclick=function(e){if(e.target===modal)modal.remove();};document.body.appendChild(modal);
  }
  var queue=rsV2&&rsV2.queue||[],h='<div style="background:var(--surface,#1b1e24);color:var(--text,#eee);border:1px solid var(--border,#333);border-radius:16px;padding:20px;max-width:520px;width:100%;max-height:82vh;overflow:auto;direction:rtl;box-shadow:0 14px 60px #0009">';
- h+='<div style="display:flex;justify-content:space-between;align-items:center"><b>حالة مزامنة راصد · R26.4</b><button type="button" onclick="document.getElementById(\'rs-sync-v2-modal\').remove()">✕</button></div>';
+ h+='<div style="display:flex;justify-content:space-between;align-items:center"><b>حالة مزامنة راصد · R26.6</b><button type="button" onclick="document.getElementById(\'rs-sync-v2-modal\').remove()">✕</button></div>';
  h+='<p style="font-size:12px">'+rsEsc(rsV2Err||(rsPendingCounts().conflicts?'توجد تغييرات تحتاج مراجعتك. بقية السجلات تتزامن بشكل مستقل.':rsV2Notice)||'تُحفظ العمليات محلياً ثم تُعتمد على الخادم حسب إصدار كل سجل.')+'</p>';
  var last='';try{if(rsV2)last=localStorage.getItem('rasid_backup_v3_sync_'+rsV2.ownerId);}catch(e){}
  h+='<div style="font-size:12px">استقبال التحديثات · '+(!navigator.onLine?'غير متصل':rsLive?'مباشر':'فحص دوري')+'<br>آخر مزامنة مكتملة على الجهاز · '+rsEsc(last?rb3Date(last):'بانتظار التأكيد')+'</div>';
