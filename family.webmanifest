@@ -1,0 +1,1 @@
+{"name": "راصد | بوابة ولي الأمر", "short_name": "راصد للعائلة", "display": "standalone", "start_url": "./rasid-parent.html", "scope": "./", "lang": "ar", "dir": "rtl", "theme_color": "#111315", "background_color": "#111315", "icons": [{"src": "family-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "family-512.png", "sizes": "512x512", "type": "image/png"}]}
