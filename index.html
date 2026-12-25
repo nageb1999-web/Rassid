@@ -4046,7 +4046,8 @@ window.r263Blocked=false;
    <button id="pf-t1" onclick="pfTab(1)">سجل الدفعات</button>
    <button id="pf-t2" onclick="pfTab(2)">التقارير <i id="pf-dot" hidden></i></button>
   </div>
-  <section id="pf-overview" class="pf-box">
+  <button type="button" class="btn btn-outline" style="width:100%;margin-bottom:12px" id="rc11" hidden onclick="rc11api.open()">مركز مراجعة دفعات الاشتراك</button>
+  <section id="pf-overview"  class="pf-box">
    <div class="pf-row"><div><small>إجمالي الاشتراكات</small><strong id="fee-total"></strong></div>
    <button class="pf-add" onclick="openModal('add-sub-payment')">＋ تسجيل دفعة</button></div>
    <div class="pf-split"><div><small>المسدّد</small><b id="fee-paid"></b></div><div><small>المتبقي</small><b id="fee-rem"></b></div></div>
@@ -9319,7 +9320,7 @@ function addStudent() {
     data.subPayments = data.subPayments || [];
     data.nextId.subPayment = data.nextId.subPayment || 1;
     initialPayment = {
-      id: data.nextId.subPayment++, studentId: student.id, amount: subPaid,
+      id: rc11api.id('subPayments'), ...rc11api.meta(), studentId: student.id, amount: subPaid,
       date: today(), note: 'دفعة أولى عند تسجيل الطالب',
       totalAtPayment: subPrice, paidAfter: subPaid,
       remainingAfter: Math.max(0, subPrice - subPaid),
@@ -9851,7 +9852,7 @@ function openStudentProfile(id,refreshOnly) {
   profileHtml += '<button class="btn btn-info btn-sm" onclick="openEditStudent(' + id + ')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> تعديل</button>';
   profileHtml += rsStudentSubRenewButton(s)+ruButton(s);
   if(!s.subCancelled&&cxAllowed()&&(s.subPrice||s.subStart||s.subEnd))profileHtml+='<button type="button" class="btn btn-danger btn-sm" onclick="cxDialog('+Number(s.id)+')">إلغاء الاشتراك</button>';
-  profileHtml += rsSubFreezeHistoryHTML(s)+sdButton(s.id)+(sdAllowed()?'<small style="width:100%;text-align:center;color:var(--muted)">راصد · إصدار <bdi>R26.10</bdi></small>':'');
+  profileHtml += rsSubFreezeHistoryHTML(s)+sdButton(s.id)+(sdAllowed()?'<small style="width:100%;text-align:center;color:var(--muted)">راصد · إصدار <bdi>R26.11</bdi></small>':'');
   profileHtml += '<button class="btn btn-gold btn-sm" onclick="openAddViolationModal(' + id + ')" style="display:inline-flex;align-items:center;gap:5px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/></svg> مخالفة</button>';
   profileHtml += '<button class="btn btn-purple btn-sm" onclick="openBehModal(' + id + ')" style="display:inline-flex;align-items:center;gap:5px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> تقييم</button>';
   if (s.parentPhone) profileHtml += '<button class="btn btn-wa btn-sm" onclick="sendCustomWAStudent(' + id + ')"> واتساب</button>';
@@ -11540,21 +11541,23 @@ async function r263Pay(kind,work){
 }
 async function r263Commit(before,audit){
  var ok=false;
+ const keep=rc11api.stage(audit);
+ if(keep===false){data=before;_invalidateCache();toast('تعذّر حفظ نسخة أمان للدفعة. لم تُسجّل العملية.');return false;}
  try{ok=save()!==false;if(ok&&r263Pending)ok=await r263Pending;}catch(e){r263Failure();}
  if(!ok){
-  data=before;r264Snapshot();_invalidateCache();
+  if(keep)rc11api.drop(keep);data=before;r264Snapshot();_invalidateCache();
   if(typeof rsSecActive!=='undefined'&&rsSecActive)rsSecSnapshot=JSON.stringify(data);
   toast('لم تُعتمد الدفعة. راجع التخزين قبل إعادة المحاولة');return false;
  }
  pfPublishAudit(audit);return true;
 }
 async function addSubPayment(){return r263Pay('add-sub-payment',r263Sub);}
-async function r263Sub() {
+async function r263Sub(repair) {
   if (!(rsAllow('payments.add'))) return;
-  var sid = parseInt(gVal('sub-pay-student'));
-  var amount = parseFloat(gVal('sub-pay-amount'));
-  var date = rfDate(gVal('sub-pay-date'));if(!date){toast('اختر تاريخ التسديد');return;}
-  var note = gVal('sub-pay-note');
+  var sid = repair?.sid ?? parseInt(gVal('sub-pay-student'));
+  var amount = repair?.amount ?? parseFloat(gVal('sub-pay-amount'));
+  var date = rfDate(repair?.date ?? gVal('sub-pay-date'));if(!date){toast('اختر تاريخ التسديد');return;}
+  var note = repair?'استعادة من سجل التدقيق · مرجع '+repair.sourceId:gVal('sub-pay-note');
   if (!sid || !Number.isFinite(amount) || amount <= 0) {toast('أدخل البيانات كاملة');return;}
   var s = gS(sid);if (!s) return;
   var b=pfBalance(s),price=b.total,paid=b.paid,rem=b.left;
@@ -11571,7 +11574,8 @@ async function r263Sub() {
   // حفظ في سجل الدفعات
   if (!data.subPayments) data.subPayments = [];
   if (!data.nextId.subPayment) data.nextId.subPayment = 1;
-  var rzSubPayment = { id: data.nextId.subPayment++, studentId: sid, amount: amount, date: date, note: note, totalAtPayment: price, paidAfter: paid+amount, remainingAfter: Math.max(0,price-paid-amount) };
+  var rzSubPayment = { id: rc11api.id('subPayments'), ...rc11api.meta(), studentId: sid, amount: amount, date: date, note: note, totalAtPayment: price, paidAfter: paid+amount, remainingAfter: Math.max(0,price-paid-amount) };
+  if(repair)rzSubPayment.recoveryRef=repair;
   if(reviewed.length)rzSubPayment.reviewedReceiptIds=reviewed;
   data.subPayments.push(rzSubPayment);
   var audit263=pfAppendAudit('subscription_payment_add', financialAuditActor(), beforeData, { student: cloneFinancialData(data.students[idx]), payment: cloneFinancialData(data.subPayments[data.subPayments.length - 1]) });
@@ -11724,7 +11728,7 @@ function pfReceipt(p,kind,student){
  var id=rzEscHTML(String(p.id)),date=rfDate(p.date)||'تاريخ غير موثّق';
  return '<div class="pf-receipt"><div>'+(student?'<b>'+rzEscHTML(sName(p.studentId))+'</b>':'')+
  '<small><bdi>'+date+'</bdi> · '+(kind==='sub'?(p.cxCut?'صافي الاشتراك بعد التسوية':'اشتراك'):'رسوم أخرى')+'</small>'+
- (p.note?'<small>'+rzEscHTML(p.note)+'</small>':'')+'</div><div><b>'+fmt(p.amount)+'</b>'+
+ (p.recordedAt?'<small>'+rzEscHTML(p.recordedBy||'')+' · '+rzEscHTML(new Date(p.recordedAt).toLocaleString('ar-IQ',{timeZone:'Asia/Baghdad'}))+'</small>':'')+(p.note?'<small>'+rzEscHTML(p.note)+'</small>':'')+'</div><div><b>'+fmt(p.amount)+'</b>'+
  '<button class="pf-text" data-id="'+id+'" onclick="rzPaymentReceiptOpen(\''+kind+'\',this.dataset.id)">الوصل / واتساب</button>'+pfDeleteButton(p,kind,false)+'</div></div>';
 }
 function pfCompare(a,b){return rfDate(b.date).localeCompare(rfDate(a.date))||Number(b.id)-Number(a.id);}
@@ -11770,6 +11774,7 @@ function pfList(){
  rsUiQueue();
 }
 function renderFees(){
+ pfEl('rc11').hidden=!window.rc11api?.allowed();
  if(!rsCan('fees.view')){pfEl('page-fees').querySelector('.pf-wrap').hidden=true;return;}
  pfEl('page-fees').querySelector('.pf-wrap').hidden=false;
  var access=rfAccess(),students=rsSubScopedStudents(),ledger=access?rfLedger(data):null;
@@ -11878,7 +11883,7 @@ async function r263Fee() {
   var reviewed=r264Similar(data.payments||[],sid,feeId,amount,date);if(!reviewed)return;
   var snapshot263=cloneFinancialData(data);
   var beforeData = { fee: cloneFinancialData(fee), payments: cloneFinancialData(data.payments.filter(function (p) {return p.feeId === feeId;})) };
-  var rzFeePayment = { id: data.nextId.payment++, feeId: feeId, studentId: sid, amount: amount, date: date, note: note, totalAtPayment: Number(fee.amount), paidAfter: paid+amount, remainingAfter: Math.max(0,Number(fee.amount)-paid-amount), feeDesc: fee.desc };
+  var rzFeePayment = { id: rc11api.id('payments'), ...rc11api.meta(), feeId: feeId, studentId: sid, amount: amount, date: date, note: note, totalAtPayment: Number(fee.amount), paidAfter: paid+amount, remainingAfter: Math.max(0,Number(fee.amount)-paid-amount), feeDesc: fee.desc };
   if(reviewed.length)rzFeePayment.reviewedReceiptIds=reviewed;
   data.payments.push(rzFeePayment);
   var audit263=pfAppendAudit('payment_add', financialAuditActor(), beforeData, { fee: cloneFinancialData(fee), payment: cloneFinancialData(data.payments[data.payments.length - 1]) });
@@ -14732,7 +14737,7 @@ function pfAppendAudit(operationType, codeUsed, beforeData, afterData) {
   if (!data.financialAuditLog) data.financialAuditLog = [];
   if (!data.nextId.financialAuditLog) data.nextId.financialAuditLog = 1;
   var entry = {
-    id: data.nextId.financialAuditLog++,
+    id: rc11api.id('financialAuditLog'),
     operationType: operationType,
     operationTime: new Date().toISOString(),
     codeUsed: codeUsed,
@@ -22747,7 +22752,7 @@ function rsShowPanel(){
   modal.onclick=function(e){if(e.target===modal)modal.remove();};document.body.appendChild(modal);
  }
  var queue=rsV2&&rsV2.queue||[],h='<div style="background:var(--surface,#1b1e24);color:var(--text,#eee);border:1px solid var(--border,#333);border-radius:16px;padding:20px;max-width:520px;width:100%;max-height:82vh;overflow:auto;direction:rtl;box-shadow:0 14px 60px #0009">';
- h+='<div style="display:flex;justify-content:space-between;align-items:center"><b>حالة مزامنة راصد · R26.10</b><button type="button" onclick="document.getElementById(\'rs-sync-v2-modal\').remove()">✕</button></div>';
+ h+='<div style="display:flex;justify-content:space-between;align-items:center"><b>حالة مزامنة راصد · R26.11</b><button type="button" onclick="document.getElementById(\'rs-sync-v2-modal\').remove()">✕</button></div>';
  h+='<p style="font-size:12px">'+rsEsc(rsV2Err||(rsPendingCounts().conflicts?'توجد تغييرات تحتاج مراجعتك. بقية السجلات تتزامن بشكل مستقل.':rsV2Notice)||'تُحفظ العمليات محلياً ثم تُعتمد على الخادم حسب إصدار كل سجل.')+'</p>';
  var last='';try{if(rsV2)last=localStorage.getItem('rasid_backup_v3_sync_'+rsV2.ownerId);}catch(e){}
  h+='<div style="font-size:12px">استقبال التحديثات · '+(!navigator.onLine?'غير متصل':rsLive?'مباشر':'فحص دوري')+'<br>آخر مزامنة مكتملة على الجهاز · '+rsEsc(last?rb3Date(last):'بانتظار التأكيد')+'</div>';
@@ -22939,7 +22944,7 @@ function rsAdoptRemote(raw, skipProfileKey){
    });
   });
  }
- rsV2.base=rsClone(remote);rsV2.versions=raw.versions||{};rsV2.revision=Number(raw.revision)||0;
+ rc11api.ack(remote);rsV2.base=rsClone(remote);rsV2.versions=raw.versions||{};rsV2.revision=Number(raw.revision)||0;
  if(raw.updated_at)rsV2.updatedAt=String(raw.updated_at);
  // Keep conflicts in the journal for review without masking remote changes. Other
  // remote-only records are kept. A cloud pull is never treated as a deletion.
@@ -23288,7 +23293,7 @@ async function rsSyncBoot(){
 }
 
 function rsChooseBootstrap(){rsV2Resume();}
-// R26.10: derive the payment notice from the durable journal, not the UI or a second balance.
+// R26.11: derive the payment notice from the durable journal, not the UI or a second balance.
 const receipt269=['subPayments','payments'];
 function items269(id,kind,fee){
  if(!rsV2||rsV2.ownerId!==rsOwnerId())return [];
@@ -23305,7 +23310,7 @@ function items269(id,kind,fee){
  });
 }
 function lock269(id,kind,fee,amount){
- if(!rsV2||rsV2Booting||rsV2.bootstrapPending||rsV2.ownerId!==rsOwnerId())return true;
+ if(!rsV2||rsV2Booting||rsV2.bootstrapPending||rsV2.ownerId!==rsOwnerId()||rc11api.orphan(id,kind,fee))return true;
  const rows=items269(id,kind,fee);
  return rows.some(o=>o.conflict||o.action==='delete'||amount==null||Number(o.value?.amount)===Number(amount));
 }
@@ -23313,7 +23318,8 @@ function refuse269(){toast('توجد عملية مالية معلّقة لهذا
 function can269(){return Perms.isOwner()&&!_employeeEntryMode&&_entryMode!=='employee'&&rsCan('payments.add')&&rsCan('fees.view');}
 function card269(s){
  const q=items269(s.id);
- if(!q.length||!rsAllowStudent(s.id)||!rsCan('fees.view'))return '';
+ if(!rsAllowStudent(s.id)||!rsCan('fees.view'))return '';
+ if(!q.length)return rc11api.orphan(s.id)?'<aside class="hold269">إيصال محلي بلا تأكيد. راجع مركز الدفعات قبل أي تسديد.</aside>':'';
  const remote=rsV2.base?.students?.find(x=>String(x.id)===String(s.id));
  const conflict=q.some(o=>o.conflict);
  let html='<aside class="hold269" role="status"><strong>'+(conflict?'حساب يحتاج مراجعة':'بانتظار تأكيد الخادم')+'</strong>';
@@ -23377,6 +23383,163 @@ async function scan2610(id,btn){
    (rows.length?'إيصالات تختلف عن السجل الحالي أو لا تظهر فيه. قد تكون محذوفة أو معلّقة. قارنها بالوصل الأصلي قبل أي إجراء.\n'+rows.map(p=>[rfDate(p.date)||'بلا تاريخ',fmt(p.amount),'رقم '+p.id].join(' · ')).join('\n'):'لم نجد إيصالاً إضافياً في النسخ المفحوصة. هذا لا ينفي التسديد.')+'\nلم يتغيّر الرصيد.';
  }catch(e){box.textContent='تعذّر إكمال الفحص. لم يتغيّر الرصيد.'}finally{btn.disabled=false}
 }
+window.rc11api=(()=>{
+ const key=()=> 'rasid_receipt11_'+rsOwnerId()+'_',str=String;
+ function id(k){
+  const known=new Set([...(data[k]||[]),...(rsV2?.base?.[k]||[]),...(rsV2?.queue||[]).filter(o=>o.collection===k)].map(x=>str(x.id)));
+  for(let i=0;i<32;i++){
+   const a=crypto.getRandomValues(new Uint32Array(2)),n=1000000000000000+(a[0]%900000)*4294967296+a[1];
+   if(!known.has(str(n))&&!rsV2?.versions?.[k+':'+n])return n
+  }
+  throw Error('تعذر إنشاء رقم جديد')
+ }
+ function meta(){
+  const u=Perms.activeUser()||{};
+  return {recordedBy:str(u.name||u.username||(Perms.isOwner()?'مالك المعهد':'موظف')).slice(0,100),recordedAt:new Date().toISOString(),receiptUid:rsUuid()}
+ }
+ function stage(a){
+  const p=a.afterData.payment,k=key()+p.receiptUid;
+  try{
+   const body=JSON.stringify({kind:a.operationType==='payment_add'?'fee':'sub',p,owner:rsOwnerId()});
+   localStorage.setItem(k,body);if(localStorage.getItem(k)===body)return k
+  }catch(e){}return false
+ }
+ function drop(k){try{if(k.startsWith(key()))localStorage.removeItem(k)}catch(e){}}
+ function copies(){
+  try{return Object.keys(localStorage).filter(k=>k.startsWith(key())).map(k=>({...JSON.parse(localStorage[k]),k})).filter(x=>x.owner===rsOwnerId()&&x.p?.receiptUid)}catch(e){return []}
+ }
+ const same=(a,b)=>a&&b&&str(a.studentId)===str(b.studentId)&&str(a.id)===str(b.id)&&Number(a.amount)===Number(b.amount)&&a.date===b.date;
+ function ack(doc){
+  for(const {k,p,kind} of copies()){
+   if((doc[kind==='sub'?'subPayments':'payments']||[]).some(x=>same(x,p)&&x.receiptUid===p.receiptUid)||
+     (doc.financialAuditLog||[]).some(x=>x.operationType===(kind==='sub'?'subscription_payment_delete':'payment_delete')&&x.beforeData?.payment?.receiptUid===p.receiptUid))drop(k)
+  }
+ }
+ function retire(p){
+  if(!p?.receiptUid)return;
+  for(const x of copies())if(x.p.receiptUid===p.receiptUid&&same(x.p,p))drop(x.k)
+ }
+ function orphan(sid,kind,fee){
+  return copies().some(x=>str(x.p.studentId)===str(sid)&&(!kind||kind===x.kind)&&(fee==null||str(x.p.feeId)===str(fee))&&!rsV2?.queue.some(o=>o.value?.receiptUid===x.p.receiptUid))
+ }
+ const allowed=()=>can269()&&!!rsOwnerId();
+ let dlg,seq=0,busy=false;
+ function node(tag,msg,parent,fn){
+  const el=document.createElement(tag);el.textContent=msg;
+  if(fn){el.type='button';el.className='btn btn-outline btn-sm';el.onclick=fn;el.style.margin='6px 0'}
+  parent.appendChild(el);return el
+ }
+ async function collect(){
+  const state=rsV2,owner=rsOwnerId();
+  if(!allowed()||!state||!currentUser||str(currentUser.id)!==rsOwnerId()||!rsCanCloud()||rsV2Busy||!await rsSyncPull())throw Error();
+  const base=state.base,revision=state.revision,logs=[],seen=new Set();
+  for(let offset=0;offset<100000;offset+=200){
+   const {data:rows,error}=await _supabase.from('financial_audit_log').select('operation_type,operation_time,after_data,before_data').eq('user_id',owner).in('operation_type',['subscription_payment_add','subscription_payment_at_registration','subscription_payment_delete']).order('operation_time',{ascending:true}).range(offset,offset+199);
+   if(error||!Array.isArray(rows))throw Error();
+   for(const a of rows){
+    const del=a.operation_type==='subscription_payment_delete',v=(del?a.before_data:a.after_data),p=v?.payment;
+    if(!p||p.id==null)continue;
+    const tag=JSON.stringify([p.studentId,p.id,p.date,p.amount,a.operation_time,del]);
+    if(!seen.has(tag)){logs.push({del,p,tag,time:a.operation_time,student:v.student});seen.add(tag)}
+   }
+   if(rows.length<200)break;
+   if(offset>=99800)throw Error()
+  }
+  if(!allowed()||state!==rsV2||owner!==rsOwnerId()||base!==state.base||revision!==state.revision||!base||rsV2Busy||r263Saving)throw Error();
+  const groups=new Map(),index=new Map(),issues=[];
+  function group(sid){return groups.get(str(sid))}
+  for(const s of base.students){
+   if(!rsAllowStudent(Number(s.id)))continue;
+   if(group(s.id)){group(s.id).bad=true;continue}
+   groups.set(str(s.id),{s,raw:[],net:0,log:[],notes:[],pending:false,refs:[],bad:false})
+  }
+  for(const p of base.subPayments||[]){
+   const g=group(p.studentId),old=index.get(str(p.id));
+   if(old){if(g)g.bad=true;const prev=group(old.studentId);if(prev)prev.bad=true}
+   index.set(str(p.id),p);if(g)g.raw.push(p)
+  }
+  for(const p of cxPayments(base)){const g=group(p.studentId);if(g)g.net+=Number(p.amount)}
+  for(const a of logs)group(a.p.studentId)?.log.push(a);
+  for(const a of base.financialAuditLog||[]){
+   const p=a.beforeData?.payment;
+   if(a.operationType==='subscription_payment_delete'&&p)group(p.studentId)?.refs.push(p)
+  }
+  for(const op of state.queue)for(const link of rsFinancialLinks(op,base)){
+   if(link.startsWith('subscription:')){const g=group(link.split(':')[1]);if(g)g.pending=true}
+  }
+  for(const {p,kind} of copies()){
+   const g=group(p.studentId);if(g){g.pending=true;g.notes.push('نسخة جهاز · '+(kind==='sub'?'اشتراك':'رسوم')+' · '+fmt(p.amount)+' · '+p.date+' · #'+p.id)}
+  }
+  for(const g of groups.values()){
+   const {s,raw,log}=g,paid=Number(s.subPaid||0),left=Number(s.subPrice)-paid;
+   if(g.bad)g.notes.push('تكرار في أرقام السجلات');
+   if(g.net!==paid)g.notes.push('المسدّد '+fmt(paid)+' · صافي الإيصالات '+fmt(g.net));
+   if(g.pending)g.notes.push('عملية محلية غير محسومة. راجع حالة المزامنة أولاً.');
+   const missing=log.filter(a=>!a.del&&!raw.some(x=>same(x,a.p)));
+   for(const a of missing){
+    const p=a.p,v=a.student,amount=Number(p.amount);
+    const deleted=log.some(z=>z.del&&same(z.p,p))||g.refs.some(x=>same(x,p));
+    const linked=raw.find(x=>x.recoveryRef&&x.recoveryRef.sourceTime===a.time&&str(x.recoveryRef.sourceId)===str(p.id));
+    a.label=linked?'استُعيد بإيصال #'+linked.id:deleted?'محذوف':index.has(str(p.id))?'رقم مستخدم ببيانات أخرى':'غير موجود';
+    a.ok=!linked&&!deleted&&!g.bad&&!g.pending&&!s.subCancelled&&g.net===paid&&paid>=0&&Number.isSafeInteger(amount)&&amount>0&&amount===left&&
+      !!rfDate(p.date)&&p.date>=s.subStart&&p.date<=s.subEnd&&p.date<=rfBaghdadDay()&&!!v&&str(v.id)===str(s.id)&&v.fname===s.fname&&v.lname===s.lname&&v.subStart===s.subStart&&v.subEnd===s.subEnd&&
+      Number(v.subPrice)===Number(s.subPrice)&&Number(v.subPaid)===paid+amount&&
+      !raw.some(x=>x.recoveryRef?.cycle===s.subStart||x.date>=s.subStart&&Number(x.amount)===amount)&&
+      !log.some(z=>z.del&&z.p.date>=s.subStart&&Number(z.p.amount)===amount)&&
+      !g.refs.some(x=>x.date>=s.subStart&&Number(x.amount)===amount)&&
+      !p.recoveryRef&&!cxLog(s).length&&Number.isSafeInteger(Number(s.id))&&Number(s.id)>0&&rsEquivalent(gS(Number(s.id)),s)&&!lock269(s.id,'sub');
+   }
+   g.missing=missing;g.left=left;
+   if(g.notes.length||missing.length)issues.push(g)
+  }
+  return {issues,owner,count:groups.size,logs:logs.length,state,base}
+ }
+ function stamp(g){return JSON.stringify([g.s,g.raw,g.missing.map(a=>[a.tag,a.ok]).sort(),g.notes])}
+ async function recover(result,g,a){
+  if(busy||!allowed()||!a.ok)return;
+  const {s}=g,p=a.p;
+  if(!confirm('هل تحققت من استلام دفعة واحدة فقط لـ '+sName(Number(s.id))+' بمبلغ '+fmt(p.amount)+' بتاريخ '+p.date+'؟\nسيُنشأ إيصال بديل برقم جديد وينخفض المتبقي إلى صفر. لا تعتمدها إذا كان الوصل أو التاريخ غير مؤكد.'))return;
+  busy=true;
+  try{
+   const check=await collect(),now=check.issues.find(x=>str(x.s.id)===str(s.id));
+   if(!dlg?.open||check.owner!==result.owner||check.state!==result.state||!now||stamp(now)!==stamp(g)||!now.missing.some(x=>x.tag===a.tag&&x.ok)||document.hidden||!rsCanCloud()||r263PaymentWrite||rsV2Booting)throw Error();
+   const guard=rsReadQueueGuard();
+   if(!guard||guard.savedAt!==rsV2.savedAt||!rsSame(guard.queue,rsV2.queue))throw Error();
+   dlg.close();
+   await r263Pay('add-sub-payment',()=>r263Sub({sid:Number(s.id),sourceId:str(p.id),amount:Number(p.amount),date:p.date,cycle:s.subStart,sourceTime:a.time}));
+  }catch(e){toast('تعذّر التحقق من الحساب. راجع السجل قبل أي محاولة أخرى.');if(dlg?.open)node('p','تغيّر الحساب أو تعذّر التحقق. أعد الفحص.',dlg)}
+  finally{busy=false}
+ }
+ async function open(){
+  if(!allowed()||busy)return;
+  const tick=++seq,openedFor=rsOwnerId();
+  dlg?.remove();dlg=document.createElement('dialog');dlg.dir='rtl';
+  dlg.style.cssText='background:var(--card,#181c21);color:var(--text,#eee);border:1px solid #987840;border-radius:20px;width:min(92vw,580px);max-height:80dvh;padding:18px;line-height:1.75;overflow:auto';
+  document.body.appendChild(dlg);dlg.showModal();
+  const active=dlg,timer=setInterval(()=>{if(!active.open||!allowed()||openedFor!==rsOwnerId()){clearInterval(timer);active.remove()}},400);
+  active.onclose=()=>{clearInterval(timer);active.remove()};
+  node('button','إغلاق',dlg,()=>dlg.close());node('strong','  مراجعة دفعات الاشتراك',dlg);
+  const info=node('p','جارٍ فحص الحسابات وسجل التدقيق…',dlg);
+  try{
+   const result=await collect();if(tick!==seq||!dlg.open||result.owner!==openedFor)return;
+   info.textContent='الطلبة '+result.count+' · حركات التدقيق المتاحة '+result.logs+' · حسابات للمراجعة '+result.issues.length;
+   node('small','قد تمثل عدة محاولات دفعة واحدة. طابق التاريخ مع الوصل الفعلي. الاستعادة متاحة فقط عند تطابق الفترة والمبلغ المتبقي وعدم وجود تعارض. غياب السجل لا ينفي الدفع.',dlg);
+   for(const g of result.issues){
+    const box=node('section','',dlg);box.style.cssText='border-top:1px solid #8886;margin-top:12px;padding-top:12px;overflow-wrap:anywhere';
+    node('strong',g.s.fname+' '+g.s.lname+' · المتبقي '+fmt(g.left),box);
+    for(const n of g.notes)node('div',n,box);
+    for(const a of g.missing){
+     node('div',a.label+' · '+fmt(a.p.amount)+' · '+a.p.date+' · #'+a.p.id,box);
+     node('div','وقت التسجيل بتوقيت بغداد '+new Date(a.time).toLocaleString('ar-IQ',{timeZone:'Asia/Baghdad'}),box);
+     if(a.ok)node('button','مراجعة استعادة هذه الدفعة',box,()=>recover(result,g,a))
+    }
+   }
+  }catch(e){info.textContent='لم يكتمل الفحص. تحقق من الاتصال وصلاحية قراءة سجل التدقيق وانتظر انتهاء المزامنة.'}
+  if(tick===seq)node('button','إعادة الفحص',dlg,open)
+ }
+ return {id,meta,stage,drop,ack,retire,orphan,allowed,open}
+})();
+
 window.r269={scan:scan2610,button:scanButton2610,ready:financialReady2610,card:card269,lock:lock269,refuse:refuse269,conflict:(id,kind)=>items269(id,kind).some(o=>o.conflict||o.action==='delete')};
 function plan269(token){
  const state=rsV2;
@@ -23478,7 +23641,7 @@ function discard269(token){
   state.queue=keep;rsStoreState();
   var guard=rsReadQueueGuard();
   if(!guard||guard.savedAt!==state.savedAt){state.queue=oldQueue;rsStoreState();toast('تعذّر تثبيت المراجعة');return;}
-  rsPaint();rsV2RefreshSafe();rsSchedule();toast('استُبعد الطلب المحلي وبقيت إيصالات الخادم كما هي');
+  rc11api.retire(v);rsPaint();rsV2RefreshSafe();rsSchedule();toast('استُبعد الطلب المحلي وبقيت إيصالات الخادم كما هي');
  });
 }
 window.rsReviewReceipt=review269;
